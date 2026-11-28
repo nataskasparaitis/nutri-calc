@@ -1,0 +1,38 @@
+meta {
+  name: Create item
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "image_url": "{{imageUrl}}",
+    "name": "{{itemName}}",
+    "calories_per_100g": 52,
+    "fat_per_100g": 0.2,
+    "carbohydrate_per_100g": 14,
+    "fiber_per_100g": 2.4,
+    "protein_per_100g": 0.3,
+    "salt_per_100g": 0
+  }
+}
+
+script:pre-request {
+  const id = Date.now();
+  bru.setVar("itemName", `Apple ${id}`);
+  bru.setVar("imageUrl", `https://example.com/images/${id}.png`);
+}
+
+tests {
+  test("creates the item", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
+  });
+}
