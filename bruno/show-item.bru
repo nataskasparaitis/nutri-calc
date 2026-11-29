@@ -1,0 +1,25 @@
+meta {
+  name: Show item
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/{{itemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns the item", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

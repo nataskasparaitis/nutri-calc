@@ -51,4 +51,13 @@ class Api::V1::ItemsController < ApplicationController
 
     head :no_content
   end
+
+  def show
+    item = Items::Show.for(id: params.expect(:id))
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      item: Items::Serialize.for(item: item)
+    }
+  end
 end
