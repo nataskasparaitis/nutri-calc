@@ -150,4 +150,231 @@ RSpec.describe "Api::V1::Items" do
       end
     end
   end
+
+  describe "PATCH /api/v1/items/:id" do
+    let!(:item) do
+      create(
+        :item,
+        creator: user,
+        image_url: "https://example.com/images/apple.png",
+        name: "Apple",
+        calories_per_100g: 52,
+        fat_per_100g: 0.2,
+        carbohydrate_per_100g: 14,
+        fiber_per_100g: 2.4,
+        protein_per_100g: 0.3,
+        salt_per_100g: 0
+      )
+    end
+
+    def update_item(params, id: item.id)
+      patch api_v1_item_path(id), params: params, as: :json
+    end
+
+    def saved_values(item)
+      item.reload.attributes.except("updated_at")
+    end
+
+    let(:target) { item }
+
+    shared_examples "rejected update" do |status:, body:|
+      it "responds with #{status} and changes nothing" do
+        expect { update_item(params, id: target.id) }.not_to change { saved_values(target) }
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq(body)
+      end
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      context "when changing only the name" do
+        it "returns the whole item with the new name" do
+          update_item({ name: "Green apple" })
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body).to eq(
+            "code" => 0,
+            "item" => {
+              "id" => item.id,
+              "creator_id" => user.id,
+              "image_url" => "https://example.com/images/apple.png",
+              "name" => "Green apple",
+              "calories_per_100g" => 52.0,
+              "fat_per_100g" => 0.2,
+              "carbohydrate_per_100g" => 14.0,
+              "fiber_per_100g" => 2.4,
+              "protein_per_100g" => 0.3,
+              "salt_per_100g" => 0.0
+            }
+          )
+        end
+
+        it "leaves every other field as it was" do
+          expect { update_item({ name: "Green apple" }) }
+            .to change { saved_values(item) }
+            .to(saved_values(item).merge("name" => "Green apple"))
+        end
+      end
+
+      context "when changing only a number" do
+        it "leaves the name and other numbers as they were" do
+          expect { update_item({ calories_per_100g: 60 }) }
+            .to change { saved_values(item) }
+            .to(saved_values(item).merge("calories_per_100g" => 60))
+        end
+      end
+
+      context "when changing every field" do
+        it "saves all of them" do
+          update_item({
+            image_url: "https://example.com/images/pear.png",
+            name: "Pear",
+            calories_per_100g: 57,
+            fat_per_100g: 0.1,
+            carbohydrate_per_100g: 15,
+            fiber_per_100g: 3.1,
+            protein_per_100g: 0.4,
+            salt_per_100g: 0.01
+          })
+          expect(item.reload).to have_attributes(
+            image_url: "https://example.com/images/pear.png",
+            name: "Pear",
+            calories_per_100g: 57,
+            fat_per_100g: 0.1,
+            carbohydrate_per_100g: 15,
+            fiber_per_100g: 3.1,
+            protein_per_100g: 0.4,
+            salt_per_100g: 0.01
+          )
+        end
+      end
+
+      context "when the image_url is null" do
+        it "removes the image" do
+          update_item({ image_url: nil })
+          expect(response).to have_http_status(:ok)
+          expect(item.reload.image_url).to be_nil
+        end
+      end
+
+      context "when using PUT instead of PATCH" do
+        it "works the same" do
+          put api_v1_item_path(item), params: { name: "Green apple" }, as: :json
+          expect(response).to have_http_status(:ok)
+          expect(item.reload.name).to eq("Green apple")
+        end
+      end
+
+      context "when the name belongs to a deleted item" do
+        it "can be reused" do
+          create(:item, :deleted, name: "Banana")
+          update_item({ name: "Banana" })
+          expect(response).to have_http_status(:ok)
+          expect(item.reload.name).to eq("Banana")
+        end
+      end
+
+      {
+        "the body is empty" => {},
+        "the creator_id is changed" => { creator_id: 999_999 },
+        "the item is marked as deleted" => { deleted_at: "2026-01-01T00:00:00Z" },
+        "the id is changed" => { id: 999_999 },
+        "a field is an object" => { name: { first: "Green" } }
+      }.each do |description, params|
+        context "when #{description}" do
+          it "ignores it and changes nothing" do
+            expect { update_item(params) }.not_to change { saved_values(item) }
+            expect(response).to have_http_status(:ok)
+          end
+        end
+      end
+
+      {
+        "the name is null" => [ { name: nil }, { "name" => [ "can't be blank" ] } ],
+        "the calories are text" => [ { calories_per_100g: "lots" }, { "calories_per_100g" => [ "is not a number" ] } ],
+        "the calories are too high" => [
+          { calories_per_100g: 1000 }, { "calories_per_100g" => [ "must be less than or equal to 999.99" ] }
+        ],
+        "the fat is more than 100 grams" => [
+          { fat_per_100g: 100.01 }, { "fat_per_100g" => [ "must be less than or equal to 100" ] }
+        ],
+        "the protein is negative" => [
+          { protein_per_100g: -1 }, { "protein_per_100g" => [ "must be greater than or equal to 0" ] }
+        ],
+        "the image_url is not http or https" => [
+          { image_url: "ftp://example.com/apple.png" }, { "image_url" => [ "must be an http or https URL" ] }
+        ],
+        "a valid field is sent with an invalid one" => [
+          { name: "Green apple", calories_per_100g: -1 },
+          { "calories_per_100g" => [ "must be greater than or equal to 0" ] }
+        ]
+      }.each do |description, (request_params, errors)|
+        context "when #{description}" do
+          let(:params) { request_params }
+
+          it_behaves_like "rejected update",
+            status: :bad_request, body: { "code" => 99, "message" => "Validation failed", "errors" => errors }
+        end
+      end
+
+      context "when the name is taken by another item" do
+        let(:params) { { name: "Banana" } }
+
+        before { create(:item, name: "Banana") }
+
+        it_behaves_like "rejected update",
+          status: :bad_request,
+          body: { "code" => 99, "message" => "Validation failed", "errors" => { "name" => [ "has already been taken" ] } }
+      end
+
+      context "when the item belongs to someone else" do
+        let(:target) { create(:item, creator: create(:user)) }
+
+        let(:params) { { name: "Mine now" } }
+
+        it_behaves_like "rejected update",
+          status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the item has no creator" do
+        let(:target) { create(:item, creator: nil) }
+
+        let(:params) { { name: "Mine now" } }
+
+        it_behaves_like "rejected update",
+          status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the item is deleted" do
+        let(:target) { create(:item, :deleted, creator: user) }
+
+        let(:params) { { name: "Back again" } }
+
+        it_behaves_like "rejected update",
+          status: :not_found, body: { "code" => 104, "message" => "Not found" }
+      end
+
+      context "when the item does not exist" do
+        it "says it was not found" do
+          update_item({ name: "Ghost" }, id: 999_999_999)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when the id is not a number" do
+        it "does not find the route" do
+          patch "/api/v1/items/abc", params: { name: "Ghost" }, as: :json
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      let(:params) { { name: "Green apple" } }
+
+      it_behaves_like "rejected update",
+        status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
+    end
+  end
 end

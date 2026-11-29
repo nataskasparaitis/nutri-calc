@@ -4,10 +4,19 @@ class ApplicationController < ActionController::API
 
   rescue_from ActionController::ParameterMissing, with: :parameter_missing_handler
   rescue_from ActiveRecord::RecordInvalid, with: :record_invalid_handler
+  rescue_from ActiveRecord::RecordNotFound, with: :not_found_handler
   rescue_from Users::Errors::InvalidCredentials, with: :invalid_credentials_handler
   rescue_from Users::Errors::AccessDenied, with: :access_denied_handler
 
   private
+
+  def not_found_handler
+    render json: {
+      code: Api::ResponseCodes::NOT_FOUND,
+      message: "Not found"
+    },
+    status: :not_found
+  end
 
   def access_denied_handler
     render json: {

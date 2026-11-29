@@ -29,6 +29,10 @@ script:pre-request {
   bru.setVar("imageUrl", `https://example.com/images/${id}.png`);
 }
 
+script:post-response {
+  bru.setVar("itemId", res.getBody().item.id);
+}
+
 tests {
   test("creates the item", function () {
     expect(res.getStatus()).to.equal(201);
