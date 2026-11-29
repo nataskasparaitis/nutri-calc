@@ -377,4 +377,112 @@ RSpec.describe "Api::V1::Items" do
         status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
     end
   end
+
+  describe "DELETE /api/v1/items/:id" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let!(:item) { create(:item, creator: user, name: "Apple") }
+
+    def delete_item(id = item.id)
+      delete api_v1_item_path(id)
+    end
+
+    def saved_values(item)
+      item.reload.attributes
+    end
+
+    context "when deleting your own item" do
+      before { log_in }
+
+      it "responds with no content" do
+        delete_item
+        expect(response).to have_http_status(:no_content)
+        expect(response.body).to be_empty
+      end
+
+      it "keeps the row but marks it as deleted now" do
+        freeze_time do
+          expect { delete_item }.not_to change(Item, :count)
+          expect(item.reload.deleted_at).to eq(Time.current)
+        end
+      end
+
+      it "removes it from everyone's favorites" do
+        create(:favorite_item, item: item, user: user)
+        create(:favorite_item, item: item)
+        expect { delete_item }.to change(FavoriteItem, :count).by(-2)
+      end
+
+      it "keeps it in recipes and food logs" do
+        create(:recipe_item, item: item)
+        create(:food_log_entry, item: item, user: user)
+        expect { delete_item }.not_to change { [ RecipeItem.count, FoodLogEntry.count ] }
+      end
+
+      it "lets a new item use the same name" do
+        delete_item
+        post api_v1_items_path, params: valid_params.merge(name: "Apple"), as: :json
+        expect(response).to have_http_status(:created)
+      end
+
+      it "can no longer be updated" do
+        delete_item
+        patch api_v1_item_path(item), params: { name: "Back again" }, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "says not found when deleted a second time" do
+        delete_item
+        delete_item
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+      end
+    end
+
+    shared_examples "rejected deletion" do |status:, body:|
+      it "responds with #{status} and changes nothing" do
+        create(:favorite_item, item: target)
+        expect { delete_item(target.id) }.not_to change { [ saved_values(target), FavoriteItem.count ] }
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq(body)
+      end
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      context "when the item belongs to someone else" do
+        let(:target) { create(:item, creator: create(:user)) }
+
+        it_behaves_like "rejected deletion", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the item has no creator" do
+        let(:target) { create(:item, creator: nil) }
+
+        it_behaves_like "rejected deletion", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the item does not exist" do
+        it "says it was not found" do
+          delete_item(999_999_999)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when the id is not a number" do
+        it "does not find the route" do
+          delete "/api/v1/items/abc"
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      let(:target) { item }
+
+      it_behaves_like "rejected deletion", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
+    end
+  end
 end

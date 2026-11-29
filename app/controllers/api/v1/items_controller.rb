@@ -42,4 +42,13 @@ class Api::V1::ItemsController < ApplicationController
       item: Items::Serialize.for(item: item)
     }
   end
+
+  def destroy
+    Items::SoftDelete.for(
+      user: Current.user,
+      id: params.expect(:id)
+    )
+
+    head :no_content
+  end
 end
