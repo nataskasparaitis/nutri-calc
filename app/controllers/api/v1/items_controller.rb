@@ -20,4 +20,26 @@ class Api::V1::ItemsController < ApplicationController
     },
     status: :created
   end
+
+  def update
+    item = Items::Update.for(
+      user: Current.user,
+      id: params.expect(:id),
+      attributes: params.permit(
+        :image_url,
+        :name,
+        :calories_per_100g,
+        :fat_per_100g,
+        :carbohydrate_per_100g,
+        :fiber_per_100g,
+        :protein_per_100g,
+        :salt_per_100g
+      ).to_h
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      item: Items::Serialize.for(item: item)
+    }
+  end
 end
