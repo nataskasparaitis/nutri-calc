@@ -1,0 +1,44 @@
+meta {
+  name: Update item
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/items/{{itemId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "image_url": "{{imageUrl}}",
+    "name": "{{itemName}}",
+    "calories_per_100g": 200,
+    "fat_per_100g": 10,
+    "carbohydrate_per_100g": 1,
+    "fiber_per_100g": 6.79,
+    "protein_per_100g": 0.01,
+    "salt_per_100g": 0.8
+  }
+}
+
+script:pre-request {
+  const id = Date.now();
+  bru.setVar("itemName", `Apple_Updated ${id}`);
+  bru.setVar("imageUrl", `https://example.com/images/${id}.png`);
+}
+
+tests {
+  test("updates the item", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
