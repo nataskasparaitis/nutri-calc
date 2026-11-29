@@ -485,4 +485,100 @@ RSpec.describe "Api::V1::Items" do
       it_behaves_like "rejected deletion", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
     end
   end
+
+  describe "GET /api/v1/items/:id" do
+    let!(:item) do
+      create(
+        :item,
+        creator: user,
+        image_url: "https://example.com/images/apple.png",
+        name: "Apple",
+        calories_per_100g: 52,
+        fat_per_100g: 0.2,
+        carbohydrate_per_100g: 14,
+        fiber_per_100g: 2.4,
+        protein_per_100g: 0.3,
+        salt_per_100g: 0
+      )
+    end
+
+    def show_item(id = item.id)
+      get api_v1_item_path(id)
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      it "returns the item with numbers, not text" do
+        show_item
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(
+          "code" => 0,
+          "item" => {
+            "id" => item.id,
+            "creator_id" => user.id,
+            "image_url" => "https://example.com/images/apple.png",
+            "name" => "Apple",
+            "calories_per_100g" => 52.0,
+            "fat_per_100g" => 0.2,
+            "carbohydrate_per_100g" => 14.0,
+            "fiber_per_100g" => 2.4,
+            "protein_per_100g" => 0.3,
+            "salt_per_100g" => 0.0
+          }
+        )
+      end
+
+      it "returns someone else's item too" do
+        other_user = create(:user)
+        other_item = create(:item, creator: other_user)
+        show_item(other_item.id)
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["item"]).to include("id" => other_item.id, "creator_id" => other_user.id)
+      end
+
+      it "returns null creator_id for an item without a creator" do
+        orphan = create(:item, creator: nil)
+        show_item(orphan.id)
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["item"]).to include("id" => orphan.id, "creator_id" => nil)
+      end
+
+      it "changes nothing" do
+        expect { show_item }.not_to change { item.reload.attributes }
+      end
+
+      context "when the item is deleted" do
+        it "says it was not found" do
+          deleted = create(:item, :deleted, creator: user)
+          show_item(deleted.id)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when the item does not exist" do
+        it "says it was not found" do
+          show_item(999_999_999)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when the id is not a number" do
+        it "does not find the route" do
+          get "/api/v1/items/abc"
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      it "says you are unauthorized and shows no item" do
+        show_item
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body).to eq("code" => 100, "message" => "Unauthorized")
+      end
+    end
+  end
 end
