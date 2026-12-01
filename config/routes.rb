@@ -15,6 +15,7 @@ Rails.application.routes.draw do
         resources :recipes, only: %i[create], constraints: { id: /\d+/ }, module: :users
       end
       resources :items, only: %i[create update destroy show], constraints: { id: /\d+/ }
+      resources :recipe_items, only: %i[show], constraints: { id: /\d+/ }
     end
   end
 end
