@@ -17,6 +17,10 @@ body:json {
   }
 }
 
+script:post-response {
+  bru.setVar("userId", res.getBody().user.id);
+}
+
 tests {
   test("logs in", function () {
     expect(res.getStatus()).to.equal(201);

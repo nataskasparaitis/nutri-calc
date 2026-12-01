@@ -1,0 +1,36 @@
+meta {
+  name: Create recipe
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "{{recipeName}}"
+  }
+}
+
+script:pre-request {
+  const id = Date.now();
+  bru.setVar("recipeName", `Pizza ${id}`);
+}
+
+tests {
+  test("creates the recipe", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().recipe.name).to.equal(bru.getVar("recipeName"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
