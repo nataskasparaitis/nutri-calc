@@ -21,6 +21,10 @@ script:pre-request {
   bru.setVar("recipeName", `Pizza ${id}`);
 }
 
+script:post-response {
+  bru.setVar("recipeId", res.getBody().recipe.id);
+}
+
 tests {
   test("creates the recipe", function () {
     expect(res.getStatus()).to.equal(201);
