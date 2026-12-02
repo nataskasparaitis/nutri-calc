@@ -130,4 +130,184 @@ RSpec.describe "Api::V1::Users::Recipes" do
       end
     end
   end
+
+  describe "PATCH /api/v1/users/:user_id/recipes/:id" do
+    let!(:recipe) { create(:recipe, user: user, name: "Pizza") }
+    let(:other_user) { create(:user) }
+
+    def update_recipe(params = { name: "Pasta" }, user_id: user.id, id: recipe.id)
+      patch api_v1_user_recipe_path(user_id, id), params: params, as: :json
+    end
+
+    def saved_values(recipe)
+      recipe.reload.attributes
+    end
+
+    shared_examples "rejected update" do |status:, body:|
+      it "responds with #{status} and changes nothing" do
+        expect { request_update }.not_to change { saved_values(target) }
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq(body)
+      end
+    end
+
+    context "when logged in and it is your own recipe" do
+      before { log_in }
+
+      it "returns the updated recipe" do
+        update_recipe
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(
+          "code" => 0,
+          "recipe" => { "id" => recipe.id, "user_id" => user.id, "name" => "Pasta" }
+        )
+      end
+
+      it "changes only the name" do
+        expect { update_recipe }
+          .to change { saved_values(recipe).except("updated_at") }
+          .to(saved_values(recipe).except("updated_at").merge("name" => "Pasta"))
+      end
+
+      it "cleans up the name" do
+        update_recipe({ name: "  Pasta\u200B   night " })
+        expect(recipe.reload.name).to eq("Pasta night")
+      end
+
+      it "ignores user_id and id sent in the body" do
+        update_recipe({ name: "Pasta", user_id: other_user.id, id: create(:recipe).id })
+        expect(response.parsed_body["recipe"]).to include("id" => recipe.id, "user_id" => user.id)
+        expect(recipe.reload.name).to eq("Pasta")
+      end
+
+      it "allows keeping the same name" do
+        update_recipe({ name: "Pizza" })
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "allows a name someone else already uses" do
+        create(:recipe, user: other_user, name: "Pasta")
+        update_recipe
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "allows the name of one of your deleted recipes" do
+        create(:recipe, :deleted, user: user, name: "Pasta")
+        update_recipe
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "frees the old name for a new recipe" do
+        update_recipe
+        create_recipe({ name: "Pizza" })
+        expect(response).to have_http_status(:created)
+      end
+
+      it "leaves your other recipes alone" do
+        other_recipe = create(:recipe, user: user, name: "Soup")
+        expect { update_recipe }.not_to change { saved_values(other_recipe) }
+      end
+
+      context "with a name that is taken by another of your recipes" do
+        before { create(:recipe, user: user, name: "Pasta") }
+
+        let(:target) { recipe }
+        let(:request_update) { update_recipe }
+
+        it_behaves_like "rejected update",
+          status: :bad_request,
+          body: { "code" => 99, "message" => "Validation failed", "errors" => { "name" => [ "has already been taken" ] } }
+      end
+
+      context "with a name that is too long" do
+        let(:target) { recipe }
+        let(:request_update) { update_recipe({ name: "a" * (Recipe::NAME_MAX_LENGTH + 1) }) }
+
+        it_behaves_like "rejected update",
+          status: :bad_request,
+          body: {
+            "code" => 99,
+            "message" => "Validation failed",
+            "errors" => { "name" => [ "is too long (maximum is #{Recipe::NAME_MAX_LENGTH} characters)" ] }
+          }
+      end
+
+      [
+        [ "missing", {} ],
+        [ "empty", { name: "" } ],
+        [ "only spaces", { name: "   " } ],
+        [ "an object", { name: { text: "Pasta" } } ],
+        [ "a list", { name: [ "Pasta" ] } ]
+      ].each do |description, params|
+        context "with a name that is #{description}" do
+          let(:target) { recipe }
+          let(:request_update) { update_recipe(params) }
+
+          it_behaves_like "rejected update",
+            status: :bad_request,
+            body: {
+              "code" => 99,
+              "message" => "Validation failed",
+              "errors" => { "base" => "param is missing or the value is empty or invalid: name" }
+            }
+        end
+      end
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      context "when the recipe belongs to someone else" do
+        let(:target) { create(:recipe, user: other_user, name: "Their pizza") }
+        let(:request_update) { update_recipe(id: target.id) }
+
+        it_behaves_like "rejected update", status: :not_found, body: { "code" => 104, "message" => "Not found" }
+      end
+
+      context "when the URL has someone else's user id and your recipe" do
+        let(:target) { recipe }
+        let(:request_update) { update_recipe(user_id: other_user.id) }
+
+        it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the URL has someone else's user id and their recipe" do
+        let(:target) { create(:recipe, user: other_user, name: "Their pizza") }
+        let(:request_update) { update_recipe(user_id: other_user.id, id: target.id) }
+
+        it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the recipe is deleted" do
+        let(:target) { create(:recipe, :deleted, user: user, name: "Old pizza") }
+        let(:request_update) { update_recipe(id: target.id) }
+
+        it_behaves_like "rejected update", status: :not_found, body: { "code" => 104, "message" => "Not found" }
+      end
+
+      context "when the recipe does not exist" do
+        it "says it was not found" do
+          update_recipe(id: 999_999_999)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when an id is not a number" do
+        it "does not find the route" do
+          patch "/api/v1/users/#{user.id}/recipes/abc", params: { name: "Pasta" }, as: :json
+          expect(response).to have_http_status(:not_found)
+          patch "/api/v1/users/abc/recipes/#{recipe.id}", params: { name: "Pasta" }, as: :json
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      let(:target) { recipe }
+      let(:request_update) { update_recipe }
+
+      it_behaves_like "rejected update", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
+    end
+  end
 end
