@@ -1,0 +1,30 @@
+meta {
+  name: Index items
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?page=1&per_page=20
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  per_page: 20
+}
+
+tests {
+  test("returns all active items", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().pagination.current_page).to.eq(1);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

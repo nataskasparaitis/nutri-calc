@@ -574,11 +574,130 @@ RSpec.describe "Api::V1::Items" do
     end
 
     context "when not logged in" do
-      it "says you are unauthorized and shows no item" do
+      it "still returns the item, because items are public" do
         show_item
-        expect(response).to have_http_status(:unauthorized)
-        expect(response.parsed_body).to eq("code" => 100, "message" => "Unauthorized")
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include("code" => 0, "item" => include("id" => item.id, "name" => "Apple"))
       end
+
+      it "still hides deleted items" do
+        show_item(create(:item, :deleted).id)
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+      end
+    end
+  end
+
+  describe "GET /api/v1/items" do
+    def index_items(params = {})
+      get api_v1_items_path, params: params
+    end
+
+    def item_names
+      response.parsed_body["items"].pluck("name")
+    end
+
+    it "returns active items, with the same fields as GET /api/v1/items/:id" do
+      item = create(:item, name: "Apple")
+      index_items
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["code"]).to eq(0)
+
+      listed_item = response.parsed_body["items"].sole
+      get api_v1_item_path(item)
+      expect(listed_item).to eq(response.parsed_body["item"])
+    end
+
+    it "returns the nutrients as numbers, not text" do
+      create(:item, calories_per_100g: 52)
+      index_items
+      expect(response.parsed_body["items"].sole["calories_per_100g"]).to eq(52.0)
+    end
+
+    it "sorts items by name" do
+      %w[Cherry apple Banana].each { |name| create(:item, name: name) }
+      index_items
+      expect(item_names).to eq(%w[apple Banana Cherry])
+    end
+
+    it "leaves out deleted items, in the list and in the count" do
+      create(:item, name: "Apple")
+      create(:item, :deleted, name: "Old apple")
+      index_items
+      expect(item_names).to eq([ "Apple" ])
+      expect(response.parsed_body["pagination"]["total_entries"]).to eq(1)
+    end
+
+    it "works without logging in, because items are public" do
+      create(:item)
+      index_items
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["items"].size).to eq(1)
+    end
+
+    it "works when logged in too" do
+      create(:item)
+      log_in
+      index_items
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["items"].size).to eq(1)
+    end
+
+    it "changes nothing" do
+      create(:item)
+      expect { index_items }.not_to change { Item.all.map(&:attributes) }
+    end
+
+    context "when there are more items than fit on one page" do
+      before { %w[A B C D E].each { |name| create(:item, name: name) } }
+
+      it "returns the requested page" do
+        index_items(page: 2, per_page: 2)
+        expect(item_names).to eq(%w[C D])
+        expect(response.parsed_body["pagination"])
+          .to eq("current_page" => 2, "total_pages" => 3, "total_entries" => 5, "per_page" => 2)
+      end
+
+      it "returns the leftover items on the last page" do
+        index_items(page: 3, per_page: 2)
+        expect(item_names).to eq(%w[E])
+      end
+
+      it "returns an empty list for a page past the end" do
+        index_items(page: 9, per_page: 2)
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["items"]).to eq([])
+      end
+
+      it "uses the first page and default size when page and per_page are not given" do
+        index_items
+        expect(response.parsed_body["pagination"])
+          .to eq("current_page" => 1, "total_pages" => 1, "total_entries" => 5, "per_page" => Paginate::DEFAULT_PER_PAGE)
+      end
+
+      it "treats page and per_page given as objects as not given" do
+        index_items(page: { x: 2 }, per_page: { x: 2 })
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["pagination"]).to include("current_page" => 1, "per_page" => Paginate::DEFAULT_PER_PAGE)
+      end
+    end
+
+    it "uses the default page size" do
+      create_list(:item, Paginate::DEFAULT_PER_PAGE + 1)
+      index_items
+      expect(response.parsed_body["items"].size).to eq(Paginate::DEFAULT_PER_PAGE)
+      expect(response.parsed_body["pagination"]).to include("total_pages" => 2, "total_entries" => 21)
+    end
+
+    it "returns an empty list and zero pages when there are no items" do
+      index_items
+      expect(response.parsed_body).to eq(
+        "code" => 0,
+        "items" => [],
+        "pagination" => {
+          "current_page" => 1, "total_pages" => 0, "total_entries" => 0, "per_page" => Paginate::DEFAULT_PER_PAGE
+        }
+      )
     end
   end
 end

@@ -1,0 +1,25 @@
+require "rails_helper"
+
+RSpec.describe Items::Index do
+  def index(page: nil, per_page: nil)
+    described_class.for(page: page, per_page: per_page)
+  end
+
+  it "returns serialized active items sorted by name, with pagination" do
+    banana = create(:item, name: "Banana")
+    apple = create(:item, name: "Apple")
+    create(:item, :deleted, name: "Avocado")
+
+    expect(index).to eq(
+      items: [ Items::Serialize.for(item: apple), Items::Serialize.for(item: banana) ],
+      pagination: { current_page: 1, total_pages: 1, total_entries: 2, per_page: Paginate::DEFAULT_PER_PAGE }
+    )
+  end
+
+  it "returns the requested page" do
+    %w[A B C].each { |name| create(:item, name: name) }
+    result = index(page: 2, per_page: 2)
+    expect(result[:items].pluck(:name)).to eq(%w[C])
+    expect(result[:pagination]).to eq(current_page: 2, total_pages: 2, total_entries: 3, per_page: 2)
+  end
+end

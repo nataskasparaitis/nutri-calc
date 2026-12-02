@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::ItemsController < ApplicationController
+  allow_unauthenticated_access only: %i[show index]
+
   def create
     item = Items::Create.for(
       creator: Current.user,
@@ -58,6 +60,19 @@ class Api::V1::ItemsController < ApplicationController
     render json: {
       code: Api::ResponseCodes::OK,
       item: Items::Serialize.for(item: item)
+    }
+  end
+
+  def index
+    result = Items::Index.for(
+      page: params.permit(:page)[:page],
+      per_page: params.permit(:per_page)[:per_page]
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      items: result[:items],
+      pagination: result[:pagination]
     }
   end
 end
