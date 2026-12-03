@@ -75,19 +75,19 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
       end
 
       context "when the item is deleted" do
-        it "says it was not found and creates nothing" do
+        it "says the item has been deleted and creates nothing" do
           item.update!(deleted_at: Time.current)
           expect { create_recipe_item }.not_to change(RecipeItem, :count)
-          expect(response).to have_http_status(:not_found)
-          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+          expect(response).to have_http_status(:bad_request)
+          expect(response.parsed_body).to eq(validation_error("item" => [ "has been deleted" ]))
         end
       end
 
       context "when the item does not exist" do
-        it "says it was not found and creates nothing" do
+        it "says the item must exist and creates nothing" do
           expect { create_recipe_item(valid_params.merge(item_id: 999_999_999)) }.not_to change(RecipeItem, :count)
-          expect(response).to have_http_status(:not_found)
-          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+          expect(response).to have_http_status(:bad_request)
+          expect(response.parsed_body).to eq(validation_error("item" => [ "must exist" ]))
         end
       end
 
