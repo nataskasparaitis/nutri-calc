@@ -6,6 +6,6 @@ class Users::Register
   initialize_with_keyword_params :email, :nickname, :password
 
   def run
-    User.create!(email: email.to_s, nickname: nickname.to_s, password: password.to_s)
+    User.create!(email: email, nickname: nickname, password: password)
   end
 end
