@@ -310,4 +310,126 @@ RSpec.describe "Api::V1::Users::Recipes" do
       it_behaves_like "rejected update", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
     end
   end
+
+  describe "DELETE /api/v1/users/:user_id/recipes/:id" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let!(:recipe) { create(:recipe, user: user, name: "Pizza") }
+    let(:other_user) { create(:user) }
+
+    def delete_recipe(user_id: user.id, id: recipe.id)
+      delete api_v1_user_recipe_path(user_id, id)
+    end
+
+    def saved_state(recipe)
+      [ recipe.reload.attributes, RecipeItem.count, FoodLogEntry.count ]
+    end
+
+    context "when logged in and it is your own recipe" do
+      before { log_in }
+
+      it "responds with no content" do
+        delete_recipe
+        expect(response).to have_http_status(:no_content)
+        expect(response.body).to be_empty
+      end
+
+      it "keeps the row but marks it as deleted now" do
+        freeze_time do
+          expect { delete_recipe }.not_to change(Recipe, :count)
+          expect(recipe.reload.deleted_at).to eq(Time.current)
+        end
+      end
+
+      it "keeps its ingredients and the food log entries that use it" do
+        create(:recipe_item, recipe: recipe)
+        create(:food_log_entry, :for_recipe, user: user, recipe: recipe)
+        expect { delete_recipe }.not_to change { [ RecipeItem.count, FoodLogEntry.count ] }
+      end
+
+      it "leaves your other recipes alone" do
+        other_recipe = create(:recipe, user: user, name: "Soup")
+        expect { delete_recipe }.not_to change { other_recipe.reload.attributes }
+      end
+
+      it "lets a new recipe use the same name" do
+        delete_recipe
+        create_recipe({ name: "Pizza" })
+        expect(response).to have_http_status(:created)
+      end
+
+      it "can no longer be updated" do
+        delete_recipe
+        patch api_v1_user_recipe_path(user, recipe), params: { name: "Back again" }, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "says not found when deleted a second time" do
+        delete_recipe
+        delete_recipe
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+      end
+    end
+
+    shared_examples "rejected deletion" do |status:, body:|
+      it "responds with #{status} and changes nothing" do
+        create(:recipe_item, recipe: target)
+        create(:food_log_entry, :for_recipe, user: target.user, recipe: target)
+        expect { request_delete }.not_to change { saved_state(target) }
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq(body)
+      end
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      context "when the recipe belongs to someone else" do
+        let(:target) { create(:recipe, user: other_user) }
+        let(:request_delete) { delete_recipe(id: target.id) }
+
+        it_behaves_like "rejected deletion", status: :not_found, body: { "code" => 104, "message" => "Not found" }
+      end
+
+      context "when the URL has someone else's user id and their recipe" do
+        let(:target) { create(:recipe, user: other_user) }
+        let(:request_delete) { delete_recipe(user_id: other_user.id, id: target.id) }
+
+        it_behaves_like "rejected deletion", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the URL has someone else's user id and your recipe" do
+        let(:target) { recipe }
+        let(:request_delete) { delete_recipe(user_id: other_user.id) }
+
+        it_behaves_like "rejected deletion", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+      end
+
+      context "when the recipe does not exist" do
+        it "says it was not found" do
+          delete_recipe(id: 999_999_999)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when an id is not a number" do
+        it "does not find the route" do
+          delete "/api/v1/users/#{user.id}/recipes/abc"
+          expect(response).to have_http_status(:not_found)
+          delete "/api/v1/users/abc/recipes/#{recipe.id}"
+          expect(response).to have_http_status(:not_found)
+          expect(recipe.reload.deleted_at).to be_nil
+        end
+      end
+    end
+
+    context "when not logged in" do
+      let(:target) { recipe }
+      let(:request_delete) { delete_recipe }
+
+      it_behaves_like "rejected deletion", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
+    end
+  end
 end

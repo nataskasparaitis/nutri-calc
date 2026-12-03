@@ -1,0 +1,23 @@
+meta {
+  name: Soft delete recipe
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("soft deletes recipe", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
