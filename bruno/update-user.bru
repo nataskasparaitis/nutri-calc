@@ -1,0 +1,77 @@
+meta {
+  name: Update user
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "current_password": "{{password}}",
+    "email": "{{newEmail}}",
+    "nickname": "{{newNickname}}",
+    "password": "{{newPassword}}"
+  }
+}
+
+script:pre-request {
+  const id = Date.now();
+  bru.setVar("newEmail", `updated${id}@example.com`);
+  bru.setVar("newNickname", `updated${id}`);
+  bru.setVar("newPassword", `new-password-${id}`);
+  
+  // Remember which fields this request sends, so the scripts below
+  // only store the values that were really changed.
+  let body = req.getBody();
+  if (typeof body === "string") body = JSON.parse(body);
+  bru.setVar("sentFields", JSON.stringify(Object.keys(body)));
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const sent = JSON.parse(bru.getVar("sentFields"));
+    bru.setVar("email", res.getBody().user.email);
+    bru.setVar("nickname", res.getBody().user.nickname);
+    if (sent.includes("password")) {
+      bru.setVar("password", bru.getVar("newPassword"));
+    }
+  }
+}
+
+tests {
+  test("updates the fields that were sent", function () {
+    const sent = JSON.parse(bru.getVar("sentFields"));
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+    if (sent.includes("email")) {
+      expect(res.getBody().user.email).to.equal(bru.getVar("newEmail"));
+    }
+    if (sent.includes("nickname")) {
+      expect(res.getBody().user.nickname).to.equal(bru.getVar("newNickname"));
+    }
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
+
+docs {
+  Changes the logged in user's email, nickname and/or password. Put any of these in the body:
+  
+  - `"email": "{{newEmail}}"`
+  - `"nickname": "{{newNickname}}"`
+  - `"password": "{{newPassword}}"`
+  
+  `current_password` is needed when changing `email` or `password`.
+  
+  On success it saves the email and nickname from the response, and the new password
+  only if it was sent. So you can run it again with any body, and **Log in** keeps working.
+}
