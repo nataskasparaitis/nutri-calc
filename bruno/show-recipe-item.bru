@@ -1,0 +1,34 @@
+meta {
+  name: Show recipe item
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{recipeItemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns the recipe item", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+
+    const recipeItem = res.getBody().recipe_item;
+    expect(recipeItem.id).to.equal(Number(bru.getVar("recipeItemId") ?? bru.getEnvVar("recipeItemId")));
+    expect(recipeItem.grams).to.be.a("number");
+    expect(recipeItem.item.calories_per_100g).to.be.a("number");
+  });
+}
+
+docs {
+  Run **Create recipe item** first, which sets **recipeItemId**.
+  Put another user's id in the URL to see the 403 with code 106.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

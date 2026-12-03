@@ -1,0 +1,42 @@
+meta {
+  name: Create recipe item
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "item_id": {{itemId}},
+    "grams": 150
+  }
+}
+
+script:post-response {
+  bru.setVar("recipeItemId", res.getBody().recipe_item.id);
+}
+
+tests {
+  test("adds the item to the recipe", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().recipe_item.recipe_id).to.equal(Number(bru.getVar("recipeId")));
+    expect(res.getBody().recipe_item.item.id).to.equal(Number(bru.getVar("itemId")));
+    expect(res.getBody().recipe_item.grams).to.equal(150);
+  });
+}
+
+docs {
+  Needs **Create item** and **Create recipe** first. Send it twice to see the 400 with "is already in this recipe".
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
