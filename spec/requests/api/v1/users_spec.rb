@@ -256,4 +256,191 @@ RSpec.describe "Api::V1::Users" do
       end
     end
   end
+
+  describe "PATCH /api/v1/users/:id" do
+    let!(:user) { create(:user, email: "natas@example.com", nickname: "natas", password: "top-secret-password") }
+    let!(:other_user) { create(:user, email: "other@example.com", nickname: "other") }
+
+    def log_in
+      post api_v1_session_path, params: { email: "natas@example.com", password: "top-secret-password" }, as: :json
+    end
+
+    def update_user(params, id: user.id, current_password: "top-secret-password")
+      patch api_v1_user_path(id), params: { current_password: current_password }.compact.merge(params), as: :json
+    end
+
+    def saved_values(user)
+      user.reload.attributes.except("updated_at")
+    end
+
+    def password_works?(password, email: "natas@example.com")
+      User.authenticate_by(email: email, password: password).present?
+    end
+
+    context "when updating your own account" do
+      before { log_in }
+
+      it "returns the updated user" do
+        update_user({ nickname: "natas_new" })
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(
+          "code" => 0,
+          "user" => { "id" => user.id, "email" => "natas@example.com", "nickname" => "natas_new", "admin" => false }
+        )
+      end
+
+      it "changes only the given fields" do
+        expect { update_user({ nickname: "natas_new" }) }
+          .to change { saved_values(user) }
+          .to(saved_values(user).merge("nickname" => "natas_new"))
+      end
+
+      it "changes nothing when no fields are given" do
+        expect { update_user({}) }.not_to change { saved_values(user) }
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "changes the nickname without the current password" do
+        update_user({ nickname: "natas_new" }, current_password: nil)
+        expect(response).to have_http_status(:ok)
+        expect(user.reload.nickname).to eq("natas_new")
+      end
+
+      it "allows keeping the same email and nickname" do
+        update_user({ email: "natas@example.com", nickname: "natas" })
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "cleans up the email" do
+        update_user({ email: "  NEW@Example.com " })
+        expect(user.reload.email).to eq("new@example.com")
+      end
+
+      it "lets you log in with the new email" do
+        update_user({ email: "new@example.com" })
+        expect(password_works?("top-secret-password", email: "new@example.com")).to be(true)
+      end
+
+      context "when changing the password" do
+        before { update_user({ password: "a-brand-new-password" }) }
+
+        it "makes the new password work and the old one stop working" do
+          expect(password_works?("a-brand-new-password")).to be(true)
+          expect(password_works?("top-secret-password")).to be(false)
+        end
+
+        it "keeps you logged in" do
+          get api_v1_session_path
+          expect(response).to have_http_status(:ok)
+        end
+      end
+
+      it "logs out your other devices when the password changes" do
+        create(:session, user: user)
+        expect { update_user({ password: "a-brand-new-password" }) }.to change { user.sessions.count }.from(2).to(1)
+      end
+
+      it "saves a password given as a number as text" do
+        update_user({ password: 123_456_789_012 })
+        expect(password_works?("123456789012")).to be(true)
+      end
+
+      it "keeps the old password when the new one is empty" do
+        update_user({ password: "" })
+        expect(response).to have_http_status(:ok)
+        expect(password_works?("top-secret-password")).to be(true)
+      end
+
+      it "never returns the password or its hash" do
+        update_user({ password: "a-brand-new-password" })
+        expect(response.body).not_to include("password", "a-brand-new-password", user.reload.password_digest)
+      end
+
+      it "ignores admin, password_digest and id sent in the body" do
+        expect { update_user({ admin: true, password_digest: "fake", id: other_user.id }) }
+          .not_to change { [ saved_values(user), saved_values(other_user) ] }
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    shared_examples "rejected update" do |status:, body:|
+      it "responds with #{status} and changes no one" do
+        expect { request_update }.not_to change { [ saved_values(user), saved_values(other_user) ] }
+        expect(response).to have_http_status(status)
+        expect(response.parsed_body).to eq(body)
+      end
+    end
+
+    def self.validation_error(errors)
+      { "code" => 99, "message" => "Validation failed", "errors" => errors }
+    end
+
+    context "when a value is invalid" do
+      before { log_in }
+
+      {
+        "the email is taken" => [ { email: "other@example.com" }, { "email" => [ "has already been taken" ] } ],
+        "the nickname is taken" => [ { nickname: "other" }, { "nickname" => [ "has already been taken" ] } ],
+        "the email has a bad format" => [ { email: "not-an-email" }, { "email" => [ "must have a valid format" ] } ],
+        "the email is null" => [ { email: nil }, { "email" => [ "can't be blank" ] } ],
+        "the password is too short" => [
+          { nickname: "natas_new", password: "short" }, { "password" => [ "is too short (minimum is 12 characters)" ] }
+        ],
+        "the password is null" => [ { password: nil }, { "password" => [ "can't be blank" ] } ]
+      }.each do |description, (params, errors)|
+        context "when #{description}" do
+          let(:request_update) { update_user(params) }
+
+          it_behaves_like "rejected update", status: :bad_request, body: validation_error(errors)
+        end
+      end
+    end
+
+    context "when changing the email with a wrong current password" do
+      before { log_in }
+
+      let(:request_update) { update_user({ email: "new@example.com" }, current_password: "wrong-password") }
+
+      it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Incorrect current password" }
+    end
+
+    context "when changing the password without the current password" do
+      before { log_in }
+
+      let(:request_update) { update_user({ password: "a-brand-new-password" }, current_password: nil) }
+
+      it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Incorrect current password" }
+    end
+
+    context "when updating someone else's account" do
+      before { log_in }
+
+      let(:request_update) { update_user({ nickname: "hacked" }, id: other_user.id) }
+
+      it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+    end
+
+    context "when the user does not exist" do
+      before { log_in }
+
+      let(:request_update) { update_user({ nickname: "hacked" }, id: 999_999_999) }
+
+      it_behaves_like "rejected update", status: :forbidden, body: { "code" => 106, "message" => "Access denied" }
+    end
+
+    context "when the id is not a number" do
+      before { log_in }
+
+      it "does not find the route" do
+        patch "/api/v1/users/abc", params: { nickname: "hacked" }, as: :json
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    context "when not logged in" do
+      let(:request_update) { update_user({ nickname: "hacked" }) }
+
+      it_behaves_like "rejected update", status: :unauthorized, body: { "code" => 100, "message" => "Unauthorized" }
+    end
+  end
 end

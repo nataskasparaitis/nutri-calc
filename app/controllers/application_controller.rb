@@ -7,8 +7,17 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordNotFound, with: :not_found_handler
   rescue_from Users::Errors::InvalidCredentials, with: :invalid_credentials_handler
   rescue_from Users::Errors::AccessDenied, with: :access_denied_handler
+rescue_from Users::Errors::IncorrectCurrentPassword, with: :incorrect_current_password_handler
 
   private
+
+  def incorrect_current_password_handler
+    render json: {
+      code: Api::ResponseCodes::ACCESS_DENIED,
+      message: "Incorrect current password"
+    },
+    status: :forbidden
+  end
 
   def not_found_handler
     render json: {
