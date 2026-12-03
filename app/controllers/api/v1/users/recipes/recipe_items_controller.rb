@@ -45,4 +45,15 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       recipe_item: Users::Recipes::RecipeItems::Serialize.for(recipe_item: recipe_item)
     }
   end
+
+  def destroy
+    Users::Recipes::RecipeItems::Destroy.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      recipe_id: params.expect(:recipe_id),
+      id: params.expect(:id)
+    )
+
+    head :no_content
+  end
 end
