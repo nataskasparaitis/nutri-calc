@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class RecipeItems::Serialize
+class Users::Recipes::RecipeItems::Serialize
   include Interactor::Initializer
 
   initialize_with_keyword_params :recipe_item

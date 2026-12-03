@@ -1,11 +1,11 @@
 meta {
   name: Show recipe item
   type: http
-  seq: 11
+  seq: 13
 }
 
 get {
-  url: {{baseUrl}}/api/v1/recipe_items/{{recipeItemId}}
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{recipeItemId}}
   body: none
   auth: none
 }
@@ -23,8 +23,8 @@ tests {
 }
 
 docs {
-  Needs a recipe item in one of your recipes. Set **recipeItemId** in the local environment to its id.
-  Log in as another user to see the 404 with code 104.
+  Needs a recipe item in one of your recipes. Set **recipeId** and **recipeItemId** in the local environment to their ids.
+  Put another user's id in the URL to see the 403 with code 106.
 }
 
 settings {

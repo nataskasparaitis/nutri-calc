@@ -1,13 +1,13 @@
 require "rails_helper"
 
-RSpec.describe "Api::V1::RecipeItems" do
+RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
   let!(:user) { create(:user, email: "natas@example.com", password: "top-secret-password") }
 
   def log_in
     post api_v1_session_path, params: { email: "natas@example.com", password: "top-secret-password" }, as: :json
   end
 
-  describe "GET /api/v1/recipe_items/:id" do
+  describe "GET /api/v1/users/:user_id/recipes/:recipe_id/recipe_items/:id" do
     let(:recipe) { create(:recipe, user: user) }
     let(:item) do
       create(
@@ -24,8 +24,8 @@ RSpec.describe "Api::V1::RecipeItems" do
     end
     let!(:recipe_item) { create(:recipe_item, recipe: recipe, item: item, grams: 150) }
 
-    def show_recipe_item(id = recipe_item.id)
-      get api_v1_recipe_item_path(id)
+    def show_recipe_item(user_id: user.id, recipe_id: recipe.id, id: recipe_item.id)
+      get api_v1_user_recipe_recipe_item_path(user_id, recipe_id, id)
     end
 
     def not_found
@@ -71,9 +71,29 @@ RSpec.describe "Api::V1::RecipeItems" do
         expect(response.parsed_body["recipe_item"]["item"]).to include("id" => item.id)
       end
 
-      context "when the recipe item is in someone else's recipe" do
+      context "when the user id is someone else's" do
+        it "says access is denied" do
+          other_user = create(:user)
+          other_recipe_item = create(:recipe_item, recipe: create(:recipe, user: other_user))
+          show_recipe_item(user_id: other_user.id, recipe_id: other_recipe_item.recipe_id, id: other_recipe_item.id)
+          expect(response).to have_http_status(:forbidden)
+          expect(response.parsed_body).to eq("code" => 106, "message" => "Access denied")
+        end
+      end
+
+      context "when the recipe is someone else's" do
         it "says it was not found" do
-          show_recipe_item(create(:recipe_item).id)
+          other_recipe_item = create(:recipe_item)
+          show_recipe_item(recipe_id: other_recipe_item.recipe_id, id: other_recipe_item.id)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq(not_found)
+        end
+      end
+
+      context "when the recipe item belongs to another of your recipes" do
+        it "says it was not found" do
+          other_recipe_item = create(:recipe_item, recipe: create(:recipe, user: user))
+          show_recipe_item(id: other_recipe_item.id)
           expect(response).to have_http_status(:not_found)
           expect(response.parsed_body).to eq(not_found)
         end
@@ -90,15 +110,15 @@ RSpec.describe "Api::V1::RecipeItems" do
 
       context "when the recipe item does not exist" do
         it "says it was not found" do
-          show_recipe_item(999_999_999)
+          show_recipe_item(id: 999_999_999)
           expect(response).to have_http_status(:not_found)
           expect(response.parsed_body).to eq(not_found)
         end
       end
 
-      context "when the id is not a number" do
+      context "when an id is not a number" do
         it "does not find the route" do
-          get "/api/v1/recipe_items/abc"
+          get "/api/v1/users/#{user.id}/recipes/#{recipe.id}/recipe_items/abc"
           expect(response).to have_http_status(:not_found)
         end
       end
