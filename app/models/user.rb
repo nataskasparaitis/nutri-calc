@@ -29,4 +29,8 @@ class User < ApplicationRecord
     }
 
   validates :password, length: { minimum: 12 }, allow_nil: true
+
+  def password=(value)
+    super(value&.to_s)
+  end
 end

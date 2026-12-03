@@ -29,4 +29,23 @@ class Api::V1::UsersController < ApplicationController
 
     head :no_content
   end
+
+  def update
+    user = Users::Update.for(
+      user: Current.user,
+      current_session: Current.session,
+      id: params.expect(:id),
+      current_password: params.permit(:current_password)[:current_password],
+      attributes: params.permit(
+        :email,
+        :nickname,
+        :password
+      ).to_h
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      user: Users::Serialize.for(user: user)
+    }
+  end
 end

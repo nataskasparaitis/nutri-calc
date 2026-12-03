@@ -11,7 +11,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resource :session, only: %i[show create destroy]
-      resources :users, only: %i[create destroy], constraints: { id: /\d+/ } do
+      resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resources :recipes, only: %i[create update], constraints: { id: /\d+/ }, module: :users do
           resources :recipe_items, only: %i[create show], constraints: { id: /\d+/ }, module: :recipes
         end
