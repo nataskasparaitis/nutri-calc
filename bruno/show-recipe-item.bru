@@ -1,7 +1,7 @@
 meta {
   name: Show recipe item
   type: http
-  seq: 13
+  seq: 14
 }
 
 get {
@@ -16,14 +16,14 @@ tests {
     expect(res.getBody().code).to.equal(0);
 
     const recipeItem = res.getBody().recipe_item;
-    expect(recipeItem.id).to.equal(Number(bru.getEnvVar("recipeItemId")));
+    expect(recipeItem.id).to.equal(Number(bru.getVar("recipeItemId") ?? bru.getEnvVar("recipeItemId")));
     expect(recipeItem.grams).to.be.a("number");
     expect(recipeItem.item.calories_per_100g).to.be.a("number");
   });
 }
 
 docs {
-  Needs a recipe item in one of your recipes. Set **recipeId** and **recipeItemId** in the local environment to their ids.
+  Run **Create recipe item** first, which sets **recipeItemId**.
   Put another user's id in the URL to see the 403 with code 106.
 }
 
