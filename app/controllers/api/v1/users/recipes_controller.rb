@@ -28,4 +28,14 @@ class Api::V1::Users::RecipesController < ApplicationController
       recipe: Users::Recipes::Serialize.for(recipe: recipe)
     }
   end
+
+  def destroy
+    Users::Recipes::SoftDelete.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      id: params.expect(:id)
+    )
+
+    head :no_content
+  end
 end
