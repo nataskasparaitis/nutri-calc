@@ -11,6 +11,119 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
     { "code" => 99, "message" => "Validation failed", "errors" => errors }
   end
 
+  describe "GET /api/v1/users/:user_id/recipes/:recipe_id/recipe_items" do
+    let(:recipe) { create(:recipe, user: user) }
+
+    def index_recipe_items(params = {}, user_id: user.id, recipe_id: recipe.id)
+      get api_v1_user_recipe_recipe_items_path(user_id, recipe_id), params: params
+    end
+
+    def serialized(recipe_item)
+      Users::Recipes::RecipeItems::Serialize.for(recipe_item: recipe_item).deep_stringify_keys
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      it "returns the recipe's items with pagination" do
+        first = create(:recipe_item, recipe: recipe, grams: 150)
+        second = create(:recipe_item, recipe: recipe, grams: 80)
+        index_recipe_items
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(
+          "code" => 0,
+          "recipe_items" => [ serialized(first), serialized(second) ],
+          "pagination" => {
+            "current_page" => 1, "total_pages" => 1, "total_entries" => 2, "per_page" => Paginate::DEFAULT_PER_PAGE
+          }
+        )
+      end
+
+      it "returns the grams and the item's nutrients as numbers, not text" do
+        create(:recipe_item, recipe: recipe, grams: 150)
+        index_recipe_items
+        recipe_item = response.parsed_body["recipe_items"].first
+        expect(recipe_item["grams"]).to eq(150.0)
+        expect(recipe_item["item"]["calories_per_100g"]).to be_a(Float)
+      end
+
+      it "leaves out items from your other recipes" do
+        mine = create(:recipe_item, recipe: recipe)
+        create(:recipe_item, recipe: create(:recipe, user: user))
+        index_recipe_items
+        expect(response.parsed_body["recipe_items"].pluck("id")).to eq([ mine.id ])
+      end
+
+      it "returns an empty list for a recipe without items" do
+        index_recipe_items
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["recipe_items"]).to eq([])
+        expect(response.parsed_body["pagination"]).to include("total_entries" => 0, "total_pages" => 0)
+      end
+
+      context "when there are more items than fit on one page" do
+        let!(:recipe_items) { create_list(:recipe_item, 5, recipe: recipe) }
+
+        it "returns the requested page" do
+          index_recipe_items({ page: 2, per_page: 2 })
+          expect(response.parsed_body["recipe_items"].pluck("id")).to eq(recipe_items[2..3].map(&:id))
+          expect(response.parsed_body["pagination"])
+            .to eq("current_page" => 2, "total_pages" => 3, "total_entries" => 5, "per_page" => 2)
+        end
+
+        it "returns an empty list for a page past the end" do
+          index_recipe_items({ page: 9, per_page: 2 })
+          expect(response.parsed_body["recipe_items"]).to eq([])
+        end
+
+        it "treats page and per_page given as objects as not given" do
+          index_recipe_items({ page: { x: 2 }, per_page: { x: 2 } })
+          expect(response.parsed_body["pagination"]).to include("current_page" => 1, "per_page" => Paginate::DEFAULT_PER_PAGE)
+        end
+      end
+
+      context "when the user id is someone else's" do
+        it "says access is denied" do
+          other_user = create(:user)
+          index_recipe_items(user_id: other_user.id, recipe_id: create(:recipe, user: other_user).id)
+          expect(response).to have_http_status(:forbidden)
+          expect(response.parsed_body).to eq("code" => 106, "message" => "Access denied")
+        end
+      end
+
+      context "when the recipe is someone else's" do
+        it "says it was not found" do
+          index_recipe_items(recipe_id: create(:recipe).id)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when your recipe is deleted" do
+        it "says it was not found" do
+          recipe.update!(deleted_at: Time.current)
+          index_recipe_items
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "when the recipe id is not a number" do
+        it "does not find the route" do
+          get "/api/v1/users/#{user.id}/recipes/abc/recipe_items"
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      it "says you are unauthorized" do
+        index_recipe_items
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body).to eq("code" => 100, "message" => "Unauthorized")
+      end
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/recipes/:recipe_id/recipe_items" do
     let(:recipe) { create(:recipe, user: user) }
     let(:item) { create(:item) }

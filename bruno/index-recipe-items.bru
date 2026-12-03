@@ -1,0 +1,37 @@
+meta {
+  name: Index recipe items
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items?page=1&per_page=20
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  per_page: 20
+}
+
+tests {
+  test("lists the recipe's items", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+
+    const ids = res.getBody().recipe_items.map((recipeItem) => recipeItem.id);
+    expect(ids).to.include(Number(bru.getVar("recipeItemId")));
+    expect(res.getBody().pagination.current_page).to.equal(1);
+  });
+}
+
+docs {
+  Needs **Create recipe item** first. Change **page** and **per_page** to page through a long recipe.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
