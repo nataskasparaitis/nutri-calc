@@ -14,4 +14,18 @@ class Api::V1::Users::RecipesController < ApplicationController
     },
     status: :created
   end
+
+  def update
+    recipe = Users::Recipes::Update.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      id: params.expect(:id),
+      name: params.expect(:name)
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      recipe: Users::Recipes::Serialize.for(recipe: recipe)
+    }
+  end
 end

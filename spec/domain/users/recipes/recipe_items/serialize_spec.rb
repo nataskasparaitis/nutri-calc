@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe RecipeItems::Serialize do
+RSpec.describe Users::Recipes::RecipeItems::Serialize do
   subject(:result) { described_class.for(recipe_item: recipe_item) }
 
   let(:item) { build(:item, id: 3) }

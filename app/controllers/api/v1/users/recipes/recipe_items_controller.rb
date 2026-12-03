@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
+  def show
+    recipe_item = Users::Recipes::RecipeItems::Show.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      recipe_id: params.expect(:recipe_id),
+      id: params.expect(:id)
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      recipe_item: Users::Recipes::RecipeItems::Serialize.for(recipe_item: recipe_item)
+    }
+  end
+end

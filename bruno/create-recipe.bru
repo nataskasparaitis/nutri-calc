@@ -1,7 +1,7 @@
 meta {
   name: Create recipe
   type: http
-  seq: 10
+  seq: 11
 }
 
 post {
@@ -19,6 +19,10 @@ body:json {
 script:pre-request {
   const id = Date.now();
   bru.setVar("recipeName", `Pizza ${id}`);
+}
+
+script:post-response {
+  bru.setVar("recipeId", res.getBody().recipe.id);
 }
 
 tests {
