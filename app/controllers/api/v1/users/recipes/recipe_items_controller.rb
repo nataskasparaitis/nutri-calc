@@ -14,4 +14,20 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       recipe_item: Users::Recipes::RecipeItems::Serialize.for(recipe_item: recipe_item)
     }
   end
+
+  def create
+    recipe_item = Users::Recipes::RecipeItems::Create.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      recipe_id: params.expect(:recipe_id),
+      item_id: params.expect(:item_id),
+      grams: params.expect(:grams)
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      recipe_item: Users::Recipes::RecipeItems::Serialize.for(recipe_item: recipe_item)
+    },
+    status: :created
+  end
 end
