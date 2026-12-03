@@ -74,14 +74,27 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
         end
       end
 
+      context "when the item is deleted" do
+        it "says it was not found and creates nothing" do
+          item.update!(deleted_at: Time.current)
+          expect { create_recipe_item }.not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when the item does not exist" do
+        it "says it was not found and creates nothing" do
+          expect { create_recipe_item(valid_params.merge(item_id: 999_999_999)) }.not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
       {
         "the item is already in the recipe" => [
           -> { create(:recipe_item, recipe: recipe, item: item) }, {}, { "item_id" => [ "is already in this recipe" ] }
         ],
-        "the item is deleted" => [
-          -> { item.update!(deleted_at: Time.current) }, {}, { "item" => [ "has been deleted" ] }
-        ],
-        "the item does not exist" => [ -> { }, { item_id: 999_999_999 }, { "item" => [ "must exist" ] } ],
         "the grams are zero" => [ -> { }, { grams: 0 }, { "grams" => [ "must be greater than 0" ] } ],
         "the grams are too high" => [
           -> { }, { grams: 100_000 }, { "grams" => [ "must be less than or equal to 99999.99" ] }

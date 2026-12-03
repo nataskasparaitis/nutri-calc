@@ -41,8 +41,14 @@ RSpec.describe Users::Recipes::RecipeItems::Create do
     expect { create_recipe_item }.to raise_error(ActiveRecord::RecordInvalid, /Item is already in this recipe/)
   end
 
-  it "raises a validation error for a deleted item" do
+  it "raises RecordNotFound and creates nothing for a deleted item" do
     item.update!(deleted_at: Time.current)
-    expect { create_recipe_item }.to raise_error(ActiveRecord::RecordInvalid, /Item has been deleted/)
+    expect { create_recipe_item }.to raise_error(ActiveRecord::RecordNotFound, /Couldn't find Item/)
+    expect(RecipeItem.count).to eq(0)
+  end
+
+  it "raises RecordNotFound and creates nothing for an item that does not exist" do
+    expect { create_recipe_item(item_id: 999_999_999) }.to raise_error(ActiveRecord::RecordNotFound, /Couldn't find Item/)
+    expect(RecipeItem.count).to eq(0)
   end
 end
