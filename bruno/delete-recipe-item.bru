@@ -1,0 +1,27 @@
+meta {
+  name: Delete recipe item
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{recipeItemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("removes the item from the recipe", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Needs **Create recipe item** first. Send it twice to see the 404 with code 104.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -133,6 +133,214 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
     end
   end
 
+  describe "PATCH /api/v1/users/:user_id/recipes/:recipe_id/recipe_items/:id" do
+    let(:recipe) { create(:recipe, user: user) }
+    let(:item) { create(:item) }
+    let!(:recipe_item) { create(:recipe_item, recipe: recipe, item: item, grams: 150) }
+
+    def update_recipe_item(params = { grams: 200 }, user_id: user.id, recipe_id: recipe.id, id: recipe_item.id)
+      patch api_v1_user_recipe_recipe_item_path(user_id, recipe_id, id), params: params, as: :json
+    end
+
+    def saved_values(record)
+      record.reload.attributes.except("updated_at")
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      it "returns the recipe item with the new grams" do
+        update_recipe_item
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(
+          "code" => 0,
+          "recipe_item" => {
+            "id" => recipe_item.id,
+            "recipe_id" => recipe.id,
+            "grams" => 200.0,
+            "item" => Items::Serialize.for(item: item).deep_stringify_keys
+          }
+        )
+      end
+
+      it "changes only the grams" do
+        expect { update_recipe_item }
+          .to change { saved_values(recipe_item) }
+          .to(saved_values(recipe_item).merge("grams" => 200))
+      end
+
+      it "works the same with PUT" do
+        put api_v1_user_recipe_recipe_item_path(user.id, recipe.id, recipe_item.id), params: { grams: 200 }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(recipe_item.reload.grams).to eq(200)
+      end
+
+      it "ignores item_id, recipe_id and id sent in the body" do
+        other_recipe = create(:recipe, user: user)
+        update_recipe_item({ grams: 200, item_id: create(:item).id, recipe_id: other_recipe.id, id: 999_999 })
+        expect(recipe_item.reload).to have_attributes(item_id: item.id, recipe_id: recipe.id, grams: 200)
+      end
+
+      context "when the user id is someone else's" do
+        it "says access is denied and changes nothing" do
+          other_user = create(:user)
+          other = create(:recipe_item, recipe: create(:recipe, user: other_user))
+          expect { update_recipe_item(user_id: other_user.id, recipe_id: other.recipe_id, id: other.id) }
+            .not_to change { saved_values(other) }
+          expect(response).to have_http_status(:forbidden)
+          expect(response.parsed_body).to eq("code" => 106, "message" => "Access denied")
+        end
+      end
+
+      context "when the recipe is someone else's" do
+        it "says it was not found and changes nothing" do
+          other = create(:recipe_item)
+          expect { update_recipe_item(recipe_id: other.recipe_id, id: other.id) }.not_to change { saved_values(other) }
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when your recipe is deleted" do
+        it "says it was not found and changes nothing" do
+          recipe.update!(deleted_at: Time.current)
+          expect { update_recipe_item }.not_to change { saved_values(recipe_item) }
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "when the recipe item does not exist" do
+        it "says it was not found" do
+          update_recipe_item(id: 999_999_999)
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      {
+        "the grams are zero" => [ { grams: 0 }, { "grams" => [ "must be greater than 0" ] } ],
+        "the grams are too high" => [ { grams: 100_000 }, { "grams" => [ "must be less than or equal to 99999.99" ] } ],
+        "the grams are text" => [ { grams: "lots" }, { "grams" => [ "is not a number" ] } ]
+      }.each do |description, (params, errors)|
+        context "when #{description}" do
+          it "says what is wrong and changes nothing" do
+            expect { update_recipe_item(params) }.not_to change { saved_values(recipe_item) }
+            expect(response).to have_http_status(:bad_request)
+            expect(response.parsed_body).to eq(validation_error(errors))
+          end
+        end
+      end
+
+      context "when grams is missing" do
+        it "says the param is missing and changes nothing" do
+          expect { update_recipe_item({}) }.not_to change { saved_values(recipe_item) }
+          expect(response).to have_http_status(:bad_request)
+          expect(response.parsed_body).to eq(
+            validation_error("base" => "param is missing or the value is empty or invalid: grams")
+          )
+        end
+      end
+    end
+
+    context "when not logged in" do
+      it "says you are unauthorized and changes nothing" do
+        expect { update_recipe_item }.not_to change { saved_values(recipe_item) }
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body).to eq("code" => 100, "message" => "Unauthorized")
+      end
+    end
+  end
+
+  describe "DELETE /api/v1/users/:user_id/recipes/:recipe_id/recipe_items/:id" do
+    let(:recipe) { create(:recipe, user: user) }
+    let!(:recipe_item) { create(:recipe_item, recipe: recipe) }
+
+    def destroy_recipe_item(user_id: user.id, recipe_id: recipe.id, id: recipe_item.id)
+      delete api_v1_user_recipe_recipe_item_path(user_id, recipe_id, id)
+    end
+
+    context "when logged in" do
+      before { log_in }
+
+      it "responds with no content" do
+        destroy_recipe_item
+        expect(response).to have_http_status(:no_content)
+        expect(response.body).to be_empty
+      end
+
+      it "removes the recipe item" do
+        expect { destroy_recipe_item }.to change(RecipeItem, :count).by(-1)
+      end
+
+      it "keeps the recipe and the item" do
+        expect { destroy_recipe_item }.not_to change { [ Recipe.count, Item.count ] }
+      end
+
+      it "lets the same item be added to the recipe again" do
+        destroy_recipe_item
+        post api_v1_user_recipe_recipe_items_path(user.id, recipe.id),
+          params: { item_id: recipe_item.item_id, grams: 100 }, as: :json
+        expect(response).to have_http_status(:created)
+      end
+
+      it "says not found when removed a second time" do
+        destroy_recipe_item
+        destroy_recipe_item
+        expect(response).to have_http_status(:not_found)
+        expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+      end
+
+      context "when the user id is someone else's" do
+        it "says access is denied and removes nothing" do
+          other_user = create(:user)
+          other = create(:recipe_item, recipe: create(:recipe, user: other_user))
+          expect { destroy_recipe_item(user_id: other_user.id, recipe_id: other.recipe_id, id: other.id) }
+            .not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:forbidden)
+          expect(response.parsed_body).to eq("code" => 106, "message" => "Access denied")
+        end
+      end
+
+      context "when the recipe is someone else's" do
+        it "says it was not found and removes nothing" do
+          other = create(:recipe_item)
+          expect { destroy_recipe_item(recipe_id: other.recipe_id, id: other.id) }.not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:not_found)
+          expect(response.parsed_body).to eq("code" => 104, "message" => "Not found")
+        end
+      end
+
+      context "when your recipe is deleted" do
+        it "says it was not found and removes nothing" do
+          recipe.update!(deleted_at: Time.current)
+          expect { destroy_recipe_item }.not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "when the recipe item does not exist" do
+        it "says it was not found" do
+          destroy_recipe_item(id: 999_999_999)
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "when an id is not a number" do
+        it "does not find the route" do
+          delete "/api/v1/users/#{user.id}/recipes/#{recipe.id}/recipe_items/abc"
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
+    context "when not logged in" do
+      it "says you are unauthorized and removes nothing" do
+        expect { destroy_recipe_item }.not_to change(RecipeItem, :count)
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body).to eq("code" => 100, "message" => "Unauthorized")
+      end
+    end
+  end
+
   describe "GET /api/v1/users/:user_id/recipes/:recipe_id/recipe_items/:id" do
     let(:recipe) { create(:recipe, user: user) }
     let(:item) do

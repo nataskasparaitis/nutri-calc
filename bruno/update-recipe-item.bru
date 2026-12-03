@@ -1,0 +1,36 @@
+meta {
+  name: Update recipe item
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{recipeItemId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "grams": 200
+  }
+}
+
+tests {
+  test("changes the grams", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().recipe_item.id).to.equal(Number(bru.getVar("recipeItemId")));
+    expect(res.getBody().recipe_item.grams).to.equal(200);
+  });
+}
+
+docs {
+  Needs **Create recipe item** first. Change grams to 0 to see the 400 with "must be greater than 0".
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
