@@ -39,6 +39,14 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
         )
       end
 
+      it "identifies each catalog item separately from its recipe membership" do
+        entry = create(:recipe_item, recipe: recipe, item: create(:item))
+        index_recipe_items
+        row = response.parsed_body.fetch("recipe_items").sole
+        expect(row.fetch("id")).to eq(entry.id)
+        expect(row.dig("item", "id")).to eq(entry.item_id)
+      end
+
       it "returns the grams and the item's nutrients as numbers, not text" do
         create(:recipe_item, recipe: recipe, grams: 150)
         index_recipe_items

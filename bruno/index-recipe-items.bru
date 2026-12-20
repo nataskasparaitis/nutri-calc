@@ -20,8 +20,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().code).to.equal(0);
 
-    const ids = res.getBody().recipe_items.map((recipeItem) => recipeItem.id);
-    expect(ids).to.include(Number(bru.getVar("recipeItemId")));
+    const entry = res.getBody().recipe_items.find(row => row.id === Number(bru.getVar("recipeItemId")));
+    expect(entry.item.id).to.equal(Number(bru.getVar("itemId")));
     expect(res.getBody().pagination.current_page).to.equal(1);
   });
 }
