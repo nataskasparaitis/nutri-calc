@@ -1,7 +1,7 @@
 meta {
   name: Update user
   type: http
-  seq: 4
+  seq: 9
 }
 
 patch {
@@ -20,6 +20,9 @@ body:json {
 }
 
 script:pre-request {
+  if (!bru.getVar("registeredUserId") || bru.getVar("registeredUserId") !== bru.getVar("userId")) {
+    throw new Error("Run Register first. This request is only for the test account.");
+  }
   const id = Date.now();
   bru.setVar("newEmail", `updated${id}@example.com`);
   bru.setVar("newNickname", `updated${id}`);

@@ -24,8 +24,23 @@ RSpec.describe "Api::V1::Items" do
   end
 
   describe "POST /api/v1/items" do
-    context "when logged in" do
+    context "when signed in without catalog access" do
       before { log_in }
+
+      it "denies valid and malformed requests before validating the payload" do
+        [ valid_params.merge(admin: true), {} ].each do |payload|
+          expect { create_item(payload) }.not_to change(Item, :count)
+          expect(response).to have_http_status(:forbidden)
+          expect(response.parsed_body).to eq("code" => 106, "message" => "Access denied")
+        end
+      end
+    end
+
+    context "when signed in as an admin" do
+      before do
+        user.update!(admin: true)
+        log_in
+      end
 
       context "when everything is valid" do
         it "creates the item" do
@@ -419,7 +434,8 @@ RSpec.describe "Api::V1::Items" do
         expect { delete_item }.not_to change { [ RecipeItem.count, FoodLogEntry.count ] }
       end
 
-      it "lets a new item use the same name" do
+      it "lets an admin reuse the retired name" do
+        user.update!(admin: true)
         delete_item
         post api_v1_items_path, params: valid_params.merge(name: "Apple"), as: :json
         expect(response).to have_http_status(:created)

@@ -1,0 +1,25 @@
+meta {
+  name: Catalog cleanup login
+  type: http
+  seq: 101
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+tests {
+  test("opens a catalog admin session", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().user.admin).to.equal(true);
+  });
+}

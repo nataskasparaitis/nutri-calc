@@ -1,0 +1,31 @@
+meta {
+  name: Deny non-admin catalog changes
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "admin": true,
+    "name": "Unauthorized item",
+    "calories_per_100g": 52,
+    "fat_per_100g": 0.2,
+    "carbohydrate_per_100g": 14,
+    "fiber_per_100g": 2.4,
+    "protein_per_100g": 0.3,
+    "salt_per_100g": 0
+  }
+}
+
+tests {
+  test("rejects a forged admin flag", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody()).to.deep.equal({ code: 106, message: "Access denied" });
+  });
+}

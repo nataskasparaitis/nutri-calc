@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Items::Create do
-  let(:creator) { create(:user) }
+  let(:creator) { create(:user, :admin) }
   let(:attributes) do
     {
       image_url: "https://example.com/images/apple.png",
@@ -17,6 +17,12 @@ RSpec.describe Items::Create do
 
   def create_item(**changes)
     described_class.for(creator: creator, **attributes, **changes)
+  end
+
+  it "refuses creation outside the controller for a non-admin" do
+    creator.update!(admin: false)
+    expect { create_item }.to raise_error(Users::Errors::AccessDenied)
+    expect(Item.count).to eq(0)
   end
 
   it "creates the item and returns it" do
