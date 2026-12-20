@@ -38,6 +38,7 @@ Rails.application.routes.draw do
       end
       resources :items, only: %i[create update destroy show index], constraints: { id: /\d+/ } do
         get :nutrition, on: :member
+        get :barcode_lookup, on: :collection
       end
     end
   end

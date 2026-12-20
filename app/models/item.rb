@@ -18,6 +18,8 @@ class Item < ApplicationRecord
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
   normalizes :image_url, with: ->(url) { url.strip.presence }
 
+  validate :valid_barcode, unless: -> { barcode.nil? }
+
   validates :name,
     presence: true,
     length: { maximum: NAME_MAX_LENGTH },
@@ -30,4 +32,10 @@ class Item < ApplicationRecord
 
   validates :calories_per_100g, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
   validates(*GRAMS_PER_100G, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
+
+  private
+
+  def valid_barcode
+    errors.add(:barcode, :invalid) unless Items::Barcode.valid?(barcode)
+  end
 end

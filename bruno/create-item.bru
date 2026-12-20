@@ -12,6 +12,7 @@ post {
 
 body:json {
   {
+    "barcode": "{{barcode}}",
     "image_url": "{{imageUrl}}",
     "name": "{{itemName}}",
     "calories_per_100g": 52,
@@ -25,6 +26,9 @@ body:json {
 
 script:pre-request {
   const id = Date.now();
+  const digits = String(id).slice(-12);
+  const sum = Array.from(digits).reduce((total, d, i) => total + Number(d) * (i % 2 ? 3 : 1), 0);
+  bru.setVar("barcode", digits + String((10 - sum % 10) % 10));
   bru.setVar("itemName", `Apple ${id}`);
   bru.setVar("imageUrl", `https://example.com/images/${id}.png`);
 }

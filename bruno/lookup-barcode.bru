@@ -1,0 +1,27 @@
+meta {
+  name: lookup barcode
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/barcode_lookup?barcode={{barcode}}&external=false
+  body: none
+  auth: none
+}
+
+params:query {
+  barcode: {{barcode}}
+  external: false
+}
+
+tests {
+  test("lookup barcode", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.status).to.equal("local");
+    expect(body.item.barcode).to.equal(bru.getVar("barcode"));
+    expect(body.item.id).to.equal(Number(bru.getVar("itemId")));
+  });
+}
