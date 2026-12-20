@@ -1,0 +1,20 @@
+meta {
+  name: Verify deleted recipe
+  type: http
+  seq: 91
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Verify deleted recipe", function () {
+    expect(res.getStatus()).to.equal(404);
+    const body = res.getBody();
+    expect(body.code).to.equal(104);
+    expect(body.message).to.equal("Not found");
+  });
+}
