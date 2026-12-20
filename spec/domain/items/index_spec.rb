@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe Items::Index do
   def index(page: nil, per_page: nil)
-    described_class.for(page: page, per_page: per_page)
+    described_class.for(page: page, per_page: per_page, search: nil)
   end
 
   it "returns serialized active items sorted by name, with pagination" do

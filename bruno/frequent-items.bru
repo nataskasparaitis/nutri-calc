@@ -1,0 +1,20 @@
+meta {
+  name: frequent items
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/items/frequent
+  body: none
+  auth: none
+}
+
+tests {
+  test("frequent items", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.items[0].id).to.equal(Number(bru.getVar('itemId')));
+  });
+}
