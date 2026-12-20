@@ -1,14 +1,15 @@
 docs {
-  # nutri-calc API
+  # Nutri Calc API
 
-  1. Start the server: `bin/rails s`
-  2. Pick the **local** environment (top right).
-  3. Run **Register** first. It makes up a new email and nickname each time and logs you in.
-     The other requests reuse that email and the login cookie.
-     **Update user** changes the email and password, and later requests use the new ones.
-     If you restart Bruno after changing them, run **Register** again.
+  Use **local** with the Rails development server. The collection modifies that database.
+  Set BRUNO_ADMIN_EMAIL and BRUNO_ADMIN_PASSWORD in the process environment or override
+  adminEmail and adminPassword with private Bruno variables. Use a development admin account.
 
-  Or run the whole collection in order with **Run** on the collection.
+  Run the whole collection in sequence. It signs in as the admin to create a catalog item,
+  logs out and registers a separate test user. The regular user cannot create catalog items.
+  The remaining requests exercise recipes, ingredients, favorites and the food log, then
+  delete the test account. The admin signs back in to retire the test item and logs out.
 
-  These requests write to your development database.
+  To use an existing account manually, run **Log in** with your credentials and skip
+  **Update user** and **Delete user**. Those operations change or delete the current account.
 }

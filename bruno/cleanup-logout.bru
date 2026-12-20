@@ -1,0 +1,17 @@
+meta {
+  name: End cleanup session
+  type: http
+  seq: 103
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/session
+  body: none
+  auth: none
+}
+
+tests {
+  test("ends the admin session", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

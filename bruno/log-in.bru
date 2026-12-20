@@ -1,7 +1,7 @@
 meta {
   name: Log in
   type: http
-  seq: 6
+  seq: 11
 }
 
 post {
@@ -25,7 +25,9 @@ tests {
   test("logs in", function () {
     expect(res.getStatus()).to.equal(201);
     expect(res.getBody().code).to.equal(0);
-    expect(res.getBody().user.email).to.equal(bru.getVar("email"));
+    const sent = req.getBody();
+    const email = typeof sent === "string" ? JSON.parse(sent).email : sent.email;
+    expect(res.getBody().user.email).to.equal(email.trim().toLowerCase());
   });
 }
 

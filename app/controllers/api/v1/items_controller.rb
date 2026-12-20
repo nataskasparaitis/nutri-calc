@@ -4,6 +4,8 @@ class Api::V1::ItemsController < ApplicationController
   allow_unauthenticated_access only: %i[show index]
 
   def create
+    raise Users::Errors::AccessDenied unless Current.user.admin?
+
     item = Items::Create.for(
       creator: Current.user,
       image_url: params.permit(:image_url)[:image_url],

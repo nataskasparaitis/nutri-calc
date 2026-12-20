@@ -1,0 +1,17 @@
+meta {
+  name: End catalog session
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/session
+  body: none
+  auth: none
+}
+
+tests {
+  test("ends the admin session", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

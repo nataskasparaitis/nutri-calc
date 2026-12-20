@@ -14,6 +14,8 @@ class Items::Create
     :salt_per_100g
 
   def run
+    raise Users::Errors::AccessDenied unless creator.admin?
+
     Item.create!(
       creator_id: creator.id,
       image_url: image_url,

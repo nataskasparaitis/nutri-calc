@@ -10,6 +10,12 @@ delete {
   auth: none
 }
 
+script:pre-request {
+  if (!bru.getVar("registeredUserId") || bru.getVar("registeredUserId") !== bru.getVar("userId")) {
+    throw new Error("Run Register first. This request is only for the test account.");
+  }
+}
+
 tests {
   test("deletes the account", function () {
       expect(res.getStatus()).to.equal(204);
