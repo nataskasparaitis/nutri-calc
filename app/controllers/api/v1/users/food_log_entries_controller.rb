@@ -3,6 +3,20 @@
 class Api::V1::Users::FoodLogEntriesController < ApplicationController
   include FoodParameters
 
+  def update
+    entry = Users::FoodLogEntries::Update.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      id: params.expect(:id),
+      attributes: entry_attributes.presence || raise(ActionController::ParameterMissing, :food_log_entry)
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      food_log_entry: Users::FoodLogEntries::Serialize.for(entry: entry)
+    }
+  end
+
   def create
     entry = Users::FoodLogEntries::Create.for(
       user: Current.user,
