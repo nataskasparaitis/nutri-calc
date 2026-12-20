@@ -20,6 +20,8 @@ Rails.application.routes.draw do
         get "items/frequent", to: "users/items#frequent"
         resources :favorite_recipes, only: %i[index create destroy], constraints: { id: /\d+/ }, module: :users
         resources :weight_entries, only: %i[index create update destroy], constraints: { id: /\d+/ }, module: :users
+        resources :sessions, only: %i[index destroy], constraints: { id: /\d+/ }, module: :users
+        delete "sessions", to: "users/sessions#destroy_all"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users do
           post :duplicate, on: :member
