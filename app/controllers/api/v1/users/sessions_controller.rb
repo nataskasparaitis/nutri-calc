@@ -20,7 +20,7 @@ class Api::V1::Users::SessionsController < Api::V1::Users::PrivateController
   end
 
   def destroy_all
-    Current.user.sessions.delete_all
+    Session.where(user: Current.user).delete_all
     cookies.delete(:session_id)
     head :no_content
   end
