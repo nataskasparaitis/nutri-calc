@@ -9,6 +9,58 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
     expect(response).to have_http_status(:created)
   end
 
+  describe "PATCH /api/v1/users/:user_id/food_log_entries/:id" do
+    let(:entry) { create(:food_log_entry, user: user) }
+
+    it "requires a session" do
+      patch api_v1_user_food_log_entry_path(user, entry), params: { grams: 25 }, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "checks the user path and hides other users' entries" do
+      log_in
+      other = create(:food_log_entry)
+      patch api_v1_user_food_log_entry_path(other.user, other), params: { grams: 25 }, as: :json
+      expect(response).to have_http_status(:forbidden)
+      patch api_v1_user_food_log_entry_path(user, other), params: { grams: 25 }, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.grams).to eq(500)
+    end
+
+    it "changes portions and dates without losing the source" do
+      log_in
+      patch api_v1_user_food_log_entry_path(user, entry), params: { grams: 10.25, eaten_on: "2025-01-01" }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("food_log_entry")).to include("grams" => 10.25, "eaten_on" => "2025-01-01")
+      expect(entry.reload.item).to be_present
+    end
+
+    it "switches sources only when the old source is cleared" do
+      log_in
+      path = api_v1_user_food_log_entry_path(user, entry)
+      recipe = create(:recipe, user: user)
+      patch path, params: { recipe_id: recipe.id }, as: :json
+      expect(response).to have_http_status(:bad_request)
+      patch path, params: { item_id: nil, recipe_id: recipe.id }, as: :json
+      expect(entry.reload.recipe).to eq(recipe)
+      patch path, params: { recipe_id: nil, item_id: item.id }, as: :json
+      expect(entry.reload.item).to eq(item)
+    end
+
+    it "preserves the original record when changes are invalid" do
+      log_in
+      path = api_v1_user_food_log_entry_path(user, entry)
+      original = entry.attributes
+      [ {}, { user_id: 123 }, { grams: 0 }, { eaten_on: "2026-04-31" }, { item_id: nil } ].each do |change|
+        patch path, params: change, as: :json
+        expect(response).to have_http_status(:bad_request)
+      end
+      patch path, params: { grams: 10, item_id: nil, recipe_id: create(:recipe).id }, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(entry.reload.attributes).to eq(original)
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/food_log_entries" do
     let(:valid_params) { { item_id: item.id, grams: 125.25, eaten_on: "2024-02-29" } }
 
