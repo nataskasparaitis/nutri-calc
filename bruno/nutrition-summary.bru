@@ -1,0 +1,25 @@
+meta {
+  name: nutrition summary
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition/summary?from=2026-03-16&to=2026-03-17
+  body: none
+  auth: none
+}
+
+params:query {
+  from: 2026-03-16
+  to: 2026-03-17
+}
+
+tests {
+  test("nutrition summary", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.daily_averages.calories).to.equal(190);
+  });
+}
