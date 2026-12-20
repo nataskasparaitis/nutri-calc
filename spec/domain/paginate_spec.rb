@@ -74,6 +74,11 @@ RSpec.describe Paginate do
     expect(paginate(per_page: Paginate::MAX_PER_PAGE)[:pagination][:per_page]).to eq(Paginate::MAX_PER_PAGE)
   end
 
+  it "uses defaults for booleans and never sends an overflowing offset to MySQL" do
+    expect(paginate(page: true, per_page: false)[:pagination]).to include(current_page: 1, per_page: 20)
+    expect(ids_on(page: "9" * 100, per_page: 100)).to be_empty
+  end
+
   it "rounds total_pages up" do
     expect(paginate(per_page: 4)[:pagination]).to include(total_pages: 2, total_entries: 5)
   end

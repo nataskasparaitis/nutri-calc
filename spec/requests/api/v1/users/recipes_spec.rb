@@ -15,6 +15,27 @@ RSpec.describe "Api::V1::Users::Recipes" do
     { "code" => 99, "message" => "Validation failed", "errors" => errors }
   end
 
+  it "keeps the same ID through edits and retires it when the name is reused" do
+    log_in
+    create_recipe
+    id = response.parsed_body.fetch("recipe").fetch("id")
+    path = api_v1_user_recipe_path(user, id)
+    patch path, params: { name: "Pasta" }, as: :json
+    expect(response).to have_http_status(:ok)
+    get api_v1_user_recipes_path(user)
+    expect(response.parsed_body.fetch("recipes").sole).to include("id" => id, "name" => "Pasta")
+
+    delete path
+    expect(response).to have_http_status(:no_content)
+    create_recipe({ name: "Pasta" })
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body.dig("recipe", "id")).not_to eq(id)
+    get path
+    expect(response).to have_http_status(:not_found)
+    get api_v1_user_recipes_path(user)
+    expect(response.parsed_body.fetch("recipes").pluck("id")).not_to include(id)
+  end
+
   describe "GET /api/v1/users/:user_id/recipes/:id" do
     let(:recipe) { create(:recipe, user: user) }
 

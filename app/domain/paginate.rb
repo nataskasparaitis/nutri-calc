@@ -18,7 +18,8 @@ class Paginate
   private
 
   def per_page_limit
-    @per_page_limit ||= per_page.to_i.positive? ? [ per_page.to_i, MAX_PER_PAGE ].min : DEFAULT_PER_PAGE
+    requested = per_page.to_s.to_i
+    @per_page_limit ||= requested.positive? ? [ requested, MAX_PER_PAGE ].min : DEFAULT_PER_PAGE
   end
 
   def offset
@@ -26,7 +27,8 @@ class Paginate
   end
 
   def current_page
-    @current_page ||= [ page.to_i, 1 ].max
+    # Keep the SQL offset within the signed BIGINT range, even for an enormous page number.
+    @current_page ||= page.to_s.to_i.clamp(1, (2**63 - 1) / MAX_PER_PAGE)
   end
 
   def pagination
