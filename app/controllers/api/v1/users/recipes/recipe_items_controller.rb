@@ -1,6 +1,22 @@
 # frozen_string_literal: true
 
 class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
+  def index
+    result = Users::Recipes::RecipeItems::Index.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      recipe_id: params.expect(:recipe_id),
+      page: params.permit(:page)[:page],
+      per_page: params.permit(:per_page)[:per_page]
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      recipe_items: result[:recipe_items],
+      pagination: result[:pagination]
+    }
+  end
+
   def show
     recipe_item = Users::Recipes::RecipeItems::Show.for(
       user: Current.user,
