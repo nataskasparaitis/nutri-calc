@@ -1,0 +1,20 @@
+meta {
+  name: Show favorite
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items/{{favoriteId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Show favorite", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.favorite_item.item.id).to.equal(Number(bru.getVar("itemId")));
+  });
+}
