@@ -1,6 +1,21 @@
 # frozen_string_literal: true
 
 class Api::V1::Users::RecipesController < ApplicationController
+  include FoodParameters
+
+  def nutrition
+    recipe = Users::Recipes::Show.for(user: Current.user, user_id: params.expect(:user_id), id: params.expect(:id))
+    basis = Nutrition::Calculate.for(source: recipe)
+    per_100g = Nutrition::Calculate.portion(basis, 100)
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      weight_grams: basis[:weight].to_f,
+      total: Nutrition::Calculate.numbers(basis[:totals]),
+      per_100g: per_100g && Nutrition::Calculate.numbers(per_100g)
+    }
+  end
+
   def show
     recipe = Users::Recipes::Show.for(
       user: Current.user,
@@ -33,7 +48,7 @@ class Api::V1::Users::RecipesController < ApplicationController
     recipe = Users::Recipes::Create.for(
       user: Current.user,
       user_id: params.expect(:user_id),
-      name: params.expect(:name)
+      attributes: recipe_attributes
     )
 
     render json: {
@@ -48,7 +63,7 @@ class Api::V1::Users::RecipesController < ApplicationController
       user: Current.user,
       user_id: params.expect(:user_id),
       id: params.expect(:id),
-      name: params.expect(:name)
+      attributes: recipe_attributes
     )
 
     render json: {
@@ -65,5 +80,16 @@ class Api::V1::Users::RecipesController < ApplicationController
     )
 
     head :no_content
+  end
+
+  private
+
+  def recipe_attributes
+    attributes = {}
+    if params.key?(:cooked_weight_grams)
+      attributes[:cooked_weight_grams] = params[:cooked_weight_grams].nil? ? nil : positive_amount(:cooked_weight_grams)
+    end
+    attributes[:name] = params.expect(:name) if action_name == "create" || params.key?(:name) || attributes.empty?
+    attributes
   end
 end

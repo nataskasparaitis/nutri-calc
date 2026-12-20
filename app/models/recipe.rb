@@ -11,6 +11,8 @@ class Recipe < ApplicationRecord
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
 
+  validates :cooked_weight_grams, numericality: { greater_than: 0, less_than_or_equal_to: 99_999.99 }, allow_nil: true
+
   validates :name,
     presence: true,
     length: { maximum: NAME_MAX_LENGTH },

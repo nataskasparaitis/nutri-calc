@@ -1,0 +1,24 @@
+meta {
+  name: item nutrition
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/{{itemId}}/nutrition?grams=50
+  body: none
+  auth: none
+}
+
+params:query {
+  grams: 50
+}
+
+tests {
+  test("item nutrition", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.nutrition.calories).to.equal(100);
+  });
+}
