@@ -1,0 +1,20 @@
+meta {
+  name: list weight entries
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries
+  body: none
+  auth: none
+}
+
+tests {
+  test("list weight entries", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.weight_entries[0].kilograms).to.equal(72.65);
+  });
+}

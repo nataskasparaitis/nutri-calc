@@ -1,0 +1,17 @@
+meta {
+  name: delete weight
+  type: http
+  seq: 69
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries/{{weightId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("delete weight", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

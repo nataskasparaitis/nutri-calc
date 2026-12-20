@@ -1,0 +1,26 @@
+meta {
+  name: correct weight
+  type: http
+  seq: 51
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries/{{weightId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "kilograms": 72.65
+  }
+}
+
+tests {
+  test("correct weight", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.weight_entry.kilograms).to.equal(72.65);
+  });
+}
