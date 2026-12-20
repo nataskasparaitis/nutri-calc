@@ -1,4 +1,6 @@
 class Item < ApplicationRecord
+  include HasServing
+
   NAME_MAX_LENGTH = 191
   IMAGE_URL_MAX_LENGTH = 2048
   IMAGE_URL_FORMAT = /\A#{URI::DEFAULT_PARSER.make_regexp(%w[http https])}\z/

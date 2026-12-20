@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_180200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_180500) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_180200) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.json "nutrition_snapshot", null: false
+    t.string "meal", limit: 12
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
@@ -48,6 +49,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_180200) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.virtual "active", type: :integer, limit: 1, as: "if((`deleted_at` is null),1,NULL)"
+    t.string "serving_name", limit: 60
+    t.decimal "serving_grams", precision: 7, scale: 2
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["name", "active"], name: "idx_name_active", unique: true
   end
@@ -70,6 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_180200) do
     t.datetime "updated_at", precision: nil, null: false
     t.virtual "active", type: :integer, limit: 1, as: "if((`deleted_at` is null),1,NULL)"
     t.decimal "cooked_weight_grams", precision: 7, scale: 2
+    t.string "serving_name", limit: 60
+    t.decimal "serving_grams", precision: 7, scale: 2
     t.index ["user_id", "name", "active"], name: "idx_user_id_name_active", unique: true
   end
 

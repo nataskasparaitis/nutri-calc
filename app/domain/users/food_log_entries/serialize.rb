@@ -12,6 +12,7 @@ class Users::FoodLogEntries::Serialize
       nutrition: values && Nutrition::Calculate.numbers(values),
       user_id: entry.user_id,
       grams: entry.grams.to_f,
+      meal: entry.meal,
       eaten_on: entry.eaten_on.iso8601,
       item: entry.item && Items::Serialize.for(item: entry.item),
       recipe: entry.recipe && Users::Recipes::Serialize.for(recipe: entry.recipe)

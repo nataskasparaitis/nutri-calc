@@ -8,7 +8,8 @@ class Users::FoodLogEntries::Create
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
-    entry = user.food_log_entries.build(attributes.slice(:item_id, :recipe_id, :grams, :eaten_on))
+    entry = user.food_log_entries.build
+    Users::FoodLogEntries::Assign.for(entry: entry, attributes: attributes)
     user.recipes.active.find(entry.recipe_id) if entry.recipe_id
     entry.save!
     entry

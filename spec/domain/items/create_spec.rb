@@ -16,7 +16,7 @@ RSpec.describe Items::Create do
   end
 
   def create_item(**changes)
-    described_class.for(creator: creator, **attributes, **changes)
+    described_class.for(creator: creator, options: {}, **attributes, **changes)
   end
 
   it "refuses creation outside the controller for a non-admin" do

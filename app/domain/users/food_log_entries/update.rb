@@ -10,7 +10,7 @@ class Users::FoodLogEntries::Update
 
     FoodLogEntry.transaction do
       entry = user.food_log_entries.lock.find(id)
-      entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :eaten_on))
+      Users::FoodLogEntries::Assign.for(entry: entry, attributes: attributes)
       user.recipes.active.find(entry.recipe_id) if entry.will_save_change_to_recipe_id? && entry.recipe_id
       entry.save!
       entry

@@ -85,7 +85,7 @@ class Api::V1::Users::RecipesController < ApplicationController
   private
 
   def recipe_attributes
-    attributes = {}
+    attributes = serving_attributes
     if params.key?(:cooked_weight_grams)
       attributes[:cooked_weight_grams] = params[:cooked_weight_grams].nil? ? nil : positive_amount(:cooked_weight_grams)
     end

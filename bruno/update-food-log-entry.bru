@@ -12,7 +12,8 @@ patch {
 
 body:json {
   {
-    "grams": 150
+    "servings": 2,
+    "meal": "breakfast"
   }
 }
 
@@ -21,6 +22,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.food_log_entry.meal).to.equal("breakfast");
     expect(body.food_log_entry.grams).to.equal(150);
     expect(body.food_log_entry.item.id).to.equal(Number(bru.getVar("itemId")));
   });
