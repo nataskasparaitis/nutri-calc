@@ -17,7 +17,7 @@ class Items::Create
     raise Users::Errors::AccessDenied unless creator.admin?
 
     Item.create!(
-      **options.slice(:serving_name, :serving_grams),
+      **options.slice(:serving_name, :serving_grams, :barcode),
       creator_id: creator.id,
       image_url: image_url,
       name: name,

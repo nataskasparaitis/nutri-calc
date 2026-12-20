@@ -5,6 +5,17 @@ class Api::V1::ItemsController < ApplicationController
 
   allow_unauthenticated_access only: %i[show index nutrition]
 
+  rate_limit to: 30, within: 1.minute, only: :barcode_lookup, with: :render_too_many_requests
+  rescue_from ActiveRecord::RecordNotUnique, with: :duplicate_item
+
+  def barcode_lookup
+    barcode = params.expect(:barcode)
+    raise ActionController::ParameterMissing, :barcode unless Items::Barcode.valid?(barcode)
+
+    result = Items::BarcodeLookup.for(barcode: barcode, external: params[:external] == "true")
+    render json: result.merge(code: Api::ResponseCodes::OK)
+  end
+
   def nutrition
     item = Items::Show.for(id: params.expect(:id))
     grams = positive_amount(:grams)
@@ -19,7 +30,7 @@ class Api::V1::ItemsController < ApplicationController
 
     item = Items::Create.for(
       creator: Current.user,
-      options: serving_attributes,
+      options: catalog_options,
       image_url: params.permit(:image_url)[:image_url],
       name: params.expect(:name),
       calories_per_100g: params.expect(:calories_per_100g),
@@ -50,7 +61,7 @@ class Api::V1::ItemsController < ApplicationController
         :fiber_per_100g,
         :protein_per_100g,
         :salt_per_100g
-      ).to_h.merge(serving_attributes)
+      ).to_h.merge(catalog_options)
     )
 
     render json: {
@@ -89,5 +100,22 @@ class Api::V1::ItemsController < ApplicationController
       items: result[:items],
       pagination: result[:pagination]
     }
+  end
+
+  private
+
+  def duplicate_item
+    render_validation_error(base: "An active item already uses this name or barcode")
+  end
+
+  def catalog_options
+    attributes = serving_attributes
+    if params.key?(:barcode)
+      barcode = params[:barcode]
+      raise ActionController::ParameterMissing, :barcode unless barcode.nil? || barcode.is_a?(String)
+
+      attributes[:barcode] = barcode
+    end
+    attributes
   end
 end
