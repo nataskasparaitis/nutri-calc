@@ -22,7 +22,7 @@ RSpec.describe "Api::V1::Users::Servings" do
     post path, params: attributes.merge(item_id: item.id), as: :json
     expect(response.parsed_body.fetch("food_log_entry")).to include("meal" => "lunch", "grams" => 90)
     entry = user.food_log_entries.sole
-    item.update!(serving_grams: 55)
+    item.reload.update!(serving_grams: 55)
     patch "#{path}/#{entry.id}", params: { meal: "snack" }, as: :json
     expect(entry.reload.grams).to eq(90)
     patch "#{path}/#{entry.id}", params: { servings: 2 }, as: :json
