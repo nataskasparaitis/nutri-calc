@@ -1,0 +1,30 @@
+meta {
+  name: save favorite recipe
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_recipes
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "recipe_id": {{recipeId}}
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("favoriteRecipeId", res.getBody().favorite_recipe.id);
+}
+
+tests {
+  test("save favorite recipe", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.favorite_recipe.recipe.id).to.equal(Number(bru.getVar("recipeId")));
+  });
+}

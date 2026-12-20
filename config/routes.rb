@@ -18,6 +18,7 @@ Rails.application.routes.draw do
         get "nutrition/history", to: "users/nutrition#history"
         get "items/recent", to: "users/items#recent"
         get "items/frequent", to: "users/items#frequent"
+        resources :favorite_recipes, only: %i[index create destroy], constraints: { id: /\d+/ }, module: :users
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users do
           post :duplicate, on: :member
@@ -25,6 +26,7 @@ Rails.application.routes.draw do
         end
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do
           get :nutrition, on: :member
+          post :duplicate, on: :member
           resources :recipe_items, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :recipes
         end
       end

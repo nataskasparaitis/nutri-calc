@@ -1,0 +1,17 @@
+meta {
+  name: remove favorite recipe
+  type: http
+  seq: 49
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_recipes/{{favoriteRecipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("remove favorite recipe", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

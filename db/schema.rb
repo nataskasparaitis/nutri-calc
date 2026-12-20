@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_180700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_180800) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -18,6 +18,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_180700) do
     t.datetime "updated_at", precision: nil, null: false
     t.index ["item_id"], name: "idx_item_id"
     t.index ["user_id", "item_id"], name: "idx_user_id_item_id", unique: true
+  end
+
+  create_table "favorite_recipes", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "recipe_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["recipe_id"], name: "index_favorite_recipes_on_recipe_id"
+    t.index ["user_id", "recipe_id"], name: "index_favorite_recipes_on_user_id_and_recipe_id", unique: true
   end
 
   create_table "food_log_copies", charset: "utf8mb4", collation: "utf8mb4_bin", force: :cascade do |t|
@@ -111,6 +120,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_180700) do
 
   add_foreign_key "favorite_items", "items", name: "fk_favorite_items_item_id", on_delete: :cascade
   add_foreign_key "favorite_items", "users", name: "fk_favorite_items_user_id", on_delete: :cascade
+  add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade
+  add_foreign_key "favorite_recipes", "users", on_delete: :cascade
   add_foreign_key "food_log_copies", "users", on_delete: :cascade
   add_foreign_key "food_log_entries", "items", name: "fk_food_log_entries_item_id"
   add_foreign_key "food_log_entries", "recipes", name: "fk_food_log_entries_recipe_id", on_delete: :cascade

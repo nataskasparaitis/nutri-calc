@@ -3,6 +3,13 @@
 class Api::V1::Users::RecipesController < ApplicationController
   include FoodParameters
 
+  def duplicate
+    copy = Users::Recipes::Duplicate.for(
+      user: Current.user, user_id: params.expect(:user_id), id: params.expect(:id), name: params.expect(:name)
+    )
+    render json: { code: Api::ResponseCodes::OK, recipe: Users::Recipes::Serialize.for(recipe: copy) }, status: :created
+  end
+
   def nutrition
     recipe = Users::Recipes::Show.for(user: Current.user, user_id: params.expect(:user_id), id: params.expect(:id))
     basis = Nutrition::Calculate.for(source: recipe)
