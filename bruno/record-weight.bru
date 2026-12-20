@@ -1,0 +1,31 @@
+meta {
+  name: record weight
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "kilograms": 72.55,
+    "measured_on": "2026-03-16"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("weightId", res.getBody().weight_entry.id);
+}
+
+tests {
+  test("record weight", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.weight_entry.kilograms).to.equal(72.55);
+  });
+}
