@@ -61,6 +61,36 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
     end
   end
 
+  describe "DELETE /api/v1/users/:user_id/food_log_entries/:id" do
+    let(:entry) { create(:food_log_entry, user: user) }
+
+    it "requires a session" do
+      delete api_v1_user_food_log_entry_path(user, entry)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "checks the user path and hides other users' entries" do
+      log_in
+      other = create(:food_log_entry)
+      delete api_v1_user_food_log_entry_path(other.user, other)
+      expect(response).to have_http_status(:forbidden)
+      delete api_v1_user_food_log_entry_path(user, other)
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.grams).to eq(500)
+    end
+
+    it "deletes only the requested portion and returns 404 on repeat" do
+      log_in
+      path = api_v1_user_food_log_entry_path(user, entry)
+      other = create(:food_log_entry, user: user, item: entry.item)
+      expect { delete path }.to change(user.food_log_entries, :count).by(-1)
+      expect(response).to have_http_status(:no_content)
+      expect(other.reload).to be_persisted
+      delete path
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/food_log_entries" do
     let(:valid_params) { { item_id: item.id, grams: 125.25, eaten_on: "2024-02-29" } }
 

@@ -17,6 +17,16 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
     }
   end
 
+  def destroy
+    Users::FoodLogEntries::Destroy.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      id: params.expect(:id)
+    )
+
+    head :no_content
+  end
+
   def create
     entry = Users::FoodLogEntries::Create.for(
       user: Current.user,
