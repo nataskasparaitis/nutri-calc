@@ -16,6 +16,8 @@ Rails.application.routes.draw do
         get "nutrition/daily", to: "users/nutrition#daily"
         get "nutrition/summary", to: "users/nutrition#summary"
         get "nutrition/history", to: "users/nutrition#history"
+        get "items/recent", to: "users/items#recent"
+        get "items/frequent", to: "users/items#frequent"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do

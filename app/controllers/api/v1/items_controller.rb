@@ -79,6 +79,7 @@ class Api::V1::ItemsController < ApplicationController
 
   def index
     result = Items::Index.for(
+      search: params.permit(:search)[:search],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

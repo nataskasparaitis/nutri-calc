@@ -1,0 +1,24 @@
+meta {
+  name: search items
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?search={{itemName}}
+  body: none
+  auth: none
+}
+
+params:query {
+  search: {{itemName}}
+}
+
+tests {
+  test("search items", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.items.map(i => i.id)).to.include(Number(bru.getVar('itemId')));
+  });
+}
