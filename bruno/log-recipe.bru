@@ -1,0 +1,33 @@
+meta {
+  name: Log a recipe
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "recipe_id": {{recipeId}},
+    "grams": 50,
+    "eaten_on": "2026-03-16"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("recipeEntryId", res.getBody().food_log_entry.id);
+}
+
+tests {
+  test("Log a recipe", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.food_log_entry.recipe.id).to.equal(Number(bru.getVar("recipeId")));
+    expect(body.food_log_entry.item).to.equal(null);
+  });
+}

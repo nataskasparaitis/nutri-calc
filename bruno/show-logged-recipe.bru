@@ -1,0 +1,21 @@
+meta {
+  name: Read a portion after recipe deletion
+  type: http
+  seq: 92
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{recipeEntryId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read a portion after recipe deletion", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.food_log_entry.recipe.id).to.equal(Number(bru.getVar("recipeId")));
+    expect(body.food_log_entry.grams).to.equal(50);
+  });
+}

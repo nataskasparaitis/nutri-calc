@@ -1,0 +1,17 @@
+meta {
+  name: Delete recipe portion
+  type: http
+  seq: 93
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{recipeEntryId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Delete recipe portion", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
