@@ -1,0 +1,24 @@
+meta {
+  name: export personal data
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/export
+  body: none
+  auth: none
+}
+
+tests {
+  test("export personal data", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.export.profile.id).to.equal(Number(bru.getVar("userId")));
+    expect(body.export.food_log_entries.length).to.be.greaterThan(0);
+    expect(body.export.weight_entries).to.have.lengthOf(1);
+    expect(body.export.profile).not.to.have.property("password_digest");
+    expect(body.export).not.to.have.property("sessions");
+  });
+}

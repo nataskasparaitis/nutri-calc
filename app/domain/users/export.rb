@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+class Users::Export
+  include Interactor::Initializer
+
+  initialize_with_keyword_params :user
+
+  def run
+    User.transaction do
+      user.reload
+      {
+        profile: Users::Serialize.for(user: user),
+        nutrition_goals: user.nutrition_goals || {},
+        recipes: recipes,
+        food_log_entries: food_log_entries,
+        favorite_items: user.favorite_items.includes(:item).order(:id).map { |favorite| Items::Serialize.for(item: favorite.item) },
+        favorite_recipe_ids: user.favorite_recipes.order(:id).pluck(:recipe_id),
+        weight_entries: user.weight_entries.order(:measured_on).map { |entry| Users::WeightEntries::Serialize.for(entry: entry) },
+        created_items: user.created_items.order(:id).map { |item| Items::Serialize.for(item: item).merge(deleted_at: item.deleted_at) }
+      }
+    end
+  end
+
+  private
+
+  def recipes
+    user.recipes.includes(recipe_items: :item).order(:id).map do |recipe|
+      ingredients = recipe.recipe_items.sort_by(&:id).map do |ingredient|
+        Users::Recipes::RecipeItems::Serialize.for(recipe_item: ingredient)
+      end
+      Users::Recipes::Serialize.for(recipe: recipe).merge(recipe_items: ingredients, deleted_at: recipe.deleted_at)
+    end
+  end
+
+  def food_log_entries
+    user.food_log_entries.includes(:item, :recipe).order(:eaten_on, :id).map do |entry|
+      Users::FoodLogEntries::Serialize.for(entry: entry).merge(nutrition_snapshot: entry.nutrition_snapshot)
+    end
+  end
+end
