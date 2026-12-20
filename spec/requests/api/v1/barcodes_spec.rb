@@ -71,7 +71,7 @@ RSpec.describe "Catalog barcodes" do
         nutriments: { "energy-kcal_100g" => 40, "fat_100g" => 0, "fiber_100g" => -1, "other" => 1, "salt_100g" => "?" }
       }
       expect(http).to receive(:get).once.with(
-        start_with("/api/v2/product/#{barcode}.json?fields="), hash_including("User-Agent" => include("NutriCalc"))
+        start_with("/api/v3/product/#{barcode}?fields="), hash_including("User-Agent" => include("NutriCalc"))
       ).and_return(reply({ product: product }.to_json))
       expect do
         2.times do
@@ -86,7 +86,7 @@ RSpec.describe "Catalog barcodes" do
     it "distinguishes misses from errors and does not cache failures" do
       replies = [
         reply("", "503"), reply("not JSON"), reply("[]"), reply("{}"),
-        reply({ product: { code: "96385074" } }.to_json), reply("", "404"), reply('{"status":0}'),
+        reply({ product: { code: "96385074" } }.to_json), reply("", "404"), reply('{"status":"failure","result":{"id":"product_not_found"}}'),
         reply({ product: { code: barcode, product_name: "Tea" } }.to_json)
       ]
       allow(http).to receive(:get).and_return(*replies)

@@ -13,7 +13,7 @@ class Items::OpenFoodFacts
   initialize_with_keyword_params :barcode
 
   def run
-    Rails.cache.fetch("open-food-facts/v1/#{barcode}", expires_in: 1.hour) do
+    Rails.cache.fetch("open-food-facts/v3/#{barcode}", expires_in: 1.hour) do
       response = fetch_product
       next { status: "not_found" } if response.code == "404"
       raise IOError unless response.code == "200"
@@ -34,12 +34,12 @@ class Items::OpenFoodFacts
     client.read_timeout = 3
     client.write_timeout = 2
     client.max_retries = 0
-    client.get("/api/v2/product/#{barcode}.json?fields=#{FIELDS}", "User-Agent" => USER_AGENT)
+    client.get("/api/v3/product/#{barcode}?fields=#{FIELDS}", "User-Agent" => USER_AGENT)
   end
 
   def parse(data)
     raise IOError unless data.is_a?(Hash)
-    return { status: "not_found" } if data["status"] == 0
+    return { status: "not_found" } if data["result"].is_a?(Hash) && data["result"]["id"] == "product_not_found"
 
     product = data["product"]
     raise IOError unless product.is_a?(Hash) && product["code"].to_s.rjust(14, "0") == barcode.rjust(14, "0")
