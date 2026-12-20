@@ -19,7 +19,10 @@ Rails.application.routes.draw do
         get "items/recent", to: "users/items#recent"
         get "items/frequent", to: "users/items#frequent"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
-        resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users
+        resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users do
+          post :duplicate, on: :member
+          post :copy_day, on: :collection
+        end
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do
           get :nutrition, on: :member
           resources :recipe_items, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :recipes

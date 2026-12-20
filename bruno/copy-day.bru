@@ -1,0 +1,31 @@
+meta {
+  name: copy day
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/copy_day
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: copy-day-{{entryId}}
+}
+
+body:json {
+  {
+    "from": "2026-03-16",
+    "to": "2026-03-18"
+  }
+}
+
+tests {
+  test("copy day", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.entry_ids).to.have.length(2);
+  });
+}
