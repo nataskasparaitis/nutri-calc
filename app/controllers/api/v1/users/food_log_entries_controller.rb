@@ -3,6 +3,14 @@
 class Api::V1::Users::FoodLogEntriesController < ApplicationController
   include FoodParameters
 
+  def duplicate
+    copy_entries(id: params.expect(:id), from: nil)
+  end
+
+  def copy_day
+    copy_entries(id: nil, from: calendar_date(:from))
+  end
+
   def update
     entry = Users::FoodLogEntries::Update.for(
       user: Current.user,
@@ -70,6 +78,14 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
   end
 
   private
+
+  def copy_entries(id:, from:)
+    ids = Users::FoodLogEntries::Copy.for(
+      user: Current.user, user_id: params.expect(:user_id), id: id, from: from,
+      to: calendar_date(:to), key: request.headers["Idempotency-Key"].to_s
+    )
+    render json: { code: Api::ResponseCodes::OK, entry_ids: ids }, status: :created
+  end
 
   def entry_attributes
     attributes = {}

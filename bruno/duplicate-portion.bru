@@ -1,0 +1,30 @@
+meta {
+  name: duplicate portion
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{entryId}}/duplicate
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: duplicate-portion-{{entryId}}
+}
+
+body:json {
+  {
+    "to": "2026-03-17"
+  }
+}
+
+tests {
+  test("duplicate portion", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.entry_ids).to.have.length(1);
+  });
+}
