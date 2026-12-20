@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_171700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_180000) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -46,7 +46,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_171700) do
     t.datetime "deleted_at", precision: nil
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
-    t.virtual "active", type: :integer, limit: 1, as: "if(isnull(`deleted_at`),1,NULL)"
+    t.virtual "active", type: :integer, limit: 1, as: "if((`deleted_at` is null),1,NULL)"
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["name", "active"], name: "idx_name_active", unique: true
   end
@@ -67,7 +67,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_171700) do
     t.datetime "deleted_at", precision: nil
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
-    t.virtual "active", type: :integer, limit: 1, as: "if(isnull(`deleted_at`),1,NULL)"
+    t.virtual "active", type: :integer, limit: 1, as: "if((`deleted_at` is null),1,NULL)"
+    t.decimal "cooked_weight_grams", precision: 7, scale: 2
     t.index ["user_id", "name", "active"], name: "idx_user_id_name_active", unique: true
   end
 

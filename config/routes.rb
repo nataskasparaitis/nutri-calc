@@ -15,10 +15,13 @@ Rails.application.routes.draw do
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do
+          get :nutrition, on: :member
           resources :recipe_items, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :recipes
         end
       end
-      resources :items, only: %i[create update destroy show index], constraints: { id: /\d+/ }
+      resources :items, only: %i[create update destroy show index], constraints: { id: /\d+/ } do
+        get :nutrition, on: :member
+      end
     end
   end
 end

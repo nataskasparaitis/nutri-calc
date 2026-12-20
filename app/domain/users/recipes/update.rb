@@ -3,12 +3,12 @@
 class Users::Recipes::Update
   include Interactor::Initializer
 
-  initialize_with_keyword_params :user, :user_id, :id, :name
+  initialize_with_keyword_params :user, :user_id, :id, :attributes
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe = user.recipes.active.find(id)
-    recipe.update!(name: name)
+    recipe.update!(attributes.slice(:name, :cooked_weight_grams))
     recipe
   end
 end

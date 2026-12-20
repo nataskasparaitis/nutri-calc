@@ -5,7 +5,7 @@ RSpec.describe Users::Recipes::Update do
   let!(:recipe) { create(:recipe, user: user, name: "Pizza") }
 
   def update(id: recipe.id, user_id: user.id, name: "Pasta")
-    described_class.for(user: user, user_id: user_id, id: id, name: name)
+    described_class.for(user: user, user_id: user_id, id: id, attributes: { name: name })
   end
 
   it "renames the recipe" do

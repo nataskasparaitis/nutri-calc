@@ -1,7 +1,18 @@
 # frozen_string_literal: true
 
 class Api::V1::ItemsController < ApplicationController
-  allow_unauthenticated_access only: %i[show index]
+  include FoodParameters
+
+  allow_unauthenticated_access only: %i[show index nutrition]
+
+  def nutrition
+    item = Items::Show.for(id: params.expect(:id))
+    grams = positive_amount(:grams)
+    basis = Nutrition::Calculate.for(source: item)
+    values = Nutrition::Calculate.portion(basis, grams)
+
+    render json: { code: Api::ResponseCodes::OK, grams: grams.to_f, nutrition: Nutrition::Calculate.numbers(values) }
+  end
 
   def create
     raise Users::Errors::AccessDenied unless Current.user.admin?

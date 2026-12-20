@@ -4,7 +4,7 @@ RSpec.describe Users::Recipes::Create do
   let(:user) { create(:user) }
 
   def create_recipe(user_id: user.id, name: "Pizza")
-    described_class.for(user: user, user_id: user_id, name: name)
+    described_class.for(user: user, user_id: user_id, attributes: { name: name })
   end
 
   it "creates the recipe for the user and returns it" do

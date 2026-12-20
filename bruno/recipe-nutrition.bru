@@ -1,0 +1,21 @@
+meta {
+  name: recipe nutrition
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/nutrition
+  body: none
+  auth: none
+}
+
+tests {
+  test("recipe nutrition", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.total.calories).to.equal(400);
+    expect(body.per_100g.calories).to.equal(160);
+  });
+}

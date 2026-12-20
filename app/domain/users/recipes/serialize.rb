@@ -9,7 +9,8 @@ class Users::Recipes::Serialize
     {
       id: recipe.id,
       user_id: recipe.user_id,
-      name: recipe.name
-    }
+      name: recipe.name,
+      cooked_weight_grams: recipe.cooked_weight_grams&.to_f
+    }.compact
   end
 end
