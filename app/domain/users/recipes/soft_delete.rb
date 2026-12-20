@@ -8,7 +8,10 @@ class Users::Recipes::SoftDelete
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe = user.recipes.active.find(id)
-    recipe.update!(deleted_at: Time.current)
+    recipe.with_lock do
+      recipe.update!(deleted_at: Time.current)
+      user.favorite_recipes.where(recipe: recipe).delete_all
+    end
     recipe
   end
 end

@@ -1,0 +1,26 @@
+meta {
+  name: duplicate recipe
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/duplicate
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Copy {{recipeId}}"
+  }
+}
+
+tests {
+  test("duplicate recipe", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.recipe.id).not.to.equal(Number(bru.getVar("recipeId")));
+  });
+}
