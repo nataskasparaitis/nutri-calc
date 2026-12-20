@@ -9,6 +9,33 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
     expect(response).to have_http_status(:created)
   end
 
+  it "keeps a recipe portion editable after recipe deletion until the owner removes it" do
+    log_in
+    recipe = create(:recipe, user: user)
+    create(:recipe_item, recipe: recipe)
+    collection = api_v1_user_food_log_entries_path(user)
+    post collection, params: { recipe_id: recipe.id, grams: 100, eaten_on: "2026-03-16" }, as: :json
+    expect(response).to have_http_status(:created)
+    id = response.parsed_body.fetch("food_log_entry").fetch("id")
+    path = api_v1_user_food_log_entry_path(user, id)
+
+    delete api_v1_user_recipe_path(user, recipe)
+    expect(response).to have_http_status(:no_content)
+    patch path, params: { grams: 125.25 }, as: :json
+    expect(response).to have_http_status(:ok)
+    get collection, params: { eaten_on: "2026-03-16" }
+    portion = response.parsed_body.fetch("food_log_entries").sole
+    expect(portion).to include("id" => id, "grams" => 125.25)
+    expect(portion.dig("recipe", "id")).to eq(recipe.id)
+
+    delete path
+    expect(response).to have_http_status(:no_content)
+    get path
+    expect(response).to have_http_status(:not_found)
+    get collection
+    expect(response.parsed_body.fetch("food_log_entries")).to be_empty
+  end
+
   describe "PATCH /api/v1/users/:user_id/food_log_entries/:id" do
     let(:entry) { create(:food_log_entry, user: user) }
 

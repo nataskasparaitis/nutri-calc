@@ -1,0 +1,20 @@
+meta {
+  name: Verify removed portion
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{entryId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Verify removed portion", function () {
+    expect(res.getStatus()).to.equal(404);
+    const body = res.getBody();
+    expect(body.code).to.equal(104);
+    expect(body.message).to.equal("Not found");
+  });
+}
