@@ -17,7 +17,26 @@ class FoodLogEntry < ApplicationRecord
   validate :recipe_not_deleted, if: :will_save_change_to_recipe_id?
   validate :recipe_belongs_to_user, if: :will_save_change_to_recipe_id?
 
+  before_create :capture_nutrition, unless: :nutrition_snapshot?
+  before_update :capture_nutrition, if: -> { will_save_change_to_item_id? || will_save_change_to_recipe_id? }
+
+  def nutrition
+    basis = {
+      weight: nutrition_snapshot.fetch("weight").to_d,
+      totals: nutrition_snapshot.fetch("totals").transform_values(&:to_d)
+    }
+    Nutrition::Calculate.portion(basis, grams)
+  end
+
   private
+
+  def capture_nutrition
+    basis = Nutrition::Calculate.for(source: item || recipe)
+    self.nutrition_snapshot = {
+      "weight" => basis[:weight].to_s,
+      "totals" => basis[:totals].transform_values(&:to_s)
+    }
+  end
 
   def item_or_recipe_but_not_both
     if item.nil? && recipe.nil?
