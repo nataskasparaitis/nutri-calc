@@ -1,0 +1,27 @@
+meta {
+  name: login after revocation
+  type: http
+  seq: 75
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+tests {
+  test("login after revocation", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.user.id).to.equal(Number(bru.getVar("registeredUserId")));
+  });
+}
