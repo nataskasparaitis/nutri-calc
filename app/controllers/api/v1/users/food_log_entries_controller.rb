@@ -27,6 +27,19 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
     head :no_content
   end
 
+  def show
+    entry = Users::FoodLogEntries::Show.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      id: params.expect(:id)
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      food_log_entry: Users::FoodLogEntries::Serialize.for(entry: entry)
+    }
+  end
+
   def create
     entry = Users::FoodLogEntries::Create.for(
       user: Current.user,

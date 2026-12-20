@@ -1,0 +1,21 @@
+meta {
+  name: Show food log entry
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{entryId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Show food log entry", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.food_log_entry.id).to.equal(Number(bru.getVar("entryId")));
+    expect(body.food_log_entry.eaten_on).to.equal("2026-03-16");
+  });
+}

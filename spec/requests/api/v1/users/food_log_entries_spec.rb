@@ -91,6 +91,41 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
     end
   end
 
+  describe "GET /api/v1/users/:user_id/food_log_entries/:id" do
+    let(:entry) { create(:food_log_entry, user: user) }
+
+    it "requires a session" do
+      get api_v1_user_food_log_entry_path(user, entry)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "checks the user path and hides other users' entries" do
+      log_in
+      other = create(:food_log_entry)
+      get api_v1_user_food_log_entry_path(other.user, other)
+      expect(response).to have_http_status(:forbidden)
+      get api_v1_user_food_log_entry_path(user, other)
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.grams).to eq(500)
+    end
+
+    it "shows the original portion even after the item is removed from the catalog" do
+      log_in
+      entry.item.update!(deleted_at: Time.current)
+      get api_v1_user_food_log_entry_path(user, entry)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("food_log_entry", "item", "id")).to eq(entry.item_id)
+    end
+
+    it "keeps the recipe name available after soft deletion" do
+      log_in
+      portion = create(:food_log_entry, :for_recipe, user: user)
+      portion.recipe.update!(deleted_at: Time.current)
+      get api_v1_user_food_log_entry_path(user, portion)
+      expect(response.parsed_body.dig("food_log_entry", "recipe", "name")).to eq(portion.recipe.name)
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/food_log_entries" do
     let(:valid_params) { { item_id: item.id, grams: 125.25, eaten_on: "2024-02-29" } }
 
