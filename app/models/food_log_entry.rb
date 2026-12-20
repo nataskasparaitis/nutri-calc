@@ -1,4 +1,6 @@
 class FoodLogEntry < ApplicationRecord
+  include GramPrecision
+
   MAX_GRAMS = 99999.99
 
   belongs_to :user
