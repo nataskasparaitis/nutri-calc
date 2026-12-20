@@ -126,6 +126,43 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
     end
   end
 
+  describe "GET /api/v1/users/:user_id/food_log_entries" do
+    it "requires a session" do
+      get api_v1_user_food_log_entries_path(user)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "rejects a different user path" do
+      log_in
+      get api_v1_user_food_log_entries_path(create(:user))
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "filters by date before pagination and sorts by most recent day first" do
+      log_in
+      recent = create(:food_log_entry, :for_recipe, user: user, eaten_on: "2026-03-16")
+      earlier = create(:food_log_entry, user: user, eaten_on: "2026-03-14")
+      path = api_v1_user_food_log_entries_path(user)
+      get path
+      expect(response.parsed_body.fetch("food_log_entries").pluck("id")).to eq([ recent.id, earlier.id ])
+      get path, params: { eaten_on: "2026-03-14" }
+      expect(response.parsed_body.fetch("food_log_entries").pluck("id")).to eq([ earlier.id ])
+      expect(response.parsed_body.dig("pagination", "total_entries")).to eq(1)
+      get path, params: { eaten_on: "2026-02-29" }
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "lists your food log entries with pagination" do
+      log_in
+      record = create(:food_log_entry, user: user)
+      create(:food_log_entry)
+      get api_v1_user_food_log_entries_path(user), params: { per_page: 1 }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("food_log_entries").pluck("id")).to eq([ record.id ])
+      expect(response.parsed_body.fetch("pagination")).to include("total_entries" => 1, "per_page" => 1)
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/food_log_entries" do
     let(:valid_params) { { item_id: item.id, grams: 125.25, eaten_on: "2024-02-29" } }
 
