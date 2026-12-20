@@ -46,7 +46,7 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
       user_id: params.expect(:user_id),
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page],
-      eaten_on: params.key?(:eaten_on) ? filter_date : nil
+      eaten_on: params.key?(:eaten_on) ? calendar_date(:eaten_on) : nil
     )
 
     render json: {
@@ -74,21 +74,12 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
   def entry_attributes
     attributes = {}
     attributes[:grams] = params.expect(:grams) if params.key?(:grams)
-    attributes[:eaten_on] = filter_date if params.key?(:eaten_on)
+    attributes[:eaten_on] = calendar_date(:eaten_on) if params.key?(:eaten_on)
     %i[item_id recipe_id].each do |key|
       next unless params.key?(key)
 
       attributes[key] = params[key].nil? ? nil : food_id(key)
     end
     attributes
-  end
-
-  def filter_date
-    value = params.expect(:eaten_on).to_s
-    raise ActionController::ParameterMissing, :eaten_on unless value.match?(/\A[1-9]\d{3}-\d{2}-\d{2}\z/)
-
-    Date.iso8601(value)
-  rescue Date::Error
-    raise ActionController::ParameterMissing, :eaten_on
   end
 end

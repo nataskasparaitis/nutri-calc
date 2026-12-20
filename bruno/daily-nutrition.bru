@@ -1,0 +1,25 @@
+meta {
+  name: daily nutrition
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition/daily?date=2026-03-16
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 2026-03-16
+}
+
+tests {
+  test("daily nutrition", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.nutrition.calories.consumed).to.equal(380);
+    expect(body.nutrition.calories.remaining).to.equal(1820);
+  });
+}
