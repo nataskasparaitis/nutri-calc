@@ -1,0 +1,20 @@
+meta {
+  name: Verify removed recipe item
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{recipeItemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Verify removed recipe item", function () {
+    expect(res.getStatus()).to.equal(404);
+    const body = res.getBody();
+    expect(body.code).to.equal(104);
+    expect(body.message).to.equal("Not found");
+  });
+}

@@ -144,6 +144,13 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
     context "when logged in" do
       before { log_in }
 
+      it "rejects truncated ids and weights without adding an ingredient" do
+        [ { item_id: "#{item.id}abc" }, { item_id: 1.5 }, { item_id: 2**63 }, { grams: 0.001 } ].each do |change|
+          expect { create_recipe_item(valid_params.merge(change)) }.not_to change(RecipeItem, :count)
+          expect(response).to have_http_status(:bad_request)
+        end
+      end
+
       it "adds the item to the recipe" do
         expect { create_recipe_item }.to change(recipe.recipe_items, :count).by(1)
       end

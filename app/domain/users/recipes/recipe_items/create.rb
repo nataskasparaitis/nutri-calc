@@ -7,6 +7,9 @@ class Users::Recipes::RecipeItems::Create
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
-    user.recipes.active.find(recipe_id).recipe_items.create!(item_id: item_id, grams: grams)
+    Recipe.transaction do
+      recipe = user.recipes.active.lock.find(recipe_id)
+      recipe.recipe_items.create!(item_id: item_id, grams: grams)
+    end
   end
 end

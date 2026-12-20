@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
+  include FoodParameters
+
   def index
     result = Users::Recipes::RecipeItems::Index.for(
       user: Current.user,
@@ -36,7 +38,7 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       user: Current.user,
       user_id: params.expect(:user_id),
       recipe_id: params.expect(:recipe_id),
-      item_id: params.expect(:item_id),
+      item_id: food_id(:item_id),
       grams: params.expect(:grams)
     )
 

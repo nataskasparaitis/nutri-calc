@@ -1,4 +1,6 @@
 class RecipeItem < ApplicationRecord
+  include GramPrecision
+
   MAX_GRAMS = 99999.99
 
   belongs_to :recipe
