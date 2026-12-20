@@ -15,6 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.food_log_entry.nutrition.calories).to.equal(300);
     expect(body.food_log_entry.id).to.equal(Number(bru.getVar("entryId")));
     expect(body.food_log_entry.eaten_on).to.equal("2026-03-16");
   });

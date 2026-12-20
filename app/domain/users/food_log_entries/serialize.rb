@@ -6,8 +6,10 @@ class Users::FoodLogEntries::Serialize
   initialize_with_keyword_params :entry
 
   def run
+    values = entry.nutrition
     {
       id: entry.id,
+      nutrition: values && Nutrition::Calculate.numbers(values),
       user_id: entry.user_id,
       grams: entry.grams.to_f,
       eaten_on: entry.eaten_on.iso8601,
