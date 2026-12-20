@@ -1,0 +1,17 @@
+meta {
+  name: Remove favorite
+  type: http
+  seq: 28
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items/{{favoriteId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Remove favorite", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

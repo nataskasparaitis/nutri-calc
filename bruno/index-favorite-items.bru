@@ -1,0 +1,26 @@
+meta {
+  name: Index favorite items
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items?page=1&per_page=20
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  per_page: 20
+}
+
+tests {
+  test("Index favorite items", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.favorite_items.map(row => row.id)).to.include(Number(bru.getVar("favoriteId")));
+    expect(body.pagination.current_page).to.equal(1);
+  });
+}
