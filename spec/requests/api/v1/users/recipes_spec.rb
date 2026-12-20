@@ -15,6 +15,36 @@ RSpec.describe "Api::V1::Users::Recipes" do
     { "code" => 99, "message" => "Validation failed", "errors" => errors }
   end
 
+  describe "GET /api/v1/users/:user_id/recipes/:id" do
+    let(:recipe) { create(:recipe, user: user) }
+
+    it "requires a session" do
+      get api_v1_user_recipe_path(user, recipe)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "returns the owner's recipe" do
+      log_in
+      get api_v1_user_recipe_path(user, recipe)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq(
+        "code" => 0, "recipe" => { "id" => recipe.id, "user_id" => user.id, "name" => recipe.name }
+      )
+    end
+
+    it "denies another user's path and hides inaccessible recipes under your own" do
+      log_in
+      other = create(:recipe)
+      get api_v1_user_recipe_path(other.user, other)
+      expect(response).to have_http_status(:forbidden)
+
+      [ other, create(:recipe, :deleted, user: user), 0 ].each do |id|
+        get api_v1_user_recipe_path(user, id)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/recipes" do
     context "when logged in and the id is your own" do
       before { log_in }

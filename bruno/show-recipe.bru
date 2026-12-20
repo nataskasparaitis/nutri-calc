@@ -1,0 +1,21 @@
+meta {
+  name: Show recipe
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Show recipe", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.recipe.id).to.equal(Number(bru.getVar("recipeId")));
+    expect(body.recipe.name).to.equal(bru.getVar("recipeName"));
+  });
+}
