@@ -45,6 +45,29 @@ RSpec.describe "Api::V1::Users::Recipes" do
     end
   end
 
+  describe "GET /api/v1/users/:user_id/recipes" do
+    it "requires a session" do
+      get api_v1_user_recipes_path(user)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "rejects a different user path" do
+      log_in
+      get api_v1_user_recipes_path(create(:user))
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "lists your recipes with pagination" do
+      log_in
+      record = create(:recipe, user: user)
+      create(:recipe)
+      get api_v1_user_recipes_path(user), params: { per_page: 1 }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("recipes").pluck("id")).to eq([ record.id ])
+      expect(response.parsed_body.fetch("pagination")).to include("total_entries" => 1, "per_page" => 1)
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/recipes" do
     context "when logged in and the id is your own" do
       before { log_in }

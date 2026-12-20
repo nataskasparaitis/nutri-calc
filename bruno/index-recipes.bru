@@ -1,0 +1,26 @@
+meta {
+  name: Index recipes
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes?page=1&per_page=20
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  per_page: 20
+}
+
+tests {
+  test("Index recipes", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.recipes.map(row => row.id)).to.include(Number(bru.getVar("recipeId")));
+    expect(body.pagination.current_page).to.equal(1);
+  });
+}

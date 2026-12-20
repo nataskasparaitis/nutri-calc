@@ -14,6 +14,21 @@ class Api::V1::Users::RecipesController < ApplicationController
     }
   end
 
+  def index
+    result = Users::Recipes::Index.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      page: params.permit(:page)[:page],
+      per_page: params.permit(:per_page)[:per_page]
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      recipes: result[:recipes],
+      pagination: result[:pagination]
+    }
+  end
+
   def create
     recipe = Users::Recipes::Create.for(
       user: Current.user,

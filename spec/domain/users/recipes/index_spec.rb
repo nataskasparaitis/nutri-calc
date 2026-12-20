@@ -1,0 +1,29 @@
+require "rails_helper"
+
+RSpec.describe Users::Recipes::Index do
+  let(:user) { create(:user) }
+
+  def index(user_id: user.id, page: nil, per_page: nil)
+    described_class.for(user: user, user_id: user_id, page: page, per_page: per_page)
+  end
+
+  it "returns an empty page for a new user" do
+    expect(index[:recipes]).to eq([])
+    expect(index[:pagination]).to include(total_entries: 0, total_pages: 0)
+  end
+
+  it "denies another user's path" do
+    expect { index(user_id: 0) }.to raise_error(Users::Errors::AccessDenied)
+  end
+
+  it "paginates only the owner's records in a stable order" do
+    second = create(:recipe, user: user, name: "Soup")
+    create(:recipe, user: user, name: "Bread")
+    create(:recipe, :deleted, user: user, name: "Apples")
+    create(:recipe, name: "Pizza")
+    result = index(page: "2", per_page: "1")
+    expect(result[:recipes].pluck(:id)).to eq([ second.id ])
+    expect(result[:pagination]).to eq(current_page: 2, per_page: 1, total_pages: 2, total_entries: 2)
+    expect(index(page: 3, per_page: 1)[:recipes]).to be_empty
+  end
+end
