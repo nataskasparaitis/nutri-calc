@@ -3,6 +3,15 @@
 module FoodParameters
   private
 
+  def calendar_date(key)
+    value = params.expect(key).to_s
+    raise ActionController::ParameterMissing, key unless value.match?(/\A[1-9]\d{3}-\d{2}-\d{2}\z/)
+
+    Date.iso8601(value)
+  rescue Date::Error
+    raise ActionController::ParameterMissing, key
+  end
+
   def positive_amount(key)
     value = params.expect(key).to_s
     raise ActionController::ParameterMissing, key unless value.match?(/\A\d{1,5}(?:\.\d{1,2})?\z/) && value.to_d.positive?

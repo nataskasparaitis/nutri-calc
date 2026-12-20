@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::Users::PrivateController < ApplicationController
+  include FoodParameters
+
   before_action :require_owner
 
   private

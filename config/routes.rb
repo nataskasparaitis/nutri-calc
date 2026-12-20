@@ -13,6 +13,7 @@ Rails.application.routes.draw do
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users
+        get "nutrition/daily", to: "users/nutrition#daily"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do
