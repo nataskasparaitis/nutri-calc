@@ -40,6 +40,22 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
     }
   end
 
+  def index
+    result = Users::FoodLogEntries::Index.for(
+      user: Current.user,
+      user_id: params.expect(:user_id),
+      page: params.permit(:page)[:page],
+      per_page: params.permit(:per_page)[:per_page],
+      eaten_on: params.key?(:eaten_on) ? filter_date : nil
+    )
+
+    render json: {
+      code: Api::ResponseCodes::OK,
+      food_log_entries: result[:food_log_entries],
+      pagination: result[:pagination]
+    }
+  end
+
   def create
     entry = Users::FoodLogEntries::Create.for(
       user: Current.user,
