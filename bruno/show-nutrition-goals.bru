@@ -1,0 +1,20 @@
+meta {
+  name: show nutrition goals
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition_goals
+  body: none
+  auth: none
+}
+
+tests {
+  test("show nutrition goals", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.nutrition_goals.protein).to.equal(110);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: set nutrition goals
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition_goals
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "calories": 2200,
+    "protein": 110
+  }
+}
+
+tests {
+  test("set nutrition goals", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.nutrition_goals.calories).to.equal(2200);
+  });
+}
