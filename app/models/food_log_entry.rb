@@ -7,6 +7,8 @@ class FoodLogEntry < ApplicationRecord
   belongs_to :item, optional: true
   belongs_to :recipe, optional: true
 
+  validates :meal, inclusion: { in: %w[breakfast lunch dinner snack] }, allow_nil: true
+
   validates :grams, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
   validates :eaten_on, presence: true
   validates :item, presence: { message: "must exist" }, if: -> { item_id.present? }

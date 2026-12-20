@@ -11,6 +11,6 @@ class Users::Recipes::Serialize
       user_id: recipe.user_id,
       name: recipe.name,
       cooked_weight_grams: recipe.cooked_weight_grams&.to_f
-    }.compact
+    }.compact.merge(recipe.serving_attributes)
   end
 end

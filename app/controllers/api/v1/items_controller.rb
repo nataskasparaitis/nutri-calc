@@ -19,6 +19,7 @@ class Api::V1::ItemsController < ApplicationController
 
     item = Items::Create.for(
       creator: Current.user,
+      options: serving_attributes,
       image_url: params.permit(:image_url)[:image_url],
       name: params.expect(:name),
       calories_per_100g: params.expect(:calories_per_100g),
@@ -49,7 +50,7 @@ class Api::V1::ItemsController < ApplicationController
         :fiber_per_100g,
         :protein_per_100g,
         :salt_per_100g
-      ).to_h
+      ).to_h.merge(serving_attributes)
     )
 
     render json: {

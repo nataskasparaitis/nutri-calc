@@ -1,4 +1,6 @@
 class Recipe < ApplicationRecord
+  include HasServing
+
   NAME_MAX_LENGTH = 191
 
   belongs_to :user

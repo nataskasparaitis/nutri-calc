@@ -3,7 +3,7 @@
 class Items::Create
   include Interactor::Initializer
 
-  initialize_with_keyword_params :creator,
+  initialize_with_keyword_params :creator, :options,
     :image_url,
     :name,
     :calories_per_100g,
@@ -17,6 +17,7 @@ class Items::Create
     raise Users::Errors::AccessDenied unless creator.admin?
 
     Item.create!(
+      **options.slice(:serving_name, :serving_grams),
       creator_id: creator.id,
       image_url: image_url,
       name: name,

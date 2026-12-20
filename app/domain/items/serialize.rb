@@ -17,6 +17,6 @@ class Items::Serialize
       fiber_per_100g: item.fiber_per_100g.to_f,
       protein_per_100g: item.protein_per_100g.to_f,
       salt_per_100g: item.salt_per_100g.to_f
-    }
+    }.merge(item.serving_attributes)
   end
 end

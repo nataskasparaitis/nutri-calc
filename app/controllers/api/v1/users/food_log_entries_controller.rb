@@ -73,6 +73,8 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
 
   def entry_attributes
     attributes = {}
+    attributes[:meal] = params.expect(:meal) if params.key?(:meal)
+    attributes[:servings] = positive_amount(:servings) if params.key?(:servings)
     attributes[:grams] = params.expect(:grams) if params.key?(:grams)
     attributes[:eaten_on] = calendar_date(:eaten_on) if params.key?(:eaten_on)
     %i[item_id recipe_id].each do |key|
