@@ -20,6 +20,9 @@ import { Account, useSession, useAccount } from "./auth/session"
 import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
+const Recipes = lazy(() =>
+  import("./recipes/Recipes").then((module) => ({ default: module.Recipes })),
+)
 const Edit = lazy(() => import("./diary/Edit").then((module) => ({ default: module.Edit })))
 const Access = lazy(() => import("./auth/Access").then((module) => ({ default: module.Access })))
 function Profile({ exit }: { exit: () => void }) {
@@ -81,7 +84,7 @@ function Site() {
     )
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell day={"?date=" + day} sections={["/", "/foods", "/account"]}>
+      <Shell day={"?date=" + day} sections={["/", "/foods", "/recipes", "/account"]}>
         <Routes>
           <Route path="/" element={<Diary />} />
           <Route
@@ -94,6 +97,14 @@ function Site() {
           />
           <Route path="/add/*" element={<LegacyAdd />} />
           <Route path="/foods/*" element={<FoodPicker />} />
+          <Route
+            path="/recipes"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Recipes />
+              </Suspense>
+            }
+          />
           <Route
             path="/account"
             element={

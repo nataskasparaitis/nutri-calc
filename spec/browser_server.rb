@@ -11,6 +11,9 @@ abort "Use only the dedicated local browser test database" unless Rails.env.test
 users = User.where("email LIKE ?", "%@browser.example.test")
 Session.where(user: users).delete_all
 FoodLogEntry.where(user: users).delete_all
+recipes = Recipe.where(user: users)
+RecipeItem.where(recipe: recipes).delete_all
+recipes.delete_all
 Item.where(creator: users).delete_all
 users.delete_all
 
@@ -26,6 +29,18 @@ admin.created_items.create!(name: "Šokoladas " + "ž" * 170, image_url: "https:
 end
 125.times do
   admin.food_log_entries.create!(item: bread, grams: 100, meal: "lunch", eaten_on: Date.new(2025, 3, 30))
+end
+
+ingredients = 4.times.map do |index|
+  admin.created_items.create!(name: "ZZZ ingredient #{index}", calories_per_100g: 80,
+                              image_url: "https://images.invalid/photos/#{index}.svg")
+end
+%w[desktop phone mobile-webkit].each do |project|
+  recipe = admin.recipes.create!(name: "Apkepas #{project}")
+  ingredients.each_with_index do |item, index|
+    recipe.recipe_items.create!(item: item, grams: (4 - index) * 10)
+  end
+  admin.food_log_entries.create!(recipe: recipe, meal: "breakfast", eaten_on: Date.new(2025, 4, 10), grams: 50)
 end
 
 server = Puma::Server.new(Rails.application)
