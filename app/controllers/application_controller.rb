@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::API
   include ActionController::Cookies
+  include BrowserRequests
   include Authentication
 
   rescue_from ActionController::ParameterMissing, with: :parameter_missing_handler

@@ -4,5 +4,5 @@
 # Use this to limit dissemination of sensitive information.
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
-  :passw, :email, :secret, :token, :_key, :crypt, /\Asalt\z/, :certificate, :otp, :ssn, :cvv, :cvc
+  :nickname, :grams, :weight, :meal, :eaten_on, :nutrition, :servings, :goals, :comment, :passw, :email, :secret, :token, :_key, :crypt, /\Asalt\z/, :certificate, :otp, :ssn, :cvv, :cvc
 ]
