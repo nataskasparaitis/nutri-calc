@@ -49,4 +49,30 @@ RSpec.describe "Api::V1::Users::Export" do
     get "#{root}/export"
     expect(response.parsed_body["export"]).to include("nutrition_goals" => {}, "recipes" => [], "food_log_entries" => [])
   end
+
+  it "exports personal shopping data without other members' comments, lists or watches" do
+    friend = create(:user)
+    mine = GroceryList.create!(user: user, name: "Me")
+    line = mine.grocery_items.create!(name: "Bread")
+    line.grocery_comments.create!(user: friend, body: "Friend comment")
+    theirs = GroceryList.create!(user: friend, name: "Friend list")
+    member = theirs.grocery_members.create!(user: user)
+    shared = theirs.grocery_items.create!(name: "Friend item")
+    shared.grocery_comments.create!(user: user, body: "My note")
+    watch = PriceWatch.create!(user: user, item: item, unit: "pack")
+    other = PriceWatch.create!(user: friend, item: item, unit: "pack")
+    [ watch, other ].each { |record| PriceNotification.create!(price_watch: record, offer: { cents: 100 }) }
+    log_in
+    get "#{root}/export"
+    data = json["export"]
+    expect(data["grocery_lists"].sole["items"].sole["name"]).to eq("Bread")
+    expect(data["grocery_memberships"]).to eq([ theirs.id ])
+    expect(data["grocery_comments"].sole["body"]).to eq("My note")
+    expect(data["price_watches"].sole["id"]).to eq(watch.id)
+    expect(data["price_notifications"].sole["price_watch_id"]).to eq(watch.id)
+    expect(response.body).not_to include("Friend")
+    member.destroy!
+    get "#{root}/export"
+    expect(json["export"]["grocery_comments"]).to be_empty
+  end
 end

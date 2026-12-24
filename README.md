@@ -69,7 +69,7 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 | GET, POST `favorite_recipes` | Save with `recipe_id`. DELETE `favorite_recipes/:id` using the favorite ID. |
 | GET, POST `weight_entries` | Send `kilograms` and `measured_on`, once per day. PATCH or DELETE `weight_entries/:id`. |
 | GET, DELETE `sessions` | List sessions or revoke all of them. DELETE `sessions/:id` revokes one. |
-| GET `export` | Download the account's private JSON data. Store the file securely. |
+| GET `export` | Download private JSON including owned grocery lists and items, current membership list IDs, your comments on accessible lists, watches and notifications. Other members' comments and lists they own are excluded. Store the file securely. |
 
 - Define `serving_name` and `serving_grams` together on items or recipes. When logging, use either `grams` or `servings`. Optionally set `meal` to `breakfast`, `lunch`, `dinner` or `snack`.
 - Both food log copy endpoints require an `Idempotency-Key` header. Use a unique value per operation and reuse it for retries. Each copy retains the original weight, meal and nutrient basis.
