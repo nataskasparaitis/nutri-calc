@@ -22,7 +22,7 @@ RSpec.describe "Listing decisions" do
     row.update!(state: "published", proposal: row.proposal.except("barcode"))
     first = decide("reject", bread)
     expect(decide("reject", bread)).to eq(first)
-    expect(Retail::Match.new(store, row.proposal).call[:conflicts]).to include(:rejected)
+    expect(Retail::Match.new(store, row.proposal.merge("barcode" => bread.barcode)).call[:conflicts]).to include(:rejected)
     decide("link", bread)
     expect(response).to have_http_status(:bad_request)
     decide("link", bread, first)
