@@ -54,7 +54,8 @@ export function Log({ food }: { food: Food }) {
     "POST",
     ({ food_log_entry: entry }) => {
       saved.current = true
-      void cache.invalidateQueries({ queryKey: [user.id] })
+      // Refresh on the next screen without fetching the item again as we leave.
+      void cache.invalidateQueries({ queryKey: [user.id], refetchType: "none" })
       cache.setQueryData([user.id, "receipt"], entry)
       void navigate("/?date=" + entry.eaten_on, { replace: true })
     },

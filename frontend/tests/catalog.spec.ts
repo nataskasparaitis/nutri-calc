@@ -13,7 +13,7 @@ async function loadedPhoto(container: Locator, url: string) {
 }
 
 test("a photo follows a food from the catalog to a user's diary", async ({ page }, info) => {
-  const name = "Pienas " + info.project.name
+  const name = "Pienas " + info.project.name + info.repeatEachIndex
   const url = "https://images.invalid/milk.svg"
   await page.route(url, (route) =>
     route.fulfill({
@@ -43,13 +43,20 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   await expect(page.getByText("Log this food")).toBeVisible()
   await expect(page.getByText(/Edit food|Retire food/)).toHaveCount(0)
   await page.getByText("Log this food").click()
-  await page.getByRole("button", { name: "Log food" }).click()
+  const log = page.getByRole("button", { name: "Log food" })
+  await expect(log).toBeEnabled()
+  let itemReads = 0
+  page.on("request", (request) => {
+    if (/\/api\/v1\/items\/\d+$/.test(request.url())) itemReads++
+  })
+  await log.click()
   const entry = page.getByRole("link", { name: new RegExp(name) })
   await expect(entry).toContainText("60 kcal")
   await page.reload()
   const thumbnail = await loadedPhoto(entry, url)
   expect(thumbnail?.width).toBeLessThanOrEqual(44)
   await expect(entry).toContainText("100 g")
+  expect(itemReads).toBe(0)
 })
 
 test("regular users can log foods but cannot open the creation form", async ({ page }) => {

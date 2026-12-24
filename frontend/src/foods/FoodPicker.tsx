@@ -65,7 +65,7 @@ export function SearchList({
         <input
           aria-label="Search foods"
           type="text"
-          placeholder="Search foods or enter a barcode"
+          placeholder="Food name or barcode"
           value={text}
           onChange={(e) => change(e.target.value)}
         />
