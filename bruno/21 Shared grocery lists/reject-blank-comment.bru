@@ -1,0 +1,21 @@
+meta {
+  name: Reject blank comment
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}/comments
+  body: json
+  auth: none
+}
+
+body:json {
+  {"body":" "}
+}
+
+tests {
+  test("Reject blank comment", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

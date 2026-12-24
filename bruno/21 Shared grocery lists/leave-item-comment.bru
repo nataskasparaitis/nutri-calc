@@ -1,0 +1,21 @@
+meta {
+  name: Leave item comment
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}/comments
+  body: json
+  auth: none
+}
+
+body:json {
+  {"body":"We already have some at home."}
+}
+
+tests {
+  test("Leave item comment", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

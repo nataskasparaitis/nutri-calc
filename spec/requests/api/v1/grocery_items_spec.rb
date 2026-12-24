@@ -7,6 +7,26 @@ RSpec.describe "Independent grocery checkboxes" do
   let!(:share) { list.grocery_members.create!(user: member) }
   let(:path) { "/api/v1/grocery_lists/#{list.id}/grocery_items" }
 
+  it "keeps comments in order within one item and rechecks access after removal" do
+    apple = list.grocery_items.create!(name: "Apple")
+    pear = list.grocery_items.create!(name: "Pear")
+    url = "#{path}/#{apple.id}/comments"
+    sign_in_as(owner)
+    post url, params: { body: " " }
+    expect(response).to have_http_status(:bad_request)
+    post url, params: { body: "Buy two" }
+    sign_in_as(member)
+    post url, params: { body: "We have some" }
+    patch "#{path}/#{apple.id}", params: { purchased: true }, as: :json
+    get url
+    expect(json["comments"].pluck("nickname")).to eq([ owner.nickname, member.nickname ])
+    get "#{path}/#{pear.id}/comments"
+    expect(json["comments"]).to be_empty
+    share.destroy!
+    get url
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "preserves both contributions and assigns explicit purchase states" do
     sign_in_as(owner)
     post path, params: { name: "   " }
