@@ -1,0 +1,23 @@
+meta {
+  name: Check Barbora TOSTE source
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{barboraId}}, "url":"https://barbora.lt/p/skrudinamoji-sumustiniu-duona-toste-500-g"}
+}
+
+tests {
+  test("Check Barbora TOSTE source", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(true);
+  });
+}
