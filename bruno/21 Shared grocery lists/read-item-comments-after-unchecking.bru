@@ -1,0 +1,19 @@
+meta {
+  name: Read item comments after unchecking
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}/comments
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read item comments after unchecking", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.comments[0].nickname).to.equal(bru.getVar('nickname'));
+  });
+}

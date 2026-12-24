@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_193600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_193700) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -68,6 +68,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193600) do
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
+  end
+
+  create_table "grocery_comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "grocery_item_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grocery_item_id"], name: "index_grocery_comments_on_grocery_item_id"
+    t.index ["user_id"], name: "index_grocery_comments_on_user_id"
   end
 
   create_table "grocery_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -281,6 +291,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193600) do
   add_foreign_key "food_log_entries", "items", name: "fk_food_log_entries_item_id"
   add_foreign_key "food_log_entries", "recipes", name: "fk_food_log_entries_recipe_id", on_delete: :cascade
   add_foreign_key "food_log_entries", "users", name: "fk_food_log_entries_user_id", on_delete: :cascade
+  add_foreign_key "grocery_comments", "grocery_items", on_delete: :cascade
+  add_foreign_key "grocery_comments", "users", on_delete: :cascade
   add_foreign_key "grocery_items", "grocery_lists", on_delete: :cascade
   add_foreign_key "grocery_lists", "users", on_delete: :cascade
   add_foreign_key "grocery_members", "grocery_lists", on_delete: :cascade
