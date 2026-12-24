@@ -12,6 +12,11 @@ class Users::Export
         profile: Users::Serialize.for(user: user),
         nutrition_goals: user.nutrition_goals || {},
         recipes: recipes,
+        grocery_lists: owned_lists,
+        grocery_memberships: GroceryMember.where(user: user).order(:id).pluck(:grocery_list_id),
+        grocery_comments: comments,
+        price_watches: watches.as_json(except: :user_id),
+        price_notifications: PriceNotification.where(price_watch: watches).order(:id).as_json,
         food_log_entries: food_log_entries,
         favorite_items: user.favorite_items.includes(:item).order(:id).map { |favorite| Items::Serialize.for(item: favorite.item) },
         favorite_recipe_ids: user.favorite_recipes.where(recipe: Recipe.visible_to(user)).order(:id).pluck(:recipe_id),
@@ -22,6 +27,21 @@ class Users::Export
   end
 
   private
+
+  def owned_lists
+    GroceryList.where(user: user).includes(:grocery_items).order(:id).map do |list|
+      list.attributes.except("user_id").merge("items" => list.grocery_items.sort_by(&:id).map(&:attributes))
+    end
+  end
+
+  def comments
+    visible_items = GroceryItem.where(grocery_list: GroceryList.accessible(user))
+    GroceryComment.where(user: user, grocery_item: visible_items).order(:id).as_json(except: :user_id)
+  end
+
+  def watches
+    PriceWatch.where(user: user).order(:id)
+  end
 
   def recipes
     user.recipes.includes(recipe_items: :item).order(:id).map do |recipe|

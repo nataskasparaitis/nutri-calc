@@ -1,0 +1,20 @@
+meta {
+  name: Export private price alerts
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/export
+  body: none
+  auth: none
+}
+
+tests {
+  test("Includes the current watch and private inbox", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().export;
+    expect(data.price_watches[0].id).to.equal(Number(bru.getVar('watchId')));
+    expect(data.price_notifications).to.be.an('array');
+  });
+}

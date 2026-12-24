@@ -1,0 +1,20 @@
+meta {
+  name: Export owned lists and personal comments
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/export
+  body: none
+  auth: none
+}
+
+tests {
+  test("Includes my list and my own comments", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().export;
+    expect(data.grocery_lists[0].id).to.equal(Number(bru.getVar('listId')));
+    expect(data.grocery_comments[0].body).to.equal("We already have some at home.");
+  });
+}
