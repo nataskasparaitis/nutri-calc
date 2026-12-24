@@ -1,30 +1,94 @@
-import { createBrowserRouter, RouterProvider, Link, Route, Routes } from "react-router-dom"
-import { Empty } from "./ui/controls"
+import {
+  createBrowserRouter,
+  RouterProvider,
+  Link,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom"
+import { QueryClientProvider } from "@tanstack/react-query"
+import { Empty, Loading, Problem, Button } from "./ui/controls"
 import { Shell } from "./ui/Shell"
-export function Missing() {
+import { Account, useSession, useAccount } from "./auth/session"
+import { Access } from "./auth/Access"
+import { cache, useWrite } from "./api/client"
+import { Failure } from "./api/Failure"
+
+function Profile({ exit }: { exit: () => void }) {
+  const user = useAccount()
+  const { mutate, isPending, error } = useWrite<void>("session", "DELETE", exit)
   return (
-    <Empty title="Page not found">
-      <Link to="/">Go to diary</Link>
-    </Empty>
+    <section className="card stack">
+      <h1>Account</h1>
+      <p>
+        {user.nickname} · {user.email}
+      </p>
+      {error?.status === 401 ? (
+        <Button onClick={exit}>Session expired. Return to sign in</Button>
+      ) : (
+        <>
+          <Failure error={error} />
+          <div>
+            <Button disabled={isPending} onClick={() => mutate(undefined)}>
+              Sign out
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
-export function Site() {
+function Site() {
+  const { user, change, refresh } = useSession()
+  const navigate = useNavigate()
+  if (user === "loading")
+    return (
+      <main className="container">
+        <Loading>Opening your diary…</Loading>
+      </main>
+    )
+  if (user === "failed")
+    return (
+      <main className="container">
+        <Problem retry={refresh}>Unable to check your session.</Problem>
+      </main>
+    )
+  if (!user) return <Access onLogin={change} />
   return (
-    <Shell sections={["/", "/foods", "/recipes", "/progress", "/account"]}>
-      <Routes>
-        {["Diary", "Foods", "Recipes", "Progress", "Account", "Add food"].map((name, i) => (
+    <Account.Provider value={user} key={user.id}>
+      <Shell sections={["/", "/account"]}>
+        <Routes>
+          <Route path="/" element={<h1>Diary</h1>} />
+          <Route path="/add" element={<h1>Add food</h1>} />
           <Route
-            key={name}
-            path={["/", "/foods", "/recipes", "/progress", "/account", "/add"][i]}
-            element={<h1>{name}</h1>}
+            path="/account"
+            element={
+              <Profile
+                exit={() => {
+                  change(null)
+                  void navigate("/", { replace: true })
+                }}
+              />
+            }
           />
-        ))}
-        <Route path="*" element={<Missing />} />
-      </Routes>
-    </Shell>
+          <Route
+            path="*"
+            element={
+              <Empty title="Page not found">
+                <Link to="/">Go to diary</Link>
+              </Empty>
+            }
+          />
+        </Routes>
+      </Shell>
+    </Account.Provider>
   )
 }
 const router = createBrowserRouter([{ path: "*", element: <Site /> }])
 export function App() {
-  return <RouterProvider router={router} />
+  return (
+    <QueryClientProvider client={cache}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  )
 }

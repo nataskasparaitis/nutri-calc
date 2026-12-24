@@ -1,0 +1,114 @@
+.access {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+  background: #fff;
+  padding: 1.6rem;
+  gap: 2rem;
+}
+.art {
+  border-radius: 32px;
+  background: linear-gradient(145deg, #f3f9e9, #e7f6ec);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2rem 1rem;
+}
+.art img {
+  width: min(100%, 36rem, 60vh);
+  height: auto;
+  margin-bottom: 1.4rem;
+}
+.art h2 {
+  color: #12432d;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+.art p {
+  max-width: 22rem;
+  color: #436354;
+  font-size: 1.06rem;
+  margin-top: 0.85rem;
+}
+.welcome {
+  width: min(25rem, 94%);
+  place-self: center;
+  display: grid;
+  gap: clamp(2rem, 7vh, 4rem);
+}
+.welcome h1 {
+  margin-bottom: 0.55rem;
+}
+.welcome form {
+  gap: 1.35rem;
+}
+.welcome form > div:first-child {
+  margin-bottom: 0.55rem;
+}
+.welcome input {
+  height: 52px;
+}
+.welcome button[type="submit"] {
+  margin-top: 0.45rem;
+  min-height: 52px;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 3rem;
+}
+.password button {
+  position: absolute;
+  right: 4px;
+  top: calc(1.4rem + 9px);
+  color: var(--muted);
+}
+.switch {
+  text-align: center;
+  font-size: 0.95rem;
+}
+.switch button {
+  padding-inline: 0.25rem;
+}
+.switch button:hover:enabled {
+  color: var(--green-dark);
+  text-decoration: underline;
+  background: transparent;
+}
+@media (max-width: 46rem) {
+  .access {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.6rem;
+    padding: max(1.5rem, env(safe-area-inset-top)) 5% 2rem;
+  }
+  .art {
+    background: none;
+    padding: 0;
+  }
+  .art h2,
+  .art p {
+    display: none;
+  }
+  .art img {
+    margin: 0;
+    width: min(38vw, 17vh);
+  }
+  .welcome {
+    gap: 1.5rem;
+  }
+  .welcome .brand {
+    justify-self: center;
+  }
+  .welcome form {
+    gap: 1rem;
+  }
+}
+@media (max-height: 650px) and (max-width: 46rem) {
+  .art {
+    display: none;
+  }
+}
