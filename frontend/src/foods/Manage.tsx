@@ -7,6 +7,7 @@ import { attributes } from "./attributes"
 import type { Food } from "./food"
 type Go = (path: string) => void
 export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
+  const hasServing = Boolean(food?.serving_name)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
   const saved = useRef(false)
@@ -46,28 +47,41 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         hint="Only HTTPS images can be displayed."
       />
       <Field label="Barcode (optional)" inputMode="numeric" maxLength={14} {...props("barcode")} />
-      <h3>Serving size</h3>
-      <p className="muted small">
-        Enter both fields or leave both blank. Use the weight in grams, never the volume in ml.
-      </p>
+      <div>
+        <h3>Serving size{!hasServing && " (optional)"}</h3>
+        <p className="muted small">
+          A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2 slices
+          adds 80 g to your diary.
+        </p>
+        <p className="muted small">
+          {hasServing
+            ? "Keep both fields filled in when editing this serving."
+            : "Fill in both fields or leave both blank to log by grams only."}
+        </p>
+      </div>
       <div className="pair">
         <Field
           label="Serving name"
-          required={!!food?.serving_name}
+          hint="What you count, such as a slice, egg or bar."
+          placeholder="e.g. Slice"
+          required={hasServing}
           maxLength={60}
           {...props("serving_name")}
         />
         <Field
           label="Serving weight (g)"
-          required={!!food?.serving_name}
+          hint="Grams in one serving. If the label only lists ml, weigh one serving on a scale."
+          placeholder="e.g. 40"
+          required={hasServing}
           inputMode="decimal"
           {...props("serving_grams")}
         />
       </div>
       <h3>Nutrition per 100 g</h3>
       <p className="small muted">
-        Leave a field blank if the label does not list it. Enter 0 only for a known zero. Clearing a
-        value marks it unknown.
+        Use the amounts for 100 g even if your serving weighs more or less. Leave a field blank if
+        the label does not list it. Enter 0 only for a known zero. Clearing a value marks it
+        unknown.
       </p>
       <div className="pair">
         {keys.map((k) => (
