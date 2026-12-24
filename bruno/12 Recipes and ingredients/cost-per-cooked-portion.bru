@@ -1,0 +1,24 @@
+meta {
+  name: Cost per cooked portion
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/cost?store_id={{rimiId}}&grams=150
+  body: none
+  auth: none
+}
+
+params:query {
+  store_id: {{rimiId}}
+  grams: 150
+}
+
+tests {
+  test("Cost per cooked portion", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.portion_costs.cents.requested).to.equal(27);
+  });
+}

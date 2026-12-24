@@ -26,6 +26,18 @@ RSpec.describe "Cost of food used" do
     expect(json["missing_item_ids"].size).to eq(2)
   end
 
+  it "uses cooked weight only for portions and falls back to ingredient weight" do
+    get path, params: { store_id: store.id }
+    expect(json.dig("portion_costs", "cents", "per_100g")).to be_nil
+    ingredient(500, 600)
+    get path, params: { store_id: store.id }
+    expect(json.dig("portion_costs", "cents", "per_100g")).to eq(120)
+    recipe.update!(cooked_weight_grams: 400, serving_grams: 150, serving_name: "bowl")
+    get path, params: { store_id: store.id, grams: 150 }
+    expect(json.dig("portion_costs", "cents")).to eq("per_100g" => 150, "serving" => 225, "requested" => 225)
+    expect(json["total_cents"]).to eq(600)
+  end
+
   it "rounds only the final sum" do
     2.times { ingredient(2, 100) }
     get path, params: { store_id: store.id }
