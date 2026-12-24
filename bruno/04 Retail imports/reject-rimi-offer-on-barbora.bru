@@ -1,0 +1,23 @@
+meta {
+  name: Reject Rimi offer on Barbora
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{barboraId}}, "url": "https://www.rimi.lt/e-parduotuve/lt/produktai/duonos-gaminiai-/c/SH-3"}
+}
+
+tests {
+  test("Reject Rimi offer on Barbora", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(false);
+  });
+}
