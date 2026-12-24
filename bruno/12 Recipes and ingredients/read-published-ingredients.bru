@@ -1,0 +1,20 @@
+meta {
+  name: Read published ingredients
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/api/v1/public_recipes/{{recipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read published ingredients", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.recipe.ingredients).to.have.length(1);
+    expect(body.recipe).not.to.have.property("user_id");
+  });
+}
