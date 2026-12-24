@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       get "alternative_groups/:id/offers", to: "comparisons#alternatives"
       resources :public_recipes, only: %i[index show], constraints: { id: /\d+/ }
       resources :grocery_lists do
+        get :basket, on: :member
         resources :grocery_items, only: %i[index create update] do
           patch :link, on: :member
           resources :comments, only: %i[index create], controller: :grocery_comments

@@ -1,0 +1,23 @@
+meta {
+  name: Compare basket totals
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/basket?store_ids={{rimiId}},{{barboraId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  store_ids: {{rimiId}},{{barboraId}}
+}
+
+tests {
+  test("Compare basket totals", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.ranked.map(r => r.total_cents)).to.deep.equal([222, 310]);
+  });
+}
