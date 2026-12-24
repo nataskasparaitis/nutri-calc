@@ -1,0 +1,21 @@
+meta {
+  name: Review comparable apple
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}/add
+  body: json
+  auth: none
+}
+
+body:json {
+  {"item_id":{{itemId}},"brand":"Farm","review":"Fresh whole fruit, unsweetened"}
+}
+
+tests {
+  test("Review comparable apple", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

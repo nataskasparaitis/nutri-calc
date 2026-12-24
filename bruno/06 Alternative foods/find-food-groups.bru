@@ -1,0 +1,23 @@
+meta {
+  name: Find food groups
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alternative_groups?item_id={{itemId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  item_id: {{itemId}}
+}
+
+tests {
+  test("Find food groups", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.groups).to.have.length(1);
+  });
+}
