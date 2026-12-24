@@ -50,7 +50,13 @@ function FoodName({ food }: { food: Food }) {
   )
 }
 type Results = { items: Food[]; pagination: Page }
-function SearchList({ choose, active }: { choose: (id: number) => void; active: boolean }) {
+export function SearchList({
+  choose,
+  active,
+}: {
+  choose: (id: number, food: Food) => void
+  active: boolean
+}) {
   const user = useAccount()
   const [text, setText] = useState("")
   const [page, setPage] = useState(1)
@@ -107,7 +113,7 @@ function SearchList({ choose, active }: { choose: (id: number) => void; active: 
               key={food.id}
               onClick={(e) => {
                 selected.current = e.currentTarget
-                choose(food.id)
+                choose(food.id, food)
               }}
             >
               <FoodName food={food} />

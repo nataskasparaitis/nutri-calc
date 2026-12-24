@@ -115,14 +115,18 @@ function MealList({
               </Link>
             </div>
             {entries.map((entry) => (
-              <div key={entry.id} className="row spread log">
+              <Link
+                key={entry.id}
+                to={"/entries/" + entry.id + "?date=" + day}
+                className="row spread log"
+              >
                 <div>
                   <strong>{entryName(entry)}</strong>
                   <br />
                   <small>{entry.grams} g</small>
                 </div>
                 <span>{amount(entry.nutrition?.calories, "kcal")}</span>
-              </div>
+              </Link>
             ))}
           </section>
         )
