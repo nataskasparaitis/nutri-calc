@@ -1,9 +1,10 @@
 import { canEdit } from "./attributes"
-import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef } from "react"
 import { ArrowLeft, ChevronRight, Search, Plus, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
+import { useFoodFilters } from "./filters"
 import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
 import { Log } from "../diary/Log"
@@ -11,7 +12,7 @@ import { amount } from "../diary/model"
 import { Button, Loading, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { type Food, perHundred } from "./food"
-import { LabelValues, useDebounce } from "./Preview"
+import { LabelValues } from "./Preview"
 import "./foods.css"
 
 const FoodEditor = lazy(() => import("./Manage").then((module) => ({ default: module.FoodEditor })))
@@ -42,19 +43,12 @@ export function SearchList({
   gallery?: boolean
 }) {
   const user = useAccount()
-  const [text, setText] = useState("")
-  const [page, setPage] = useState(1)
-  const query = useDebounce(text)
-  const waiting = query !== text
+  const { text, page, change, select, waiting } = useFoodFilters(gallery)
   const results = useRead<Results>(
     user.id,
-    "items?" + new URLSearchParams({ search: query, page: String(page), per_page: "20" }),
+    "items?" + new URLSearchParams({ search: text, page: String(page), per_page: "20" }),
     active && !waiting,
   )
-  function change(value: string) {
-    setText(value)
-    setPage(1)
-  }
   const selected = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     if (active && selected.current) selected.current.focus()
@@ -109,7 +103,7 @@ export function SearchList({
           <Pager
             page={results.data.pagination}
             select={(n) => {
-              setPage(n)
+              select(n)
               window.scrollTo(0, 0)
             }}
           />

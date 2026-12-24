@@ -104,6 +104,7 @@ test("keyboard-only sign in to a saved portion", async ({ page }) => {
   await page.keyboard.press("Enter")
   await tabTo(page, page.getByLabel("Search foods"))
   await page.keyboard.type("Rugin")
+  await expect(page.getByLabel("Search foods")).toHaveValue("Rugin")
   await tabTo(page, page.getByRole("button", { name: /Ruginė/ }))
   await page.keyboard.press("Enter")
   await tabTo(page, page.getByLabel("Weight (g)", { exact: true }))
