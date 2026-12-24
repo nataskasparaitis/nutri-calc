@@ -88,7 +88,7 @@ Run `ruby bin/rails db:seed` after migrating to create the six store directory e
 - Compare a specific pack via `GET /items/:id/offers`. Pass `packs`, `store_id`, `area`, `channel`, or comma-separated `cards` and `coupons`. Card identifiers include `rimi`, `aciu`, `iki` and `lidl_plus`. Compare reviewed substitutes via `GET /alternative_groups/:id/offers`, optionally with `rank=protein_cost`.
 - Recipe costs use grams consumed. Set `store_id` and optional `grams` on `GET /users/:user_id/recipes/:id/cost`. Use `costs` to compare stores. Partial estimates stay separate. Recipe visibility defaults to private. Public links use `/public_recipes/:id`. Filter the public index with `search`, comma-separated `item_ids` and bounds such as `min_protein=50`.
 - Bruno folders 21 and 22 cover lists, individual purchases, comments, basket totals and price alerts. Pass comma-separated `store_ids` and `split=true` to `GET /grocery_lists/:id/basket` for a whole-package comparison. Unchecked lines without a compatible product appear as missing. Fees and travel are excluded.
-- A price watch with no target tracks new discounts. Otherwise `target_cents` sets an inclusive threshold per `pack`, `kg`, `litre` or `piece`. Notifications stay in the account's private inbox.
+- A price watch with no target tracks new discounts. Eligible, time-limited flyer deals count even if the regular price is unknown. In that case `promotion` is true and `savings_cents` is null. A standalone catalog price needs evidence of a discount. Multibuy alerts show the required pack count. Otherwise `target_cents` sets an inclusive threshold per `pack`, `kg`, `litre` or `piece`. Notifications stay in the account's private inbox.
 
 ## Barcode lookup
 

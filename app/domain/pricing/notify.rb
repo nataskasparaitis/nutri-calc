@@ -27,13 +27,14 @@ class Pricing::Notify
   end
 
   def qualified_quote(price, at)
-    quote = Pricing::Quote.for(price: price, at: at, packs: 1,
+    packs = @watch.target_cents ? 1 : (price.buy || 1)
+    quote = Pricing::Quote.for(price: price, at: at, packs: packs,
       cards: @watch.cards.split(","), coupons: @watch.coupons.split(","))
     quote if quote && qualifies?(quote)
   end
 
   def qualifies?(quote)
-    return quote[:savings_cents].to_i.positive? if @watch.target_cents.nil?
+    return quote[:promotion] if @watch.target_cents.nil?
     return quote[:total_cents] <= @watch.target_cents if @watch.unit == "pack"
 
     rate = Pricing::UnitPrice.new(@listing, quote).rates[@watch.unit.to_sym]

@@ -43,4 +43,13 @@ RSpec.describe "Unit price comparisons" do
     get path
     expect(json["offers"].first.dig("eur_per", "piece")).to eq(1.5)
   end
+
+  it "filters by confirmed promotion even with no regular shelf price" do
+    food = offer(500, 399, 20)
+    listing = food.store_items.sole
+    listing.store.update!(source: "iki")
+    create(:item_price, store_item: listing, price_cents: nil, advertised_price_cents: 200, valid_until: 2.days.from_now)
+    get path, params: { discounts_only: true }
+    expect(json["offers"].sole.dig("quote", "savings_cents")).to be_nil
+  end
 end
