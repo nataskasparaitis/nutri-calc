@@ -238,3 +238,20 @@
     font-size: 0.74rem;
   }
 }
+
+fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+legend {
+  padding: 0 0 0.75rem;
+  font-size: 1.275rem;
+  font-weight: 700;
+}
+.receipt {
+  border-radius: 14px;
+  padding: 1rem;
+  background: var(--mint);
+  color: var(--green-dark);
+}
