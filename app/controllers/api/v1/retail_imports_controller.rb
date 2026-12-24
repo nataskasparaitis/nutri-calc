@@ -19,7 +19,8 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
     raise ActionController::ParameterMissing, :rows if rows.size > 100
 
     results = rows.map do |input|
-      row = batch.import_rows.find_by(id: input[:id].to_s)
+      id = input[:id].to_s
+      row = batch.import_rows.find_by(id: id) if id.match?(/\A[1-9]\d{0,17}\z/)
       status = row ? Retail::Publish.new(row).call(input.to_h.symbolize_keys) : :failed
       { id: input[:id], status: status }
     end

@@ -77,6 +77,19 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 
 Unreported nutrients stay null. In daily, history and summary responses, `missing_counts` counts incomplete entries separately for each nutrient. When the count is positive, consumed amounts and totals are known subtotals. Remaining targets and daily averages for that nutrient are null. A measured zero is complete.
 
+## Store prices and shopping
+
+Run `ruby bin/rails db:seed` after migrating to create the six store directory entries. A store ID identifies one source and area. An empty area denotes the national listing. Prices are in euro cents and unit rates are in euros. A check stays fresh for at most 48 hours. A missing value conveys unknown data. Never use zero as a placeholder.
+
+- Bruno folders 01–07 set up a catalog item, two listings and price observations. They cover exact comparisons, alternative foods, promotion sources and an admin import preview. Folder 08 contains individual requests that skip automatic collection runs.
+- Start a private preview with `POST /retail_imports` using `store_id`, `url` and `max_products` (defaults to five). Development runs Active Job in process. Production needs Solid Queue workers and the recurring scheduler. Check `GET /retail_imports/:id` until ready. Check the completion flag, row states, missing nutrients and conflicts. The retry endpoint only retries failures.
+- Use `GET /listing_reviews` for the queue. Choose `link` to keep an existing item, `separate` to create one or `reject` to reject a candidate. Include the current revision when replacing a decision. For publication send the review revision and import row ID to `POST /retail_imports/:id/confirm`. Check each result. Corrections can supply a name, image URL, barcode, package fields or nutrient values for a new item. Existing catalog edits are preserved.
+- Rimi and Barbora use public grocery pages. IKI, Maxima and Lidl use individually priced promotions with bounded validity. Unclear offers, unsupported markup and missing coverage can appear in the preview. LastMile remains disabled pending verification of an IKI seller and branch feed. The directory reports `imports_available` per source. Only compare stores with verified coverage. Store refreshes process up to 25 listings per store per hour.
+- Compare a specific pack via `GET /items/:id/offers`. Pass `packs`, `store_id`, `area`, `channel`, or comma-separated `cards` and `coupons`. Card identifiers include `rimi`, `aciu`, `iki` and `lidl_plus`. Compare reviewed substitutes via `GET /alternative_groups/:id/offers`, optionally with `rank=protein_cost`.
+- Recipe costs use grams consumed. Set `store_id` and optional `grams` on `GET /users/:user_id/recipes/:id/cost`. Use `costs` to compare stores. Partial estimates stay separate. Recipe visibility defaults to private. Public links use `/public_recipes/:id`. Filter the public index with `search`, comma-separated `item_ids` and bounds such as `min_protein=50`.
+- Bruno folders 21 and 22 cover lists, individual purchases, comments, basket totals and price alerts. Pass comma-separated `store_ids` and `split=true` to `GET /grocery_lists/:id/basket` for a whole-package comparison. Unchecked lines without a compatible product appear as missing. Fees and travel are excluded.
+- A price watch with no target tracks new discounts. Otherwise `target_cents` sets an inclusive threshold per `pack`, `kg`, `litre` or `piece`. Notifications stay in the account's private inbox.
+
 ## Barcode lookup
 
 Save the label's barcode as a **string** on a catalog item. GTIN-8, UPC-A, EAN-13 and GTIN-14 check digits are validated. Equivalent zero-padded codes match the same active item. PATCH with `"barcode": null` to remove it.

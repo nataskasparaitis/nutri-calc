@@ -38,8 +38,11 @@ class Retail::Flyer
   def date(value)
     today = Time.current.in_time_zone("Vilnius").to_date
     month, day = value.split(".").map(&:to_i)
-    (today.year - 1..today.year + 1).map do |year|
-      Date.new(year, month, day)
-    end.min_by { |candidate| (candidate - today).abs }.in_time_zone("Vilnius")
+    dates = (today.year - 1..today.year + 1).filter_map do |year|
+      Date.new(year, month, day) if Date.valid_date?(year, month, day)
+    end
+    raise Date::Error if dates.empty?
+
+    dates.min_by { |candidate| (candidate - today).abs }.in_time_zone("Vilnius")
   end
 end

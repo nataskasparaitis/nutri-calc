@@ -7,6 +7,9 @@ class Api::V1::PriceWatchesController < Api::V1::CatalogController
   end
 
   def create
+    targets = %i[item_id favorite_item_id alternative_group_id].count { |key| params.key?(key) }
+    raise ActionController::ParameterMissing, :item_id if targets > 1
+
     watch = watches.new(attributes)
     if params.key?(:favorite_item_id)
       watch.item = Current.user.favorite_items.find(food_id(:favorite_item_id)).item

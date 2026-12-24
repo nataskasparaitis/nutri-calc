@@ -1,0 +1,23 @@
+meta {
+  name: Retry failed imports
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail_imports/{{previewId}}/retry_failed
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  bru.runner.skipRequest();
+}
+
+tests {
+  test("Retry failed imports", function () {
+    expect(res.getStatus()).to.equal(202);
+    const body = res.getBody();
+    expect(body.import).to.have.property('id');
+  });
+}

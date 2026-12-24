@@ -27,6 +27,8 @@ RSpec.describe "Private price watches" do
   end
 
   it "watches an item or a group and rejects mismatched units" do
+    post path, params: { unit: "pack", item_id: food.id, alternative_group_id: 1 }
+    expect(response).to have_http_status(:bad_request)
     post path, params: { unit: "pack" }
     expect(response).to have_http_status(:bad_request)
     post path, params: { unit: "litre", item_id: food.id }

@@ -1,0 +1,31 @@
+meta {
+  name: Reject product
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/listing_reviews
+  body: json
+  auth: none
+}
+
+body:json {
+  {"row_id":"{{reviewRowId}}","decision":"reject","item_id":"{{linkedItemId}}","revision":"{{reviewRevision}}"}
+}
+
+script:post-response {
+  if (res.getStatus() === 200) bru.setVar("reviewRevision", res.getBody().revision);
+}
+
+script:pre-request {
+  bru.runner.skipRequest();
+}
+
+tests {
+  test("Reject product", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.revision).to.be.a('number');
+  });
+}

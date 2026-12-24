@@ -24,7 +24,8 @@ RSpec.describe "Price observations" do
 
   it "rejects inconsistent values" do
     sign_in_as(create(:user, :admin))
-    [ { price_cents: -1 }, { price_cents: 100, discount_price_cents: 101 },
+    [ { available: "sometimes" }, { buy: 3, pay: 2, price_cents: 150, discount_price_cents: 100 },
+      { price_cents: -1 }, { price_cents: 100, discount_price_cents: 101 },
       { price_cents: 100, advertised_price_cents: 90 }, { buy: 1 }, { valid_from: "yesterday" },
       { valid_from: 1.day.from_now.iso8601, valid_until: Time.now.iso8601 } ].each do |values|
       post path, params: values, as: :json

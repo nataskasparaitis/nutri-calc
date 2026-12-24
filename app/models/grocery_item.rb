@@ -4,8 +4,12 @@ class GroceryItem < ApplicationRecord
   belongs_to :grocery_list
   belongs_to :item, optional: true
   belongs_to :alternative_group, optional: true
+  has_many :grocery_comments
 
   UNITS = { "grams" => "kg", "ml" => "litre", "pieces" => "piece", "packs" => "pack" }.freeze
+
+  normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
+  validates :name, presence: true, length: { maximum: 191 }
 
   def needs_review?
     return true unless quantity && (item || alternative_group)
@@ -21,8 +25,4 @@ class GroceryItem < ApplicationRecord
   def details
     attributes.merge("needs_review" => needs_review?)
   end
-  has_many :grocery_comments
-
-  normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
-  validates :name, presence: true, length: { maximum: 191 }
 end

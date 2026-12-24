@@ -2,9 +2,13 @@
 
 class RetailPreviewJob < ApplicationJob
   def perform(id)
-    batch = RetailImport.find(id)
-    return unless batch.user.admin? && batch.valid?
-    return unless RetailImport.where(id: id, state: "queued").update_all(state: "running") == 1
+    batch = RetailImport.find_by(id: id)
+    return unless batch && RetailImport.where(id: id, state: "queued").update_all(state: "running") == 1
+
+    unless batch.user.admin? && batch.valid?
+      batch.update_columns(state: "cancelled", complete: false)
+      return
+    end
 
     discover(batch) unless batch.import_rows.exists?
     batch.import_rows.where(state: %w[pending failed]).find_each { |row| preview(batch, row) }

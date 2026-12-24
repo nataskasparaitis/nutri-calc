@@ -27,6 +27,14 @@ RSpec.describe "Store listings" do
     expect(json["listings"].pluck("store_id")).to eq([ store.id, other.id ])
   end
 
+  it "shares confirmed pack data without permitting a silent change to a different size" do
+    sign_in_as(create(:user, :admin))
+    post path, params: data.except(:package_weight_grams), as: :json
+    expect(json.dig("listing", "package_weight_grams")).to eq(500)
+    expect(food.update(package_weight_grams: 400)).to be(false)
+    expect(food.reload.update(package_count: 2)).to be(true)
+  end
+
   it "requires catalog access" do
     sign_in_as(create(:user))
     post path, params: data

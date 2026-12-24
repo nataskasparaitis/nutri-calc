@@ -1,0 +1,23 @@
+meta {
+  name: Mark notification read
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/price_notifications/{{notificationId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  bru.runner.skipRequest();
+}
+
+tests {
+  test("Mark notification read", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.notification.read_at).to.be.a('string');
+  });
+}

@@ -10,6 +10,10 @@ class Api::V1::PricesController < Api::V1::CatalogController
   end
 
   def create
+    if params.key?(:available) && ![ true, false ].include?(params[:available])
+      raise ActionController::ParameterMissing, :available
+    end
+
     attributes = params.permit(*ItemPrice::FIELDS).to_h
     %w[valid_from valid_until].each do |key|
       attributes[key] = Time.iso8601(params.expect(key.to_sym)) if attributes.key?(key)
