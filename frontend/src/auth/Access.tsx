@@ -102,6 +102,10 @@ function LoginForm({
       </div>
       {error?.status === 401 ? (
         <Problem>Incorrect email or password.</Problem>
+      ) : error?.status === 403 ? (
+        <Problem>
+          The site could not verify this browser request. Reload the page and try again.
+        </Problem>
       ) : (
         <Failure error={error} />
       )}
