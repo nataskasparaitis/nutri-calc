@@ -9,3 +9,5 @@ White surfaces, DM Sans with Lithuanian characters, a four-pixel spacing scale, 
 | Portion     | Stacked fields, preview, save in document flow             | Centered editor, related inputs side by side    |
 
 Only expose sections as their routes become functional. Keep sensitive form data out of browser storage.
+
+[Vilnius University research](https://journals.vu.lt/psichologija/en/article/download/34682/33640) also found frequent associations between yellow and joy among Lithuanian respondents. The interface uses warm yellow for the breakfast and energy illustrations. Color association research does not establish a universal palette for specific macronutrients.

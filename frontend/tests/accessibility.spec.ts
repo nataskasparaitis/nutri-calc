@@ -1,0 +1,131 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, test, type Page, type Locator } from "@playwright/test"
+import { admin, bread, login, isolated, register } from "./helpers"
+
+async function audit(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze()
+  expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+  await fits(page)
+}
+async function fits(page: Page) {
+  const excess = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(excess).toBeLessThanOrEqual(1)
+}
+test.beforeEach(async ({ page }) => {
+  await isolated(page)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+})
+test("accessible signed-out, empty, editing and error states", async ({ page }) => {
+  await page.goto("/")
+  await page.getByLabel("Email").waitFor()
+  await audit(page)
+  await register(page)
+  await expect(page.getByText("0 logged")).toBeVisible()
+  await audit(page)
+  await page.getByRole("link", { name: "Add food to Lunch" }).click()
+  await page.getByRole("button", { name: /Avižiniai/ }).waitFor()
+  await audit(page)
+  await bread(page)
+  await page.getByLabel("Weight (g)", { exact: true }).waitFor()
+  await audit(page)
+  await page.getByRole("button", { name: "Log food" }).click()
+  const row = page.getByRole("link", { name: /Ruginė/ })
+  await row.waitFor()
+  await audit(page)
+  await row.click()
+  const remove = page.getByRole("button", { name: "Remove entry" })
+  await remove.click()
+  await audit(page)
+  await page.keyboard.press("Escape")
+  await expect(remove).toBeFocused()
+  await page.route("**/nutrition/daily?*", (route) =>
+    route.fulfill({ status: 500, body: "Unavailable" }),
+  )
+  await page.goto("/")
+  await page.getByRole("alert").waitFor()
+  await audit(page)
+})
+test("layout regression matrix", async ({ page }, info) => {
+  test.setTimeout(80000)
+  await page.goto("/?date=2025-03-30")
+  await login(page)
+  await page.getByText("125 logged").waitFor()
+  await page.getByText("Daily nutrition").waitFor()
+  const widths = info.project.name === "phone" ? [320, 390, 768] : [320, 390, 768, 1024, 1440]
+  for (const width of widths) {
+    for (const height of [Math.round(width * 1.25), Math.round(width * 0.65)]) {
+      await page.setViewportSize({ width, height })
+      await fits(page)
+      const summary = await page.locator(".summary").boundingBox()
+      const meals = await page.locator(".meals").boundingBox()
+      if (!summary || !meals) throw Error("Missing diary columns")
+      if (width >= 1024) expect(meals.x).toBeGreaterThan(summary.x + summary.width)
+      else expect(meals.y).toBeGreaterThan(summary.y + summary.height)
+      const box = await page.getByRole("link", { name: "Add food", exact: true }).boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
+  }
+  await page.setViewportSize({ width: 720, height: 450 })
+  await page.addStyleTag({ content: "html{font-size:200% !important}" })
+  await fits(page)
+  await page.goto("/foods")
+  await page.getByLabel("Search foods").fill("Šokoladas")
+  await page.getByRole("button", { name: /Šokoladas/ }).waitFor()
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 420 })
+    await fits(page)
+  }
+  await page.setViewportSize({ width: 320, height: 350 })
+  await page.getByRole("button", { name: /Šokoladas/ }).click()
+  await page.getByLabel("Portion (g)").focus()
+  await expect(page.getByLabel("Portion (g)")).toBeInViewport()
+  await fits(page)
+})
+async function tabTo(page: Page, target: Locator) {
+  await target.waitFor()
+  for (let i = 0; i < 35; i++) {
+    if (await target.evaluate((node) => document.activeElement === node)) return
+    await page.keyboard.press("Tab")
+  }
+  throw Error("Target did not receive focus in 35 Tabs")
+}
+test("keyboard-only sign in to a saved portion", async ({ page }) => {
+  await page.goto("/")
+  await tabTo(page, page.getByLabel("Email"))
+  await page.keyboard.type(admin.email)
+  await page.keyboard.press("Tab")
+  await page.keyboard.type(admin.password)
+  await page.keyboard.press("Enter")
+  await page.getByText("Daily nutrition").waitFor()
+  await tabTo(page, page.getByRole("link", { name: "Add food", exact: true }))
+  await page.keyboard.press("Enter")
+  await tabTo(page, page.getByLabel("Search foods"))
+  await page.keyboard.type("Rugin")
+  await tabTo(page, page.getByRole("button", { name: /Ruginė/ }))
+  await page.keyboard.press("Enter")
+  await tabTo(page, page.getByLabel("Weight (g)", { exact: true }))
+  await page.keyboard.press("ControlOrMeta+A")
+  await page.keyboard.type("15")
+  await page.keyboard.press("Enter")
+  await expect(page.getByText(/logged · 15 g/)).toBeVisible()
+})
+
+test("loading reserves an announced status and no private diary", async ({ page }) => {
+  let finish!: () => void
+  const waiting = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route("**/api/v1/session", async (route) => {
+    await waiting
+    await route.fulfill({ status: 401, json: {} })
+  })
+  await page.goto("/")
+  await expect(page.getByRole("status")).toContainText("Opening")
+  await expect(page.getByRole("navigation")).toHaveCount(0)
+  await fits(page)
+  finish()
+  await expect(page.getByLabel("Email")).toBeVisible()
+})

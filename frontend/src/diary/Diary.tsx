@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router-dom"
 import {
   ChevronLeft,
   ChevronRight,
-  CalendarDays,
   Plus,
   Coffee,
   Sun,
@@ -47,7 +46,6 @@ function Calendar({ day, select }: { day: string; select: (value: string) => voi
           <ChevronLeft />
         </Button>
         <label className="row">
-          <CalendarDays size={18} />
           <span className="sr">Diary date</span>
           <input
             type="date"

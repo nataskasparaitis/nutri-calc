@@ -317,3 +317,26 @@ main.container {
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 46rem) {
+  .row > *:not(svg) {
+    min-width: 0;
+  }
+  header .container {
+    flex-wrap: wrap;
+  }
+  .row.wrap.dates button {
+    min-width: 44px;
+  }
+}
+@media (max-height: 400px) and (max-width: 62rem) {
+  nav {
+    position: static;
+    order: 3;
+    flex: 0 0 100%;
+    box-shadow: none;
+  }
+  header .container {
+    flex-wrap: wrap;
+  }
+}
