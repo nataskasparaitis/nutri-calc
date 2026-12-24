@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test"
-import { isolated, login, logout, register } from "./helpers"
+import { bread, isolated, login, logout, register } from "./helpers"
 
 test.beforeEach(async ({ page }) => isolated(page))
 
@@ -40,9 +40,8 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   expect(photo.width).toBeGreaterThan(140)
   expect(title.y).toBeGreaterThan(photo.y + photo.height)
   await tile.click()
-  await expect(page.getByText("Log this food")).toBeVisible()
-  await expect(page.getByText(/Edit food|Retire food/)).toHaveCount(0)
-  await page.getByText("Log this food").click()
+  await expect(page.getByLabel("Meal", { exact: true })).toBeVisible()
+  await expect(page.getByText(/Manage|Edit food|Retire food/)).toHaveCount(0)
   const log = page.getByRole("button", { name: "Log food" })
   await expect(log).toBeEnabled()
   let itemReads = 0
@@ -67,6 +66,8 @@ test("regular users can log foods but cannot open the creation form", async ({ p
     ["Foods", "/foods"],
   ] as const) {
     await page.getByRole("link", { name, exact: true }).click()
+    await expect(page).toHaveURL(/\/foods(?:\?|$)/)
+    await expect(page.locator(".food-grid")).toBeVisible()
     await expect(page.getByLabel("Search foods")).toBeVisible()
     await expect(page.getByRole("button", { name: "Create food" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: /^(Add|Log) food$/ })).toHaveCount(0)
@@ -90,7 +91,31 @@ test("failed and missing photos leave selectable foods with an icon", async ({ p
     await expect(tile.locator("svg")).toBeVisible()
     await expect(tile.locator("img")).toHaveCount(0)
     await tile.click()
-    await expect(page.getByText("Log this food")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Log food" })).toBeVisible()
     await page.getByText("Back to foods").click()
+  }
+})
+
+test("old links keep the diary context, and only the creator can manage a food", async ({
+  page,
+}) => {
+  const context = "?date=2026-03-29&meal=lunch"
+  await page.goto("/add" + context)
+  await register(page)
+  await expect(page).toHaveURL("/foods" + context)
+  await bread(page)
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-03-29")
+  await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
+  const foodPath = new URL(page.url()).pathname
+  await page.goto(foodPath.replace("/foods/", "/add/") + context)
+  await expect(page).toHaveURL(foodPath + context)
+  await expect(page.getByLabel("Measure")).toHaveValue("grams")
+  await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
+  for (const path of ["/manage", "/edit"]) {
+    await page.goto(foodPath + path)
+    await expect(page.getByText("Only the creator can manage this food")).toBeVisible()
+    await expect(page.getByRole("button", { name: /Edit food|Retire food|Save food/ })).toHaveCount(
+      0,
+    )
   }
 })

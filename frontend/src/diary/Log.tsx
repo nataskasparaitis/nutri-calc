@@ -41,11 +41,8 @@ export function Log({ food }: { food: Food }) {
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
     unit: "grams",
-    quantity: cache.getQueryData<string>([user.id, "portion", food.id]) ?? "100",
+    quantity: "100",
   })
-  useEffect(() => {
-    cache.removeQueries({ queryKey: [user.id, "portion", food.id] })
-  }, [user.id, food.id])
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
   const result = portion(draft, food)
@@ -63,7 +60,7 @@ export function Log({ food }: { food: Food }) {
   const locked = request.isPending || request.error?.uncertain
   return (
     <form
-      className="stack"
+      className="stack portion-form"
       onSubmit={(e) => {
         e.preventDefault()
         if (!locked && result) request.mutate(result.body)
@@ -71,7 +68,7 @@ export function Log({ food }: { food: Food }) {
     >
       <Unsaved dirty={dirty || request.isPending} bypass={saved} />
       <fieldset disabled={locked} className="stack">
-        <legend>Log portion</legend>
+        <legend className="sr">Log portion</legend>
         <PortionFields
           draft={draft}
           update={(draft) => {
@@ -83,7 +80,7 @@ export function Log({ food }: { food: Food }) {
       </fieldset>
       {result ? (
         <>
-          <h3 aria-live="polite">Your portion · {result.grams} g</h3>
+          <h2 aria-live="polite">Your portion · {result.grams} g</h2>
           <Preview food={food} grams={result.grams} />
         </>
       ) : (
@@ -112,7 +109,7 @@ export function Receipt({ day }: { day: string }) {
       <span>
         {entryName(entry)} logged · {entry.grams} g · {amount(entry.nutrition?.calories, "kcal")}
       </span>
-      <Link to={"/add?date=" + day + (entry.meal ? "&meal=" + entry.meal : "")}>
+      <Link to={"/foods?date=" + day + (entry.meal ? "&meal=" + entry.meal : "")}>
         Add another food
       </Link>
     </div>

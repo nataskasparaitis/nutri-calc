@@ -5,7 +5,7 @@ import "./photo.css"
 
 type PhotoProps = {
   source?: string | null
-  size: "diary" | "picker" | "catalog" | "detail"
+  size: "diary" | "picker" | "catalog"
   recipe?: boolean
 }
 
@@ -20,7 +20,7 @@ export function FoodPhoto({ source, size, recipe }: PhotoProps) {
           key={url}
           src={url}
           alt=""
-          loading={size === "detail" ? "eager" : "lazy"}
+          loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(url)}

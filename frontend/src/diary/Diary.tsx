@@ -108,7 +108,7 @@ function MealList({
               <Link
                 className="btn soft"
                 aria-label={"Add food to " + mealName(meal)}
-                to={"/add?date=" + day + (meal ? "&meal=" + meal : "")}
+                to={"/foods?date=" + day + (meal ? "&meal=" + meal : "")}
               >
                 <Plus size={19} />
               </Link>

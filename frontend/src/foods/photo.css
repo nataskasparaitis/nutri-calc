@@ -26,28 +26,20 @@
 .photo-diary {
   width: 44px;
 }
-.photo-catalog,
-.photo-detail {
+.photo-catalog {
   width: 100%;
   border-radius: 15px;
   box-shadow: 0 1px 3px #183a2110;
-}
-.photo-catalog {
   aspect-ratio: 4/5;
 }
-.photo-detail {
-  width: min(100%, 18rem);
-}
-.photo-catalog::after,
-.photo-detail::after {
+.photo-catalog::after {
   position: absolute;
   content: "";
   inset: 0;
   border: 1px solid #163c2412;
   border-radius: inherit;
 }
-.photo-catalog svg,
-.photo-detail svg {
+.photo-catalog svg {
   width: 26%;
   height: auto;
 }
