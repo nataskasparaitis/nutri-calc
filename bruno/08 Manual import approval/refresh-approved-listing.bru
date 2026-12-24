@@ -15,7 +15,7 @@ body:json {
 }
 
 script:pre-request {
-  bru.runner.skipRequest();
+  if (bru.getEnvVar("fixtureMode") !== "enabled") bru.runner.skipRequest();
 }
 
 tests {

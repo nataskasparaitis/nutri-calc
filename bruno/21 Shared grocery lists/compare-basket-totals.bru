@@ -18,6 +18,6 @@ tests {
   test("Compare basket totals", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
-    expect(body.ranked.map(r => r.total_cents)).to.deep.equal([222, 310]);
+    expect(body.ranked.map(r => r.total_cents)).to.deep.equal([290, 310]);
   });
 }

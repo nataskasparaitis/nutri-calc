@@ -17,6 +17,13 @@ tests {
     expect(body.import.retryable).to.be.a('boolean');
     expect(body.import.state).to.be.oneOf(['queued', 'running', 'ready']);
     expect(body.rows).to.be.an('array');
+    if (bru.getEnvVar('fixtureMode') === 'enabled') {
+      expect(body.import.state).to.equal('ready');
+      expect(body.import.counts.preview).to.equal(5);
+      bru.setVar('reviewRowId', body.rows[0].id);
+      bru.setVar('linkedItemId', bru.getVar('itemId'));
+      bru.setVar('reviewRevision', '');
+    }
     for (const row of body.rows) {
       if (row.state === 'excluded') expect(row.proposal.excluded).to.be.a('string');
       const price = row.proposal?.price;
