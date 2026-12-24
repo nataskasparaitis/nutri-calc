@@ -1,0 +1,147 @@
+import { useRef, useState } from "react"
+import { useNavigate, useParams, Link } from "react-router-dom"
+import { cache, useRead, useWrite } from "../api/client"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { Button, Confirm, Dialog, Loading, Unsaved } from "../ui/controls"
+import { SearchList } from "../foods/FoodPicker"
+import { LabelValues, Preview } from "../foods/Preview"
+import { positive, type Food } from "../foods/food"
+import { type Entry, entryName } from "./model"
+import { changes } from "./change"
+import type { Draft } from "./portion"
+import { PortionFields } from "./PortionFields"
+import { CheckSave } from "./Log"
+import { useDay } from "./date"
+
+export function Edit() {
+  const user = useAccount()
+  const { id } = useParams()
+  const day = useDay()
+  const valid = /^[1-9]\d*$/.test(id ?? "")
+  const path = "users/" + user.id + "/food_log_entries/" + id
+  const entry = useRead<{ food_log_entry: Entry }>(user.id, path, valid)
+  return (
+    <div className="narrow stack">
+      <h1>Edit portion</h1>
+      <Link to={"/?date=" + day}>Back to diary</Link>
+      {!valid ? (
+        <p>Invalid entry.</p>
+      ) : entry.error ? (
+        <Failure error={entry.error} retry={entry.refetch} />
+      ) : entry.data ? (
+        <Editor key={id} entry={entry.data.food_log_entry} path={path} />
+      ) : (
+        <Loading />
+      )}
+    </div>
+  )
+}
+function Editor({ entry, path }: { entry: Entry; path: string }) {
+  const user = useAccount()
+  const [draft, update] = useState<Draft>({
+    date: entry.eaten_on,
+    meal: entry.meal ?? "",
+    unit: "grams",
+    quantity: String(entry.grams),
+  })
+  const [confirm, setConfirm] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [food, setFood] = useState<Food>()
+  const navigate = useNavigate()
+  const saved = useRef(false)
+  const body = changes(entry, draft, food)
+  const dirty = !body || !!Object.keys(body).length
+  function finish(date: string) {
+    saved.current = true
+    void cache.invalidateQueries({ queryKey: [user.id], refetchType: "none" })
+    void navigate("/?date=" + date, { replace: true })
+  }
+  const patch = useWrite<{ food_log_entry: Entry }>(path, "PATCH", (result) =>
+    finish(result.food_log_entry.eaten_on),
+  )
+  const remove = useWrite<void>(path, "DELETE", () => finish(entry.eaten_on))
+  const busy = patch.isPending || remove.isPending
+  const missing = patch.error?.status === 404 || remove.error?.status === 404
+  const locked = busy || missing || patch.error?.uncertain || remove.error?.uncertain
+  return (
+    <section className="card stack">
+      <Unsaved dirty={dirty || busy} bypass={saved} />
+      <h2>{entryName(entry)}</h2>
+      <p className="muted">
+        {entry.grams} g · {entry.eaten_on} · {entry.recipe ? "Recipe" : "Food"} ·{" "}
+        {entry.meal ?? "Unassigned"}
+      </p>
+      <LabelValues values={entry.nutrition} />
+      <p className="small muted">
+        Changing the weight keeps the original nutrition per gram. Replacing the food uses its
+        current label.
+      </p>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!locked && dirty && body) patch.mutate(body)
+        }}
+      >
+        <fieldset disabled={locked} className="stack">
+          <legend>Update portion</legend>
+          <PortionFields draft={draft} update={update} />
+          {!body && (
+            <p role="status">Enter a valid day and a positive weight with up to two decimals.</p>
+          )}
+          {food ? (
+            <>
+              <h3>Replace with {food.name}</h3>
+              <Preview food={food} grams={positive(draft.quantity)} />
+              <Button className="soft" onClick={() => setFood(undefined)}>
+                Keep original
+              </Button>
+            </>
+          ) : (
+            <Button className="soft" onClick={() => setPicking(true)}>
+              Replace food
+            </Button>
+          )}
+        </fieldset>
+        <Failure error={patch.error} />
+        {patch.error?.uncertain && <CheckSave date={draft.date} reset={patch.reset} />}
+        <div className="row wrap">
+          <Button type="submit" disabled={!dirty || locked || !body}>
+            Save changes
+          </Button>
+          <Button className="plain" disabled={locked} onClick={() => setConfirm(true)}>
+            Remove entry
+          </Button>
+        </div>
+      </form>
+      {missing && <Button onClick={() => finish(entry.eaten_on)}>Refresh diary</Button>}
+      {confirm && (
+        <Confirm
+          title={"Remove " + entryName(entry) + "?"}
+          action="Remove"
+          busy={busy}
+          cancel={() => setConfirm(false)}
+          confirm={() => {
+            if (missing || remove.error?.uncertain) finish(entry.eaten_on)
+            else remove.mutate(undefined)
+          }}
+        >
+          <p>This removes the portion logged on {entry.eaten_on}.</p>
+          <Failure error={remove.error} />
+        </Confirm>
+      )}
+      {picking && (
+        <Dialog title="Choose a replacement" close={() => setPicking(false)}>
+          <SearchList
+            active
+            choose={(_, choice) => {
+              if (choice.id !== entry.item?.id) setFood(choice)
+              setPicking(false)
+            }}
+          />
+        </Dialog>
+      )}
+    </section>
+  )
+}

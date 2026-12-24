@@ -1,0 +1,23 @@
+meta {
+  name: Clear meal assignment
+  type: http
+  seq: 35
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{entryId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "meal": null }
+}
+
+tests {
+  test("Unassigns the meal without changing its weight", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().food_log_entry.meal).to.equal(null);
+    expect(res.getBody().food_log_entry.grams).to.equal(150);
+  });
+}

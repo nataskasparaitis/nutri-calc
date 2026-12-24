@@ -1,3 +1,4 @@
+import { Edit } from "./diary/Edit"
 import { Log } from "./diary/Log"
 import { FoodPicker } from "./foods/FoodPicker"
 import { Diary } from "./diary/Diary"
@@ -64,6 +65,7 @@ function Site() {
       <Shell day={"?date=" + day} sections={["/", "/foods", "/account"]}>
         <Routes>
           <Route path="/" element={<Diary />} />
+          <Route path="/entries/:id" element={<Edit />} />
           <Route path="/add/*" element={<FoodPicker render={(food) => <Log food={food} />} />} />
           <Route path="/foods/*" element={<FoodPicker />} />
           <Route
