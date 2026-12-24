@@ -12,15 +12,25 @@ class Pricing::Notify
       state = WatchState.find_or_initialize_by(price_watch: @watch, store_item: @listing)
       return if @watch.paused? || (state.persisted? && state.checked_at >= @price.checked_at)
 
-      quote = Pricing::Quote.for(price: @price, at: Time.current, packs: 1,
-        cards: @watch.cards.split(","), coupons: @watch.coupons.split(","))
-      qualifies = quote.present? && qualifies?(quote)
-      notify(quote) if qualifies && !state.qualified?
-      state.update!(qualified: qualifies, checked_at: @price.checked_at)
+      quote = qualified_quote(@price, Time.current)
+      notify(quote) if quote && (!state.qualified? || interrupted?(state))
+      state.update!(qualified: quote.present?, checked_at: @price.checked_at)
     end
   end
 
   private
+
+  # Older jobs may be skipped. Replay their eligibility without sending obsolete offers.
+  def interrupted?(state)
+    @listing.item_prices.where("checked_at > ? AND checked_at < ?", state.checked_at, @price.checked_at)
+      .order(:checked_at).any? { |price| !qualified_quote(price, price.checked_at) }
+  end
+
+  def qualified_quote(price, at)
+    quote = Pricing::Quote.for(price: price, at: at, packs: 1,
+      cards: @watch.cards.split(","), coupons: @watch.coupons.split(","))
+    quote if quote && qualifies?(quote)
+  end
 
   def qualifies?(quote)
     return quote[:savings_cents].to_i.positive? if @watch.target_cents.nil?
