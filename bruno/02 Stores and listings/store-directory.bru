@@ -1,0 +1,28 @@
+meta {
+  name: Store directory
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/stores
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    for (const store of res.getBody().stores) {
+      if (!store.area) bru.setVar(store.source + "Id", store.id);
+    }
+  }
+}
+
+tests {
+  test("Store directory", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    const sources = body.stores.map(s => s.source);
+    expect(sources).to.include.members(["rimi", "barbora", "maxima", "lastmile", "iki", "lidl"]);
+  });
+}
