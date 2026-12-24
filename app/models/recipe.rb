@@ -13,6 +13,7 @@ class Recipe < ApplicationRecord
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
 
+  scope :visible_to, ->(user) { active.where(user: user).or(published) }
   scope :published, -> { active.where(visibility: "public") }
   validates :visibility, inclusion: { in: %w[public private] }
 

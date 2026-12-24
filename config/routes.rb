@@ -48,6 +48,7 @@ Rails.application.routes.draw do
         resources :sessions, only: %i[index destroy], constraints: { id: /\d+/ }, module: :users
         delete "sessions", to: "users/sessions#destroy_all"
         get "export", to: "users/exports#show"
+        get "favorite_recipes/membership", to: "users/favorite_recipes#membership"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users do
           post :duplicate, on: :member

@@ -10,7 +10,7 @@ class Users::Recipes::SoftDelete
     recipe = user.recipes.active.find(id)
     recipe.with_lock do
       recipe.update!(deleted_at: Time.current)
-      user.favorite_recipes.where(recipe: recipe).delete_all
+      FavoriteRecipe.where(recipe: recipe).delete_all
     end
     recipe
   end

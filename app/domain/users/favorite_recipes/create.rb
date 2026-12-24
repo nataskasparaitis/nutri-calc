@@ -7,7 +7,7 @@ class Users::FavoriteRecipes::Create
 
   def run
     Recipe.transaction do
-      recipe = user.recipes.active.lock.find(recipe_id)
+      recipe = Recipe.visible_to(user).lock.find(recipe_id)
       user.favorite_recipes.create!(recipe: recipe)
     end
   end

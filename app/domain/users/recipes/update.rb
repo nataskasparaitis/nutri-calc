@@ -7,8 +7,13 @@ class Users::Recipes::Update
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
-    recipe = user.recipes.active.find(id)
-    recipe.update!(attributes.slice(:name, :visibility, :description, :cooked_weight_grams, :serving_grams, :serving_name))
-    recipe
+    Recipe.transaction do
+      recipe = user.recipes.active.lock.find(id)
+      recipe.update!(attributes.slice(:name, :visibility, :description, :cooked_weight_grams, :serving_grams, :serving_name))
+      if recipe.saved_change_to_visibility? && recipe.visibility == "private"
+        FavoriteRecipe.where(recipe: recipe).where.not(user_id: user.id).delete_all
+      end
+      recipe
+    end
   end
 end
