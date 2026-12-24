@@ -1,0 +1,21 @@
+meta {
+  name: Reject unknown shopping unit
+  type: http
+  seq: 19
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}/link
+  body: json
+  auth: none
+}
+
+body:json {
+  {"item_id":{{itemId}},"unit":"oz","quantity":20}
+}
+
+tests {
+  test("Reject unknown shopping unit", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

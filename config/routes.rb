@@ -37,6 +37,7 @@ Rails.application.routes.draw do
       resources :public_recipes, only: %i[index show], constraints: { id: /\d+/ }
       resources :grocery_lists do
         resources :grocery_items, only: %i[index create update] do
+          patch :link, on: :member
           resources :comments, only: %i[index create], controller: :grocery_comments
         end
         resources :members, only: %i[index create destroy], controller: :grocery_members

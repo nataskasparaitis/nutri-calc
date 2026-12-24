@@ -27,6 +27,32 @@ RSpec.describe "Independent grocery checkboxes" do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "lets members explicitly choose an item or group and flags incompatible units" do
+    item = create(:item, package_weight_grams: 500)
+    line = list.grocery_items.create!(name: "Bread")
+    url = "#{path}/#{line.id}/link"
+    sign_in_as(member)
+    data = { item_id: item.id, quantity: 600, unit: "grams" }
+    patch url, params: data
+    expect(json.dig("item", "needs_review")).to be(false)
+    patch url, params: data.merge(unit: "ml")
+    expect(json.dig("item", "needs_review")).to be(true)
+    patch url, params: data.merge(unit: "packs")
+    expect(json.dig("item", "needs_review")).to be(false)
+    item.update!(deleted_at: Time.current)
+    expect(line.reload.needs_review?).to be(true)
+    group = AlternativeGroup.create!(unit: "kg", name: "Bread")
+    patch url, params: { alternative_group_id: group.id, quantity: 250, unit: "grams" }
+    expect(json.dig("item", "needs_review")).to be(false)
+    [ { unit: "oz" }, { unit: "pieces", quantity: 1.1 }, { alternative_group_id: group.id } ].each do |values|
+      patch url, params: data.merge(values)
+      expect(response).to have_http_status(:bad_request)
+    end
+    share.destroy!
+    patch url, params: data
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "preserves both contributions and assigns explicit purchase states" do
     sign_in_as(owner)
     post path, params: { name: "   " }
