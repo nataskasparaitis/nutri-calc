@@ -11,7 +11,9 @@ class Api::V1::GroceryListsController < Api::V1::GroceryController
       end
       stores = stores.where(id: ids)
     end
-    respond(Shopping::Basket.new(list.grocery_items.where(purchased: false), stores, quote_options).call)
+    respond(Shopping::Basket.new(list.grocery_items.where(purchased: false), stores, quote_options).call(split: params[:split] == "true"))
+  rescue Shopping::Allocation::TooLarge
+    render_validation_error(base: "Select fewer stores or reduce the basket quantities")
   end
 
   def index
