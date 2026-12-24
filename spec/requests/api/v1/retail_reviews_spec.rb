@@ -56,4 +56,36 @@ RSpec.describe "Listing decisions" do
     get path
     expect(response).to have_http_status(:forbidden)
   end
+
+  it "loads revisions in bounded queries even with repeated retailer IDs" do
+    sign_in_as(admin)
+    first = decide("link", bread)
+    latest = decide("reject", bread, first)
+    other = batch.dup
+    other.update!(store: create(:store))
+    other.import_rows.create!(state: "preview", url: product_url, proposal: row.proposal)
+    18.times do |index|
+      batch.import_rows.create!(state: "preview", url: product_url, proposal: { external_id: "new-#{index}" })
+    end
+
+    counts = [ 1, 20 ].map do |size|
+      queries = []
+      subscriber = lambda do |*args|
+        payload = args.last
+        queries << payload[:sql] if payload[:sql].match?(/SELECT .*FROM .(import_rows|retail_imports|listing_reviews|stores)./i)
+      end
+      ActiveRecord::Base.uncached do
+        ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+          get path, params: { per_page: size }
+        end
+      end
+      expect(json["rows"].size).to eq(size)
+      queries.size
+    end
+    expect(counts.first).to be_between(1, 4)
+    expect(counts.last).to eq(counts.first)
+    expect(json["rows"].pluck("revision").compact).to eq([ latest ])
+    get path, params: { page: 2 }
+    expect(json["rows"]).to be_empty
+  end
 end

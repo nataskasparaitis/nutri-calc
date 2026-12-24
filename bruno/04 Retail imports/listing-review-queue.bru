@@ -18,6 +18,8 @@ tests {
   test("Listing review queue", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
-    expect(body.rows).to.be.an("array");
+    expect(body.rows).to.be.an("array").with.lengthOf.at.most(5);
+    expect(body.pagination.per_page).to.equal(5);
+    for (const row of body.rows) expect(row).to.have.property('revision');
   });
 }

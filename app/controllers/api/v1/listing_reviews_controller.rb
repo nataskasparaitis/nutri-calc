@@ -6,7 +6,7 @@ class Api::V1::ListingReviewsController < Api::V1::CatalogController
   def index
     scope = ImportRow.joins(:retail_import).where(retail_imports: { user: Current.user }, state: "preview")
     page = Paginate.for(scope: scope.order(:id), page: params[:page], per_page: params[:per_page])
-    rows = page[:records].map { |row| row.details.merge(revision: ListingReview.for_row(row).pick(:id)) }
+    rows = ListingReview.with_revisions(page[:records].preload(:retail_import))
     respond({ rows: rows, pagination: page[:pagination] })
   end
 
