@@ -140,9 +140,7 @@ RSpec.describe "Api::V1::Items" do
         end
       end
 
-      %i[
-        name calories_per_100g fat_per_100g carbohydrate_per_100g fiber_per_100g protein_per_100g salt_per_100g
-      ].each do |field|
+      %i[name].each do |field|
         context "when #{field} is missing" do
           it "says which param is missing and creates nothing" do
             expect { create_item(valid_params.except(field)) }.not_to change(Item, :count)

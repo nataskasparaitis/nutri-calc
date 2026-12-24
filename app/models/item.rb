@@ -8,6 +8,8 @@ class Item < ApplicationRecord
   MAX_CALORIES_PER_100G = 999.99
   GRAMS_PER_100G = %i[fat_per_100g carbohydrate_per_100g fiber_per_100g protein_per_100g salt_per_100g].freeze
 
+  NUTRIENTS = [ :calories_per_100g, *GRAMS_PER_100G ].freeze
+
   belongs_to :creator, class_name: "User", optional: true, inverse_of: :created_items
 
   has_many :recipe_items
@@ -31,8 +33,8 @@ class Item < ApplicationRecord
     format: { with: IMAGE_URL_FORMAT, message: "must be an http or https URL" },
     allow_nil: true
 
-  validates :calories_per_100g, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
-  validates(*GRAMS_PER_100G, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
+  validates :calories_per_100g, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
+  validates(*GRAMS_PER_100G, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
   private
 
