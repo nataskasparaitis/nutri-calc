@@ -1,0 +1,17 @@
+meta {
+  name: Remove comparable apple
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}/items/{{itemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Remove comparable apple", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

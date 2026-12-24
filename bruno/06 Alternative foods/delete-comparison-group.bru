@@ -1,0 +1,17 @@
+meta {
+  name: Delete comparison group
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Delete comparison group", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

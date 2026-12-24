@@ -10,7 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_192000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_192400) do
+  create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "unit", null: false
+    t.index ["name"], name: "index_alternative_groups_on_name", unique: true
+  end
+
+  create_table "alternatives", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "item_id", null: false
+    t.bigint "alternative_group_id", null: false
+    t.string "brand", null: false
+    t.string "review", null: false
+    t.index ["alternative_group_id", "item_id"], name: "index_alternatives_on_alternative_group_id_and_item_id", unique: true
+    t.index ["alternative_group_id"], name: "index_alternatives_on_alternative_group_id"
+    t.index ["item_id"], name: "index_alternatives_on_item_id"
+  end
+
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -225,6 +241,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_192000) do
     t.index ["user_id", "measured_on"], name: "index_weight_entries_on_user_id_and_measured_on", unique: true
   end
 
+  add_foreign_key "alternatives", "alternative_groups", on_delete: :cascade
+  add_foreign_key "alternatives", "items"
   add_foreign_key "favorite_items", "items", name: "fk_favorite_items_item_id", on_delete: :cascade
   add_foreign_key "favorite_items", "users", name: "fk_favorite_items_user_id", on_delete: :cascade
   add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade
