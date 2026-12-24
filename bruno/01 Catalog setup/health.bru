@@ -1,0 +1,17 @@
+meta {
+  name: Check Rails health
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/up
+  body: none
+  auth: none
+}
+
+tests {
+  test("Rails responds to the deployment probe", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
