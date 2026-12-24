@@ -27,7 +27,7 @@ export type Entry = {
   meal: Meal | null
   grams: number
   nutrition: Nutrition | null
-  item: Source | null
+  item: (Source & { image_url?: string | null }) | null
   recipe: Source | null
 }
 export const entryName = (entry: Entry) =>

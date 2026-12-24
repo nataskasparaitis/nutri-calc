@@ -57,10 +57,12 @@ export function Shell({
                 </NavLink>
               ))}
           </nav>
-          <Link to={"/add" + day} className="btn">
-            <Plus size={19} />
-            Add food
-          </Link>
+          {pathname === "/" && (
+            <Link to={"/add" + day} className="btn">
+              <Plus size={19} />
+              Log food
+            </Link>
+          )}
         </div>
       </header>
       <main id="content" className="container" tabIndex={-1}>

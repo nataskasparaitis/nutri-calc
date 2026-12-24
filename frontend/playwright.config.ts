@@ -37,7 +37,7 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit",
-      testMatch: process.env.PERF_LAB === "1" ? [] : "**/session.spec.ts",
+      testMatch: process.env.PERF_LAB === "1" ? [] : ["**/session.spec.ts", "**/catalog.spec.ts"],
       use: { ...devices["iPhone 13"], browserName: "webkit" },
     },
   ],

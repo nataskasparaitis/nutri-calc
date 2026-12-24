@@ -1,0 +1,84 @@
+import { expect, test, type Locator } from "@playwright/test"
+import { isolated, login, logout, register } from "./helpers"
+
+test.beforeEach(async ({ page }) => isolated(page))
+
+async function loadedPhoto(container: Locator, url: string) {
+  const img = container.locator("img")
+  await img.scrollIntoViewIfNeeded()
+  await expect(img).toHaveAttribute("src", url)
+  await expect(img).toHaveJSProperty("naturalWidth", 120)
+  await expect(img).toHaveAttribute("referrerpolicy", "no-referrer")
+  return img.boundingBox()
+}
+
+test("a photo follows a food from the catalog to a user's diary", async ({ page }, info) => {
+  const name = "Pienas " + info.project.name
+  const url = "https://images.invalid/milk.svg"
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160"><rect width="120" height="160" fill="blue"/></svg>',
+    }),
+  )
+  await page.goto("/foods/new")
+  await login(page)
+  await page.getByLabel("Food name").fill(name)
+  await page.getByLabel("Image URL").fill(url)
+  await page.getByLabel("Energy (kcal)").fill("60")
+  await page.getByText("Save food").click()
+  await expect(page.getByText("Edit food")).toBeVisible()
+  await logout(page)
+
+  await page.goto("/foods")
+  await register(page)
+  await page.getByLabel("Search foods").fill(name)
+  const tile = page.getByRole("button", { name: new RegExp(name) })
+  const photo = await loadedPhoto(tile, url)
+  const title = await tile.getByText(name).boundingBox()
+  if (!photo || !title) throw new Error("Missing photo or title")
+  expect(photo.width).toBeGreaterThan(140)
+  expect(title.y).toBeGreaterThan(photo.y + photo.height)
+  await tile.click()
+  await expect(page.getByText("Log this food")).toBeVisible()
+  await expect(page.getByText(/Edit food|Retire food/)).toHaveCount(0)
+  await page.getByText("Log this food").click()
+  await page.getByRole("button", { name: "Log food" }).click()
+  const entry = page.getByRole("link", { name: new RegExp(name) })
+  await expect(entry).toContainText("60 kcal")
+  await page.reload()
+  const thumbnail = await loadedPhoto(entry, url)
+  expect(thumbnail?.width).toBeLessThanOrEqual(44)
+  await expect(entry).toContainText("100 g")
+})
+
+test("regular users can log foods but cannot open the creation form", async ({ page }) => {
+  await page.goto("/")
+  await register(page)
+  for (const [name, base] of [
+    ["Log food", "/add"],
+    ["Foods", "/foods"],
+  ] as const) {
+    await page.getByRole("link", { name, exact: true }).click()
+    await expect(page.getByLabel("Search foods")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Create food" })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: /^(Add|Log) food$/ })).toHaveCount(0)
+    await page.goto(base + "/new")
+    await expect(page.getByText("Only admins can create foods")).toBeVisible()
+    await expect(page.getByLabel("Food name")).toHaveCount(0)
+  }
+})
+
+test("failed and missing photos leave selectable foods with an icon", async ({ page }) => {
+  await page.goto("/foods")
+  await register(page)
+  for (const name of ["Avižiniai", "Šokoladas"]) {
+    await page.getByLabel("Search foods").fill(name)
+    const tile = page.getByRole("button", { name: new RegExp(name) })
+    await expect(tile.locator("svg")).toBeVisible()
+    await expect(tile.locator("img")).toHaveCount(0)
+    await tile.click()
+    await expect(page.getByText("Log this food")).toBeVisible()
+    await page.getByText("Back to foods").click()
+  }
+})

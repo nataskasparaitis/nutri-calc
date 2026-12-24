@@ -261,6 +261,18 @@ main.container {
   padding: clamp(1.4rem, 4vw, 3rem) 0 5rem;
   outline: 0;
 }
+@media (width > 62rem) {
+  header .container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  header .home {
+    justify-self: start;
+  }
+  header .btn {
+    justify-self: end;
+  }
+}
 @media (max-width: 62rem) {
   header {
     padding: 0.75rem 0;

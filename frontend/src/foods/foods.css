@@ -43,17 +43,66 @@
 .food-name strong {
   font-size: 1.05rem;
 }
-.photo {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  object-fit: contain;
-  flex-shrink: 0;
-  background: #f4f7ed;
-  color: var(--green);
-  border-radius: 16px;
+.food-name-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
+.food-name-detail,
+.food-name-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.food-name-detail {
+  justify-items: center;
+  text-align: center;
+}
+.food-name-detail strong {
+  font-size: 1.35rem;
+}
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem clamp(0.8rem, 1.8vw, 1.4rem);
+  margin: 0.85rem 0 2rem;
+  align-items: start;
+}
+@media (min-width: 36rem) {
+  .food-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 50rem) {
+  .food-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 66rem) {
+  .food-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.food-tile.food-row {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 15px;
+  background: transparent;
+  line-height: 1.35;
+}
+.food-tile small {
+  color: var(--muted);
+}
+.food-tile:is(:hover, :focus-visible) strong {
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.catalog .search {
+  max-width: 44rem;
+}
+
 .values {
   margin: 0;
   display: grid;
@@ -77,10 +126,6 @@
 @media (max-width: 28rem) {
   .values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .photo {
-    width: 44px;
-    height: 44px;
   }
   .search input {
     padding-right: 2.5rem;

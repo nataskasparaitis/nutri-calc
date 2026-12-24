@@ -163,8 +163,13 @@
 .log:hover {
   background: var(--paper);
 }
-.log span {
-  min-width: 5rem;
+.log > div {
+  min-width: 0;
+  flex: 1;
+}
+.log-energy {
+  max-width: 40%;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 @media (max-width: 62rem) {

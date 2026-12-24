@@ -1,11 +1,10 @@
-import { lazy, Suspense } from "react"
 import { canEdit } from "./attributes"
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowLeft, ChevronRight, Search, Carrot, X } from "lucide-react"
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { ArrowLeft, ChevronRight, Search, Plus, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useRead, type Page } from "../api/client"
-import { externalImage } from "../api/external"
+import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
 import { amount } from "../diary/model"
 import { Button, Field, Loading, Empty } from "../ui/controls"
@@ -16,30 +15,10 @@ import "./foods.css"
 
 const FoodEditor = lazy(() => import("./Manage").then((module) => ({ default: module.FoodEditor })))
 const Manage = lazy(() => import("./Manage").then((module) => ({ default: module.Manage })))
-function Picture({ food }: { food: Food }) {
-  const [failed, setFailed] = useState("")
-  const url = externalImage(food.image_url)
-  return url && failed !== url ? (
-    <img
-      className="photo"
-      src={url}
-      alt=""
-      width="56"
-      height="56"
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(url)}
-    />
-  ) : (
-    <span className="photo">
-      <Carrot size={26} />
-    </span>
-  )
-}
-function FoodName({ food }: { food: Food }) {
+function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" | "detail" }) {
   return (
-    <span className="row food-name">
-      <Picture food={food} />
+    <span className={"food-name food-name-" + size}>
+      <FoodPhoto source={food.image_url} size={size} />
       <span>
         <strong>{food.name}</strong>
         <br />
@@ -55,9 +34,11 @@ type Results = { items: Food[]; pagination: Page }
 export function SearchList({
   choose,
   active,
+  gallery = false,
 }: {
   choose: (id: number, food: Food) => void
   active: boolean
+  gallery?: boolean
 }) {
   const user = useAccount()
   const [text, setText] = useState("")
@@ -108,20 +89,22 @@ export function SearchList({
               <p>Try a different name or barcode.</p>
             </Empty>
           )}
-          {results.data.items.map((food) => (
-            <button
-              type="button"
-              className="food-row row spread"
-              key={food.id}
-              onClick={(e) => {
-                selected.current = e.currentTarget
-                choose(food.id, food)
-              }}
-            >
-              <FoodName food={food} />
-              <ChevronRight size={19} />
-            </button>
-          ))}
+          <div className={gallery ? "food-grid" : undefined}>
+            {results.data.items.map((food) => (
+              <button
+                type="button"
+                className={gallery ? "food-row food-tile" : "food-row row spread"}
+                key={food.id}
+                onClick={(e) => {
+                  selected.current = e.currentTarget
+                  choose(food.id, food)
+                }}
+              >
+                <FoodName food={food} size={gallery ? "catalog" : "picker"} />
+                {!gallery && <ChevronRight size={19} />}
+              </button>
+            ))}
+          </div>
           <Pager
             page={results.data.pagination}
             select={(n) => {
@@ -168,7 +151,7 @@ function Detail({
     )
   return (
     <div className="stack">
-      <FoodName food={food} />
+      <FoodName food={food} size={children ? "picker" : "detail"} />
       {owner && !children && <Manage food={food} go={go} />}
       {!children && (
         <>
@@ -202,22 +185,26 @@ export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
   const { pathname, search } = useLocation()
   const part = useParams()["*"] ?? ""
   const base = pathname.slice(0, pathname.length - part.length).replace(/\/$/, "")
+  const catalog = base === "/foods"
+  const gallery = catalog && !part
+  const canCreate = user.admin === true
   function go(value: string) {
     void navigate(base + value + search)
   }
   return (
-    <div className="narrow stack">
-      <h1>{base === "/foods" ? "Foods" : "Add food"}</h1>
-      <section className="stack card">
+    <div className={gallery ? "stack catalog" : "narrow stack"}>
+      <div className="row wrap spread">
+        <h1>{catalog ? "Foods" : "Log food"}</h1>
+        {!part && canCreate && (
+          <Button className="soft" onClick={() => go("/new")}>
+            <Plus size={19} />
+            Create food
+          </Button>
+        )}
+      </div>
+      <section className={gallery ? "stack" : "stack card"}>
         <Suspense fallback={<Loading />}>
-          {!part && user.admin && (
-            <div>
-              <Button className="soft" onClick={() => go("/new")}>
-                Create food
-              </Button>
-            </div>
-          )}
-          <SearchList active={!part} choose={(id) => go("/" + id)} />
+          <SearchList active={!part} gallery={catalog} choose={(id) => go("/" + id)} />
           {part && (
             <>
               <div>
@@ -226,8 +213,12 @@ export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
                   Back to foods
                 </Button>
               </div>
-              {part === "new" && user.admin ? (
-                <FoodEditor go={go} />
+              {part === "new" ? (
+                canCreate ? (
+                  <FoodEditor go={go} />
+                ) : (
+                  <Empty title="Only admins can create foods" />
+                )
               ) : /^[1-9]\d*(\/edit)?$/.test(part) ? (
                 <Detail
                   key={part}
