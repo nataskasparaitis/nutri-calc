@@ -1,4 +1,4 @@
-import { Edit } from "./diary/Edit"
+import { lazy, Suspense } from "react"
 import { Log } from "./diary/Log"
 import { FoodPicker } from "./foods/FoodPicker"
 import { Diary } from "./diary/Diary"
@@ -15,10 +15,12 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { Empty, Loading, Problem, Button } from "./ui/controls"
 import { Shell } from "./ui/Shell"
 import { Account, useSession, useAccount } from "./auth/session"
-import { Access } from "./auth/Access"
+
 import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
+const Edit = lazy(() => import("./diary/Edit").then((module) => ({ default: module.Edit })))
+const Access = lazy(() => import("./auth/Access").then((module) => ({ default: module.Access })))
 function Profile({ exit }: { exit: () => void }) {
   const user = useAccount()
   const { mutate, isPending, error } = useWrite<void>("session", "DELETE", exit)
@@ -59,13 +61,31 @@ function Site() {
         <Problem retry={refresh}>Unable to check your session.</Problem>
       </main>
     )
-  if (!user) return <Access onLogin={change} />
+  if (!user)
+    return (
+      <Suspense
+        fallback={
+          <main className="container">
+            <Loading />
+          </main>
+        }
+      >
+        <Access onLogin={change} />
+      </Suspense>
+    )
   return (
     <Account.Provider value={user} key={user.id}>
       <Shell day={"?date=" + day} sections={["/", "/foods", "/account"]}>
         <Routes>
           <Route path="/" element={<Diary />} />
-          <Route path="/entries/:id" element={<Edit />} />
+          <Route
+            path="/entries/:id"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Edit />
+              </Suspense>
+            }
+          />
           <Route path="/add/*" element={<FoodPicker render={(food) => <Log food={food} />} />} />
           <Route path="/foods/*" element={<FoodPicker />} />
           <Route

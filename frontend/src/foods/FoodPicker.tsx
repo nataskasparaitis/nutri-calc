@@ -1,10 +1,10 @@
-import { FoodEditor, Manage } from "./Manage"
+import { lazy, Suspense } from "react"
 import { canEdit } from "./attributes"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronRight, Search, Carrot, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
-import { useRead, type Page } from "../api/client"
+import { cache, useRead, type Page } from "../api/client"
 import { externalImage } from "../api/external"
 import { Failure } from "../api/Failure"
 import { amount } from "../diary/model"
@@ -14,6 +14,8 @@ import { type Food, positive, perHundred } from "./food"
 import { Preview, LabelValues, useDebounce } from "./Preview"
 import "./foods.css"
 
+const FoodEditor = lazy(() => import("./Manage").then((module) => ({ default: module.FoodEditor })))
+const Manage = lazy(() => import("./Manage").then((module) => ({ default: module.Manage })))
 function Picture({ food }: { food: Food }) {
   const [failed, setFailed] = useState("")
   const url = externalImage(food.image_url)
@@ -147,6 +149,9 @@ function Detail({
   const navigate = useNavigate()
   const { search } = useLocation()
   function goToLog() {
+    const value = positive(grams)
+    if (!value) return
+    cache.setQueryData([user.id, "portion", id], String(value))
     void navigate("/add/" + id + search)
   }
   const result = useRead<{ item: Food }>(user.id, "items/" + id)
@@ -182,7 +187,9 @@ function Detail({
             onChange={(e) => setGrams(e.target.value)}
           />
           <Preview food={food} grams={positive(grams)} />
-          <Button onClick={() => goToLog()}>Log this food</Button>
+          <Button disabled={!positive(grams)} onClick={goToLog}>
+            Log this food
+          </Button>
         </>
       )}
     </div>
@@ -202,38 +209,40 @@ export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
     <div className="narrow stack">
       <h1>{base === "/foods" ? "Foods" : "Add food"}</h1>
       <section className="stack card">
-        {!part && user.admin && (
-          <div>
-            <Button className="soft" onClick={() => go("/new")}>
-              Create food
-            </Button>
-          </div>
-        )}
-        <SearchList active={!part} choose={(id) => go("/" + id)} />
-        {part && (
-          <>
+        <Suspense fallback={<Loading />}>
+          {!part && user.admin && (
             <div>
-              <Button className="plain" onClick={() => go("")}>
-                <ArrowLeft size={18} />
-                Back to foods
+              <Button className="soft" onClick={() => go("/new")}>
+                Create food
               </Button>
             </div>
-            {part === "new" && user.admin ? (
-              <FoodEditor go={go} />
-            ) : /^[1-9]\d*(\/edit)?$/.test(part) ? (
-              <Detail
-                key={part}
-                go={go}
-                edit={part.endsWith("/edit")}
-                id={Number(part.split("/")[0])}
-              >
-                {render}
-              </Detail>
-            ) : (
-              <Empty title="Food not found" />
-            )}
-          </>
-        )}
+          )}
+          <SearchList active={!part} choose={(id) => go("/" + id)} />
+          {part && (
+            <>
+              <div>
+                <Button className="plain" onClick={() => go("")}>
+                  <ArrowLeft size={18} />
+                  Back to foods
+                </Button>
+              </div>
+              {part === "new" && user.admin ? (
+                <FoodEditor go={go} />
+              ) : /^[1-9]\d*(\/edit)?$/.test(part) ? (
+                <Detail
+                  key={part}
+                  go={go}
+                  edit={part.endsWith("/edit")}
+                  id={Number(part.split("/")[0])}
+                >
+                  {render}
+                </Detail>
+              ) : (
+                <Empty title="Food not found" />
+              )}
+            </>
+          )}
+        </Suspense>
       </section>
     </div>
   )

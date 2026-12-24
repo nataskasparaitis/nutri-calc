@@ -13,7 +13,7 @@ import { asMeal, portion, type Draft } from "./portion"
 
 export function CheckSave({ date, reset }: { date: string; reset: () => void }) {
   const user = useAccount()
-  const result = useRead<Entries>(user.id, entriesPath(user.id, date, 1) + "&per_page=5")
+  const result = useRead<Entries>(user.id, entriesPath(user.id, date, 1) + "&per_page=5", true, 0)
   if (result.error) return <Failure error={result.error} retry={result.refetch} />
   if (!result.data || result.isFetching) return <Loading>Checking the latest entries…</Loading>
   return (
@@ -41,8 +41,11 @@ export function Log({ food }: { food: Food }) {
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
     unit: "grams",
-    quantity: "100",
+    quantity: cache.getQueryData<string>([user.id, "portion", food.id]) ?? "100",
   })
+  useEffect(() => {
+    cache.removeQueries({ queryKey: [user.id, "portion", food.id] })
+  }, [user.id, food.id])
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
   const result = portion(draft, food)

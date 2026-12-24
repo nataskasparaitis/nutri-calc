@@ -100,10 +100,11 @@ export type Page = {
   total_entries: number
   per_page: number
 }
-export function useRead<T>(account: number, path: string, enabled = true) {
+export function useRead<T>(account: number, path: string, enabled = true, staleTime = 15000) {
   return useQuery<T, ApiError>({
     queryKey: [account, path],
     enabled,
+    staleTime,
     queryFn: ({ signal }) => api<T>(path, { signal }),
   })
 }

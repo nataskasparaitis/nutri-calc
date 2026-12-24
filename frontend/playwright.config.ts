@@ -5,6 +5,7 @@ process.env.BROWSER_PASSWORD ??= randomUUID()
 const env = { BROWSER_TEST: "1", RAILS_ENV: "test", BROWSER_PASSWORD: process.env.BROWSER_PASSWORD }
 export default defineConfig({
   testDir: "tests",
+  testMatch: process.env.PERF_LAB === "1" ? "**/*.lab.ts" : "**/*.spec.ts",
   timeout: 45000,
   expect: { timeout: 8000 },
   use: {
