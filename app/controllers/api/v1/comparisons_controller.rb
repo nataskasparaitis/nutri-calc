@@ -6,6 +6,7 @@ class Api::V1::ComparisonsController < Api::V1::CatalogController
     filters = params.permit(:brand, :discounts_only).to_h.symbolize_keys
     filters[:minimum_protein] = positive_amount(:minimum_protein) if params.key?(:minimum_protein)
     filters[:maximum_price] = positive_amount(:maximum_price) if params.key?(:maximum_price)
+    filters[:protein_cost] = params[:rank] == "protein_cost"
     results = Pricing::Alternatives.new(group, market).call(filters)
     page = Paginate.for(scope: results, page: params[:page], per_page: params[:per_page])
     respond({ offers: page[:records], pagination: page[:pagination], unit: group.unit })

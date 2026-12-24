@@ -15,6 +15,15 @@ class Pricing::Alternatives
       next if filters[:maximum_price] && value > filters[:maximum_price]
       next if filters[:discounts_only] == "true" && offer[:quote][:savings_cents].to_i.zero?
 
+      if filters[:protein_cost]
+        protein = entry.item.protein_per_100g
+        next unless @group.unit == "kg" && protein && protein.positive?
+
+        # A kilogram contains 10 times the grams of protein stated per 100 g.
+        value = value * 10 / protein
+        offer[:eur_per_100g_protein] = value.round(2).to_f
+      end
+
       offer.merge(brand: entry.brand, name: entry.item.name, protein_per_100g: entry.item.protein_per_100g, rank: value)
     end
     offers.sort_by! { |row| [ row[:rank], row[:listing]["id"] ] }
