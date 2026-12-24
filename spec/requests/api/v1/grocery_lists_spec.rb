@@ -5,6 +5,15 @@ RSpec.describe "Private grocery lists" do
   let(:owner) { create(:user) }
   let(:other) { create(:user) }
 
+  it "requires ownership for writes even if the read scope includes another list" do
+    record = GroceryList.create!(user: owner, name: "Original")
+    sign_in_as(other)
+    allow(GroceryList).to receive(:accessible).with(other).and_return(GroceryList.all)
+    patch "#{path}/#{record.id}", params: { name: "Unwanted" }
+    expect(response).to have_http_status(:forbidden)
+    expect(record.reload.name).to eq("Original")
+  end
+
   it "scopes direct access, edits and deletion to the signed-in owner" do
     sign_in_as(owner)
     post path, params: { name: " " }
