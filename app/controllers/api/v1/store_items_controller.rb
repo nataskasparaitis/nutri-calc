@@ -8,6 +8,7 @@ class Api::V1::StoreItemsController < Api::V1::CatalogController
     listing = StoreItem.confirmed.find(food_id(:id))
     price = listing.item_prices.order(checked_at: :desc).first
     result = Pricing::Quote.for(price: price, **quote_options)
+    result[:eur_per] = Pricing::UnitPrice.for(listing, result) if result
     respond({ store: listing.store.details, quote: result })
   end
 

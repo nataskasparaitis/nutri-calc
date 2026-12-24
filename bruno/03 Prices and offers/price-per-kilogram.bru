@@ -1,0 +1,19 @@
+meta {
+  name: Price per kilogram
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/store_items/{{rimiListing}}/quote
+  body: none
+  auth: none
+}
+
+tests {
+  test("Price per kilogram", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.quote.eur_per).to.deep.equal({kg: 2.22});
+  });
+}
