@@ -20,7 +20,9 @@ export function LabelValues({ values }: { values: Nutrition | null }) {
       {keys.map((k) => (
         <div key={k} className={k}>
           <dt>{names[k]}</dt>
-          <dd>{amount(values?.[k], k === "calories" ? "kcal" : "g")}</dd>
+          <dd className={values?.[k] == null ? "muted" : undefined}>
+            {amount(values?.[k], k === "calories" ? "kcal" : "g")}
+          </dd>
         </div>
       ))}
     </dl>
