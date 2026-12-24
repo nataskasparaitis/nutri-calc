@@ -1,0 +1,62 @@
+.food-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  color: #508365;
+  background: #eaf3e9;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  width: 56px;
+  position: relative;
+}
+.food-photo img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+.food-photo svg {
+  width: 48%;
+  height: 48%;
+}
+.photo-diary {
+  width: 44px;
+}
+.photo-catalog,
+.photo-detail {
+  width: 100%;
+  border-radius: 15px;
+  box-shadow: 0 1px 3px #183a2110;
+}
+.photo-catalog {
+  aspect-ratio: 4/5;
+}
+.photo-detail {
+  width: min(100%, 18rem);
+}
+.photo-catalog::after,
+.photo-detail::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border: 1px solid #163c2412;
+  border-radius: inherit;
+}
+.photo-catalog svg,
+.photo-detail svg {
+  width: 26%;
+  height: auto;
+}
+@media (max-width: 28rem) {
+  .photo-picker {
+    width: 44px;
+  }
+  .photo-diary {
+    width: 38px;
+    border-radius: 10px;
+  }
+}

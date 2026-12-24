@@ -185,12 +185,12 @@ small {
 .spread {
   justify-content: space-between;
 }
+/* Single-column stacks avoid expensive nested grid layout in WebKit forms. */
 .stack {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1.1rem;
   min-width: 0;
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
 }
 .card,
 dialog {
@@ -260,6 +260,18 @@ nav a.active {
 main.container {
   padding: clamp(1.4rem, 4vw, 3rem) 0 5rem;
   outline: 0;
+}
+@media (width > 62rem) {
+  header .container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  header .home {
+    justify-self: start;
+  }
+  header .btn {
+    justify-self: end;
+  }
 }
 @media (max-width: 62rem) {
   header {

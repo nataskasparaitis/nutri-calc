@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test"
-import { login, logout, register } from "./helpers"
+import { isolated, login, logout, register } from "./helpers"
 
 test("the browser can register, restore a session and sign in as an admin", async ({ page }) => {
+  await isolated(page)
   await page.goto("/?date=2026-03-29")
   await register(page)
   await page.reload()

@@ -64,7 +64,7 @@ test("layout regression matrix", async ({ page }, info) => {
       if (!summary || !meals) throw Error("Missing diary columns")
       if (width >= 1024) expect(meals.x).toBeGreaterThan(summary.x + summary.width)
       else expect(meals.y).toBeGreaterThan(summary.y + summary.height)
-      const box = await page.getByRole("link", { name: "Add food", exact: true }).boundingBox()
+      const box = await page.getByRole("link", { name: "Log food", exact: true }).boundingBox()
       expect(box?.height).toBeGreaterThanOrEqual(44)
     }
   }
@@ -100,7 +100,7 @@ test("keyboard-only sign in to a saved portion", async ({ page }) => {
   await page.keyboard.type(admin.password)
   await page.keyboard.press("Enter")
   await page.getByText("Daily nutrition").waitFor()
-  await tabTo(page, page.getByRole("link", { name: "Add food", exact: true }))
+  await tabTo(page, page.getByRole("link", { name: "Log food", exact: true }))
   await page.keyboard.press("Enter")
   await tabTo(page, page.getByLabel("Search foods"))
   await page.keyboard.type("Rugin")

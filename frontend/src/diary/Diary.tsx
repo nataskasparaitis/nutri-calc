@@ -1,3 +1,4 @@
+import { FoodPhoto } from "../foods/FoodPhoto"
 import { Receipt } from "./Log"
 import { Link, useSearchParams } from "react-router-dom"
 import {
@@ -113,17 +114,18 @@ function MealList({
               </Link>
             </div>
             {entries.map((entry) => (
-              <Link
-                key={entry.id}
-                to={"/entries/" + entry.id + "?date=" + day}
-                className="row spread log"
-              >
+              <Link key={entry.id} to={"/entries/" + entry.id + "?date=" + day} className="row log">
+                <FoodPhoto
+                  size="diary"
+                  source={entry.item?.image_url}
+                  recipe={Boolean(entry.recipe)}
+                />
                 <div>
                   <strong>{entryName(entry)}</strong>
                   <br />
                   <small>{entry.grams} g</small>
                 </div>
-                <span>{amount(entry.nutrition?.calories, "kcal")}</span>
+                <span className="log-energy">{amount(entry.nutrition?.calories, "kcal")}</span>
               </Link>
             ))}
           </section>
