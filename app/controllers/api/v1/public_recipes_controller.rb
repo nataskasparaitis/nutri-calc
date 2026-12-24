@@ -3,6 +3,15 @@
 class Api::V1::PublicRecipesController < Api::V1::CatalogController
   allow_unauthenticated_access
 
+  def index
+    scope = Recipes::Popular.new.call
+    page = Paginate.for(scope: scope, page: params[:page], per_page: params[:per_page])
+    recipes = page[:records].map do |recipe|
+      recipe.attributes.slice("id", "name", "description", "favorite_count")
+    end
+    respond({ recipes: recipes, pagination: page[:pagination] })
+  end
+
   def show
     recipe = Recipe.published.find(params.expect(:id))
     details = Users::Recipes::Serialize.for(recipe: recipe).except(:user_id, :visibility)
