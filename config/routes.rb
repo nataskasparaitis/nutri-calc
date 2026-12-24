@@ -19,6 +19,7 @@ Rails.application.routes.draw do
         resources :prices, only: %i[index create]
       end
       post "retail/validate", to: "retail#validate_link"
+      post "retail/matches", to: "retail#matches"
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users
