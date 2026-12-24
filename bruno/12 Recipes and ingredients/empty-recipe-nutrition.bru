@@ -1,0 +1,22 @@
+meta {
+  name: Empty cooked recipe nutrition
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/nutrition
+  body: none
+  auth: none
+}
+
+tests {
+  test("Empty cooked recipe nutrition", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.code).to.equal(0);
+    expect(body.per_100g.fiber).to.equal(null);
+    expect(body.total.calories).to.equal(null);
+    expect(body.per_100g.calories).to.equal(null);
+  });
+}

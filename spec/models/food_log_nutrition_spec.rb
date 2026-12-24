@@ -20,4 +20,18 @@ RSpec.describe FoodLogEntry, "nutrition snapshots" do
     entry.update!(recipe: create(:recipe, user: recipe.user))
     expect(entry.reload.nutrition).to be_nil
   end
+
+  it "distinguishes an empty cooked batch from a measured zero" do
+    recipe = create(:recipe, cooked_weight_grams: 500)
+    entry = create(:food_log_entry, :for_recipe, recipe: recipe, user: recipe.user, grams: 250)
+    expect(entry.nutrition.values).to all(be_nil)
+    day = Users::Nutrition::Daily.for(user: recipe.user, date: entry.eaten_on)
+    expect(day[:unknown_entries]).to eq(1)
+    expect(day[:missing_counts].values).to all(eq(1))
+
+    create(:recipe_item, recipe: recipe, item: create(:item, salt_per_100g: 0))
+    expect(Nutrition::Calculate.for(source: recipe)[:totals]["salt"]).to eq(0)
+    export = Users::Export.for(user: recipe.user)
+    expect(export[:food_log_entries].sole[:nutrition]["salt"]).to be_nil
+  end
 end
