@@ -15,5 +15,11 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.rows).to.be.an('array');
+    for (const row of body.rows) {
+      if (row.state === 'excluded') expect(row.proposal.excluded).to.be.a('string');
+      const price = row.proposal?.price;
+      if (price?.advertised_price_cents != null) expect(price.advertised_price_cents).to.be.above(0);
+      if (price?.buy) expect(price.buy).to.be.above(price.pay);
+    }
   });
 }

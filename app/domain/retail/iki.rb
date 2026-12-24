@@ -17,11 +17,13 @@ class Retail::Iki < Retail::Flyer
     return excluded(url, :unclear_terms) unless period && !info.match?(/rūš|išskyrus|tik IKI EXPRESS/i)
 
     price = amounts(card, info)
+    return excluded(url, :unclear_terms) unless price
+
     price[:valid_from] = date(period[1])
     price[:valid_until] = date(period[2]) + 1.day
     price[:loyalty] = "iki" if card.at_css(".card_tag")
     price[:coupon] = "iki_app" if info.match?(/programėl/i)
-    net = info[/\A\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|vnt)\b/i]
+    net = info[/\A(?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|vnt)\b/i]
     price[:store_terms] = info.match?(/ir IKI EXPRESS/i) ? "IKI + Express" : "IKI"
     product(url, id, name, net, price)
   rescue Date::Error
@@ -30,10 +32,13 @@ class Retail::Iki < Retail::Flyer
 
   def amounts(card, info)
     price = cents(card.css(".price_block_wrapper > .price_int").text.strip, card.css(".price_cents > .sub").text.strip)
-    if info.match?(/\b1\s*\+\s*1\b/)
-      { price_cents: price, buy: 2, pay: 1 }
-    else
-      { advertised_price_cents: price }
-    end
+    return if info.match?(/perkant|nuo \d+ vnt/i)
+    return { advertised_price_cents: price } unless info.include?("+")
+
+    deal = info.match(/\b([12])\s*\+\s*1\b/)
+    return unless deal && info.count("+") == 1
+
+    paid = deal[1].to_i
+    { price_cents: price, buy: paid + 1, pay: paid }
   end
 end

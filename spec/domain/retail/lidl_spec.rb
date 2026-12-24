@@ -25,4 +25,18 @@ RSpec.describe Retail::Lidl do
     expect(described_class.new.parse(page, url).first[:excluded]).to eq(:ambiguous_variant)
     expect(described_class.new.parse(Nokogiri::HTML("<img>"), url).first[:excluded]).to eq(:unsupported_leaflet)
   end
+
+  it "excludes malformed and free prices instead of ranking them" do
+    node = page.at_css("div")
+    data = JSON.parse(node["data-grid-data"])
+    [ nil, "N/A", "0", "1.999", "1 euro", -2 ].each do |price|
+      data["regionsPrices"]["1"]["currentLidlPlusPrice"]["price"]["price"] = price
+      node["data-grid-data"] = data.to_json
+      expect(described_class.new.parse(page, url).first[:excluded]).to eq(:unclear_offer)
+    end
+    [ nil, { category: "Food" }, { category: "Food", regionsPrices: { "1" => { currentPrice: 1 } } } ].each do |bad|
+      node["data-grid-data"] = bad.to_json
+      expect(described_class.new.parse(page, url).first[:excluded]).to eq(:unclear_offer)
+    end
+  end
 end
