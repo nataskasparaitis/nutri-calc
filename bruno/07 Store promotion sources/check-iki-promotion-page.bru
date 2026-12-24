@@ -1,0 +1,23 @@
+meta {
+  name: Check IKI promotion page
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":{{ikiId}},"url":"https://iki.lt/akcijos/duona-ir-jos-gaminiai/"}
+}
+
+tests {
+  test("Check IKI promotion page", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(true);
+  });
+}

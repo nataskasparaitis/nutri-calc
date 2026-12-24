@@ -15,6 +15,8 @@ class RetailPreviewJob < ApplicationJob
 
   def discover(batch)
     provider = batch.provider
+    return preview_offers(batch) if provider.respond_to?(:entries)
+
     result = if provider.product?(batch.url)
       { urls: [ batch.url ], complete: true }
     else
@@ -26,11 +28,31 @@ class RetailPreviewJob < ApplicationJob
     end
   end
 
+  def preview_offers(batch)
+    rows = batch.provider.entries(batch.url)
+    batch.transaction do
+      batch.update!(complete: rows.any? && rows.size <= batch.max_products)
+      rows.first(batch.max_products).each do |data|
+        row = batch.import_rows.build(url: data.fetch(:source_url))
+        if data[:excluded]
+          row.update!(proposal: data, state: "excluded")
+        else
+          save_preview(batch, row, data)
+        end
+      end
+    end
+  rescue Retail::Client::Failure
+    batch.update!(complete: false)
+  end
+
   def preview(batch, row)
-    data = batch.provider.read(row.url)
-    evidence = Retail::Match.new(batch.store, data).call
-    row.update!(proposal: data, state: "preview", evidence: evidence)
+    save_preview(batch, row, batch.provider.read(row.url))
   rescue Retail::Client::Failure
     row.update!(state: "failed")
+  end
+
+  def save_preview(batch, row, data)
+    evidence = Retail::Match.new(batch.store, data).call
+    row.update!(proposal: data, state: "preview", evidence: evidence)
   end
 end

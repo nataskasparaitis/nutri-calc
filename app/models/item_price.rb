@@ -4,7 +4,7 @@ class ItemPrice < ApplicationRecord
   belongs_to :store_item
 
   MONEY = %i[price_cents discount_price_cents advertised_price_cents].freeze
-  CONDITIONS = %i[loyalty coupon buy pay limit_packs].freeze
+  CONDITIONS = %i[loyalty coupon buy pay limit_packs store_terms].freeze
   FIELDS = [ *MONEY, *CONDITIONS, :valid_from, :valid_until, :available ].freeze
   MAX_AGE = 48.hours
 
@@ -28,7 +28,11 @@ class ItemPrice < ApplicationRecord
   }
 
   def current?(at)
-    available && checked_at.between?(at - MAX_AGE, at)
+    available && checked_at.between?(at - MAX_AGE, at) && (offer_active?(at) || !promotion_only?)
+  end
+
+  def promotion_only?
+    Store::SOURCES.fetch(store_item.store.source).last == "promotions"
   end
 
   def offer_active?(at)
@@ -37,6 +41,7 @@ class ItemPrice < ApplicationRecord
 
   def effective_price(at)
     return unless current?(at)
+    return if promotion_only? && (loyalty || coupon || buy)
     return price_cents unless offer_active?(at) && loyalty.nil? && coupon.nil? && buy.nil?
 
     discount_price_cents || advertised_price_cents || price_cents
