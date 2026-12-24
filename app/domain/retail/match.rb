@@ -14,7 +14,7 @@ class Retail::Match
     item = known || exact
     rejected = ListingReview.rejected(@store, @data[:external_id])
     conflicts = []
-    conflicts << :rejected if item && rejected.include?(item.id)
+    conflicts << :rejected if [ item, exact ].compact.any? { |candidate| rejected.include?(candidate.id) }
     conflicts << :identity if known && listing.original_name != @data[:name]
     conflicts << :barcode if barcode && (!exact || exact != item) && item
     conflicts << :deleted if item&.deleted_at
