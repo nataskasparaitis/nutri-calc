@@ -1,0 +1,19 @@
+meta {
+  name: Open private price inbox
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/price_notifications
+  body: none
+  auth: none
+}
+
+tests {
+  test("Open private price inbox", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.notifications).to.be.an('array');
+  });
+}

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_194500) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -186,6 +186,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
     t.index ["user_id"], name: "index_listing_reviews_on_user_id"
   end
 
+  create_table "price_notifications", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "price_watch_id", null: false
+    t.json "offer", null: false
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["price_watch_id"], name: "index_price_notifications_on_price_watch_id"
+  end
+
   create_table "price_watches", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id"
@@ -298,6 +307,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
     t.index ["nickname"], name: "idx_nickname", unique: true
   end
 
+  create_table "watch_states", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "price_watch_id", null: false
+    t.bigint "store_item_id", null: false
+    t.datetime "checked_at", null: false
+    t.boolean "qualified", null: false
+    t.index ["price_watch_id", "store_item_id"], name: "index_watch_states_on_price_watch_id_and_store_item_id", unique: true
+    t.index ["price_watch_id"], name: "index_watch_states_on_price_watch_id"
+    t.index ["store_item_id"], name: "index_watch_states_on_store_item_id"
+  end
+
   create_table "weight_entries", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "measured_on", null: false
@@ -332,6 +351,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
   add_foreign_key "listing_reviews", "items"
   add_foreign_key "listing_reviews", "stores"
   add_foreign_key "listing_reviews", "users", on_delete: :nullify
+  add_foreign_key "price_notifications", "price_watches", on_delete: :cascade
   add_foreign_key "price_watches", "alternative_groups", on_delete: :cascade
   add_foreign_key "price_watches", "items"
   add_foreign_key "price_watches", "stores"
@@ -344,5 +364,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
   add_foreign_key "sessions", "users", name: "fk_sessions_user_id", on_delete: :cascade
   add_foreign_key "store_items", "items"
   add_foreign_key "store_items", "stores"
+  add_foreign_key "watch_states", "price_watches", on_delete: :cascade
+  add_foreign_key "watch_states", "store_items", on_delete: :cascade
   add_foreign_key "weight_entries", "users", on_delete: :cascade
 end
