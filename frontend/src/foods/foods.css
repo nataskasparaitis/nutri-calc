@@ -48,18 +48,10 @@
   align-items: center;
   gap: 0.75rem;
 }
-.food-name-detail,
 .food-name-catalog {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
-}
-.food-name-detail {
-  justify-items: center;
-  text-align: center;
-}
-.food-name-detail strong {
-  font-size: 1.35rem;
 }
 .food-grid {
   display: grid;
@@ -137,4 +129,117 @@
   align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1rem;
+}
+
+main.container:has(> .food-screen) {
+  padding-top: clamp(0.35rem, 1.6vh, 1.25rem);
+}
+.food-screen {
+  gap: 0.55rem;
+}
+.selected-food .selected-name {
+  flex: 1;
+  min-width: 0;
+}
+.selected-name h1 {
+  font-size: clamp(1.05rem, 3vw, 1.35rem);
+  text-wrap: initial;
+}
+.selected-food h2 {
+  font-size: 1.1rem;
+}
+.selected-food .values {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.selected-food .values div {
+  padding: 0.45rem 0.6rem;
+}
+.portion-form .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.portion-form .pair > :only-child {
+  grid-column: 1 / -1;
+}
+.portion-form .field {
+  grid-template-rows: 1fr auto;
+  align-items: end;
+}
+.portion-form input,
+.portion-form select {
+  min-width: 0;
+}
+@media (min-width: 46rem) {
+  .selected-food .values {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 46rem), (max-height: 46rem) {
+  .selected-food,
+  .portion-form,
+  .portion-form fieldset {
+    gap: 0.75rem;
+  }
+  .selected-food {
+    padding: 0.9rem;
+  }
+  .selected-food .row,
+  .portion-form .pair {
+    gap: 0.6rem;
+  }
+  .portion-form .field {
+    gap: 0.2rem;
+  }
+  .portion-form input,
+  .portion-form select {
+    min-height: 44px;
+    padding: 0.5rem;
+  }
+  .selected-food .values {
+    gap: 0.4rem;
+  }
+  .selected-food .values div {
+    padding: 0.3rem 0.4rem;
+    line-height: 1.35;
+  }
+  .selected-food .values dd {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 22rem) {
+  .selected-food .row {
+    flex-wrap: wrap;
+  }
+  .selected-food .row > .selected-name {
+    min-width: 7rem;
+  }
+  .portion-form input,
+  .portion-form select {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* On short phones the bottom navigation already has a link to the diary. */
+@media (400px < height <= 40rem) and (max-width: 62rem) {
+  body:has(.selected-food) header {
+    padding: 0;
+    border: 0;
+  }
+  body:has(.selected-food) header .home {
+    display: none;
+  }
+  main.container:has(.selected-food) {
+    padding-top: 0;
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .food-screen {
+    gap: 0.15rem;
+  }
+  .selected-food,
+  .portion-form,
+  .portion-form fieldset {
+    gap: 0.5rem;
+  }
+  .selected-food {
+    padding: 0.65rem;
+  }
 }

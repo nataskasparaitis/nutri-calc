@@ -58,7 +58,7 @@ export function Shell({
               ))}
           </nav>
           {pathname === "/" && (
-            <Link to={"/add" + day} className="btn">
+            <Link to={"/foods" + day} className="btn">
               <Plus size={19} />
               Log food
             </Link>

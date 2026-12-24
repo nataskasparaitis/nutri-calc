@@ -1,10 +1,11 @@
 import { lazy, Suspense } from "react"
-import { Log } from "./diary/Log"
 import { FoodPicker } from "./foods/FoodPicker"
 import { Diary } from "./diary/Diary"
 import { useDay } from "./diary/date"
 import {
   createBrowserRouter,
+  Navigate,
+  useLocation,
   RouterProvider,
   Link,
   Route,
@@ -45,6 +46,11 @@ function Profile({ exit }: { exit: () => void }) {
     </section>
   )
 }
+function LegacyAdd() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate replace to={{ pathname: pathname.replace(/^\/add/i, "/foods"), search, hash }} />
+}
+
 function Site() {
   const { user, change, refresh } = useSession()
   const navigate = useNavigate()
@@ -86,7 +92,7 @@ function Site() {
               </Suspense>
             }
           />
-          <Route path="/add/*" element={<FoodPicker render={(food) => <Log food={food} />} />} />
+          <Route path="/add/*" element={<LegacyAdd />} />
           <Route path="/foods/*" element={<FoodPicker />} />
           <Route
             path="/account"

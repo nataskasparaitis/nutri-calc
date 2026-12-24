@@ -9,7 +9,7 @@ test("production diary performance", async ({ page, context }, info) => {
   await page.goto("/foods")
   await page.getByLabel("Search foods").fill("Ruginė")
   await page.getByRole("button", { name: /Ruginė/ }).click()
-  await page.getByLabel("Portion (g)").waitFor()
+  await page.getByLabel("Weight (g)", { exact: true }).waitFor()
   const food = page.url().split("/foods/")[1]!.split("?")[0]
   const session = await context.newCDPSession(page)
   await session.send("Network.enable")
@@ -42,7 +42,7 @@ test("production diary performance", async ({ page, context }, info) => {
       ["daily", "/?date=2026-04-04", page.getByText("0 logged")],
       ["history", "/?date=2025-03-30", page.getByText("125 logged")],
       ["picker", "/foods", page.getByRole("button", { name: /Avižiniai/ })],
-      ["portion", "/add/" + food, page.getByRole("button", { name: "Log food" })],
+      ["portion", "/foods/" + food, page.getByRole("button", { name: "Log food" })],
     ] as const) {
       await session.send("Network.clearBrowserCache")
       requests = 0

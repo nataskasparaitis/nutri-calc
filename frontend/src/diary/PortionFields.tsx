@@ -54,7 +54,7 @@ export function PortionFields({
               }}
             >
               <option value="grams">Grams</option>
-              <option value="servings">Servings · {serving}</option>
+              <option value="servings">{serving}</option>
             </select>
           </div>
         )}

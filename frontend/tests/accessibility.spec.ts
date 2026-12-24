@@ -80,8 +80,8 @@ test("layout regression matrix", async ({ page }, info) => {
   }
   await page.setViewportSize({ width: 320, height: 350 })
   await page.getByRole("button", { name: /Šokoladas/ }).click()
-  await page.getByLabel("Portion (g)").focus()
-  await expect(page.getByLabel("Portion (g)")).toBeInViewport()
+  await page.getByLabel("Weight (g)", { exact: true }).focus()
+  await expect(page.getByLabel("Weight (g)", { exact: true })).toBeInViewport()
   await fits(page)
 })
 async function tabTo(page: Page, target: Locator) {
@@ -128,4 +128,26 @@ test("loading reserves an announced status and no private diary", async ({ page 
   await fits(page)
   finish()
   await expect(page.getByLabel("Email")).toBeVisible()
+})
+
+test("logging a portion fits above the navigation on phones and desktops", async ({ page }) => {
+  await page.goto("/foods")
+  await register(page)
+  await bread(page)
+  const log = page.getByRole("button", { name: "Log food", exact: true })
+  await expect(log).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await fits(page)
+    const button = await log.boundingBox()
+    const nav = await page.getByRole("navigation").boundingBox()
+    if (!button || !nav) throw new Error("Missing logging controls")
+    expect(button.y + button.height).toBeLessThanOrEqual(width < 992 ? nav.y : height)
+  }
 })

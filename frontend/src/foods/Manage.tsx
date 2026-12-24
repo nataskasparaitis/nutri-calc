@@ -17,7 +17,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     ({ item }) => {
       saved.current = true
       void cache.invalidateQueries()
-      go("/" + item.id)
+      go("/" + item.id + "/manage")
     },
   )
   function submit(e: SubmitEvent<HTMLFormElement>) {
@@ -35,9 +35,9 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     }
   }
   return (
-    <form className="stack" onSubmit={submit} onChange={() => setDirty(true)}>
+    <form className="card stack" onSubmit={submit} onChange={() => setDirty(true)}>
       <Unsaved dirty={dirty} bypass={saved} />
-      <h2>{food ? "Edit food" : "Create food"}</h2>
+      <h1>{food ? "Edit food" : "Create food"}</h1>
       <Field label="Food name" required maxLength={191} {...props("name")} />
       <Field
         label="Image URL (optional)"
