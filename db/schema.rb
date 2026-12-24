@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_191600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_191900) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -195,6 +195,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191600) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "enabled", default: true, null: false
+    t.datetime "last_attempt_at"
+    t.datetime "last_success_at"
+    t.datetime "last_failure_at"
+    t.datetime "next_check_at"
+    t.bigint "refresh_cursor", default: 0, null: false
     t.index ["source", "area"], name: "index_stores_on_source_and_area", unique: true
   end
 

@@ -3,6 +3,12 @@
 class Api::V1::RetailController < Api::V1::CatalogController
   before_action :require_admin
 
+  def status
+    store = Store.find(food_id(:id))
+    fields = store.attributes.slice("last_attempt_at", "last_success_at", "last_failure_at", "next_check_at")
+    respond({ store: store.details, refresh: fields, stale_after_hours: ItemPrice::MAX_AGE.in_hours })
+  end
+
   def matches
     store = Store.find(food_id(:store_id))
     data = params.permit(:external_id, :name, :brand, :variant, :barcode, *HasPackage::FIELDS, *Item::NUTRIENTS)
