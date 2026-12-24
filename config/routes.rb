@@ -15,6 +15,7 @@ Rails.application.routes.draw do
       resources :stores, only: :index
       resources :store_items, only: %i[index create]
       resources :store_items, only: [] do
+        get :quote, on: :member
         resources :prices, only: %i[index create]
       end
       resource :session, only: %i[show create destroy]

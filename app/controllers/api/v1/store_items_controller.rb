@@ -4,6 +4,13 @@ class Api::V1::StoreItemsController < Api::V1::CatalogController
   before_action :require_admin, only: :create
   rescue_from ActiveRecord::RecordNotUnique, with: :conflict
 
+  def quote
+    listing = StoreItem.confirmed.find(food_id(:id))
+    price = listing.item_prices.order(checked_at: :desc).first
+    result = Pricing::Quote.for(price: price, **quote_options)
+    respond({ store: listing.store.details, quote: result })
+  end
+
   def index
     scope = StoreItem.confirmed.where(item_id: food_id(:item_id)).order(:id)
     page = Paginate.for(scope: scope, page: params[:page], per_page: params[:per_page])
