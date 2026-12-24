@@ -143,3 +143,7 @@ bundle exec ruby spec/bruno_runner.rb
 ```
 
 The test database can retain sample products, prices and review history. Keep it separate from personal data.
+
+## Website
+
+See the [React workspace](frontend/README.md) for local setup, tests and build instructions.
