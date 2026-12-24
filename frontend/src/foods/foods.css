@@ -1,0 +1,88 @@
+.narrow {
+  max-width: 44rem;
+  margin: auto;
+}
+.search {
+  position: relative;
+  margin-bottom: 1.2rem;
+}
+.search > svg {
+  position: absolute;
+  left: 1rem;
+  top: 1.05rem;
+  color: var(--muted);
+}
+.search .btn {
+  position: absolute;
+  top: 3px;
+  right: 0.3rem;
+}
+.search input {
+  padding-inline: 2.9rem;
+  height: 52px;
+}
+.food-row {
+  background: none;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0.25rem;
+}
+.food-row:hover {
+  background: #f4faf4;
+}
+.food-row:last-of-type {
+  margin-bottom: 1rem;
+}
+.food-name,
+.food-name > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.food-name strong {
+  font-size: 1.05rem;
+}
+.photo {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: #f4f7ed;
+  color: var(--green);
+  border-radius: 16px;
+}
+.values {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.values div {
+  border-top: 3px solid var(--dot, #2e9268);
+  background: var(--paper);
+  border-radius: 9px;
+  padding: 0.7rem;
+}
+.values dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.values dd {
+  margin: 0;
+  font-weight: 700;
+}
+@media (max-width: 28rem) {
+  .values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .photo {
+    width: 44px;
+    height: 44px;
+  }
+  .search input {
+    padding-right: 2.5rem;
+  }
+}

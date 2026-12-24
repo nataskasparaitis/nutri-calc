@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react"
+import { keys, names, amount, type Nutrition } from "../diary/model"
+import { useRead } from "../api/client"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { Loading } from "../ui/controls"
+import { perHundred, type Food } from "./food"
+
+export function useDebounce<T>(input: T) {
+  const [settled, set] = useState(input)
+  useEffect(() => {
+    const timer = window.setTimeout(() => set(input), 250)
+    return () => clearTimeout(timer)
+  }, [input])
+  return settled
+}
+export function LabelValues({ values }: { values: Nutrition | null }) {
+  return (
+    <dl className="values">
+      {keys.map((k) => (
+        <div key={k} className={k}>
+          <dt>{names[k]}</dt>
+          <dd>{amount(values?.[k], k === "calories" ? "kcal" : "g")}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+export function Preview({ food, grams }: { food: Food; grams: number | null }) {
+  const user = useAccount()
+  const settled = useDebounce(grams)
+  const valid = grams != null && grams === settled
+  const result = useRead<{ nutrition: Nutrition }>(
+    user.id,
+    "items/" + food.id + "/nutrition?grams=" + grams,
+    valid && grams !== 100,
+  )
+  if (!grams) return <p className="muted">Enter a positive amount with up to two decimal places.</p>
+  if (grams === 100) return <LabelValues values={perHundred(food)} />
+  if (!valid || result.isPending) return <Loading>Calculating portion…</Loading>
+  if (result.error) return <Failure error={result.error} retry={result.refetch} />
+  return <LabelValues values={result.data.nutrition} />
+}
