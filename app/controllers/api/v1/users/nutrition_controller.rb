@@ -8,7 +8,7 @@ class Api::V1::Users::NutritionController < Api::V1::Users::PrivateController
 
   def history
     history = report.map do |date, day|
-      { date: date.iso8601, totals: Nutrition::Calculate.numbers(day[:totals]), unknown_entries: day[:unknown_entries] }
+      day.merge(date: date.iso8601, totals: Nutrition::Calculate.numbers(day[:totals]))
     end
     render json: { code: Api::ResponseCodes::OK, history: history }
   end
