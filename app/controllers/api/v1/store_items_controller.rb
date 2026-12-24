@@ -1,8 +1,14 @@
 # frozen_string_literal: true
 
 class Api::V1::StoreItemsController < Api::V1::CatalogController
-  before_action :require_admin, only: :create
+  before_action :require_admin, only: %i[create refresh]
   rescue_from ActiveRecord::RecordNotUnique, with: :conflict
+
+  def refresh
+    listing = StoreItem.confirmed.where(store_id: food_id(:store_id)).find(food_id(:id))
+    result = Retail::Refresh.new(listing).call
+    respond({ outcome: result, failed_at: listing.failed_at, failure: listing.failure })
+  end
 
   def quote
     listing = StoreItem.confirmed.find(food_id(:id))

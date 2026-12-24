@@ -1,0 +1,23 @@
+meta {
+  name: Skip unsupported listing refresh
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store_items/{{rimiListing}}/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}}
+}
+
+tests {
+  test("Skip unsupported listing refresh", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.outcome).to.equal("unsupported");
+  });
+}
