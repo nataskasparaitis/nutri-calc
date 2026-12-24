@@ -1,0 +1,21 @@
+meta {
+  name: Reject blank list name
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name":" "}
+}
+
+tests {
+  test("Reject blank list name", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
