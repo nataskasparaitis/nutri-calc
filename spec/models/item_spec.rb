@@ -217,9 +217,9 @@ RSpec.describe Item do
     context "when a nutrient is missing" do
       before { item.fat_per_100g = nil }
 
-      it "says it is not a number" do
-        item.valid?
-        expect(item.errors).to be_of_kind(:fat_per_100g, :not_a_number)
+      it "preserves missing information" do
+        expect(item).to be_valid
+        expect(item.fat_per_100g).to be_nil
       end
     end
 

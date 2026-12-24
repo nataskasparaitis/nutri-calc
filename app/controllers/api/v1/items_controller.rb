@@ -33,12 +33,7 @@ class Api::V1::ItemsController < ApplicationController
       options: catalog_options,
       image_url: params.permit(:image_url)[:image_url],
       name: params.expect(:name),
-      calories_per_100g: params.expect(:calories_per_100g),
-      fat_per_100g: params.expect(:fat_per_100g),
-      carbohydrate_per_100g: params.expect(:carbohydrate_per_100g),
-      fiber_per_100g: params.expect(:fiber_per_100g),
-      protein_per_100g: params.expect(:protein_per_100g),
-      salt_per_100g: params.expect(:salt_per_100g)
+      **Item::NUTRIENTS.index_with(nil).merge(nutrient_attributes)
     )
 
     render json: {
@@ -52,16 +47,7 @@ class Api::V1::ItemsController < ApplicationController
     item = Items::Update.for(
       user: Current.user,
       id: params.expect(:id),
-      attributes: params.permit(
-        :image_url,
-        :name,
-        :calories_per_100g,
-        :fat_per_100g,
-        :carbohydrate_per_100g,
-        :fiber_per_100g,
-        :protein_per_100g,
-        :salt_per_100g
-      ).to_h.merge(catalog_options)
+      attributes: params.permit(:image_url, :name).to_h.merge(catalog_options).merge(nutrient_attributes)
     )
 
     render json: {
@@ -106,6 +92,12 @@ class Api::V1::ItemsController < ApplicationController
 
   def duplicate_item
     render_validation_error(base: "An active item already uses this name or barcode")
+  end
+
+  def nutrient_attributes
+    params.slice(*Item::NUTRIENTS).keys.to_h do |key|
+      [ key.to_sym, params[key].nil? ? nil : params.expect(key) ]
+    end
   end
 
   def catalog_options
