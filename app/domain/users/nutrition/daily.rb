@@ -10,9 +10,9 @@ class Users::Nutrition::Daily
     goals = user.nutrition_goals || {}
     nutrition = day[:totals].to_h do |name, amount|
       target = goals[name]
-      remaining = (target.to_d - amount).round(2).to_f if target
+      remaining = (target.to_d - amount).round(2).to_f if target && day[:missing_counts][name].zero?
       [ name, { consumed: amount.round(2).to_f, goal: target, remaining: remaining } ]
     end
-    { date: date.iso8601, nutrition: nutrition, unknown_entries: day[:unknown_entries] }
+    { date: date.iso8601, nutrition: nutrition, missing_counts: day[:missing_counts], unknown_entries: day[:unknown_entries] }
   end
 end

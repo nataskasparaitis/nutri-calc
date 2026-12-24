@@ -22,11 +22,26 @@ RSpec.describe "Api::V1::Users::Nutrition" do
     get "#{root}/nutrition/summary", params: range
     expect(response.parsed_body).to include("days" => 3, "unknown_entries" => 1)
     expect(response.parsed_body.dig("totals", "calories")).to eq(123.45)
-    expect(response.parsed_body.dig("daily_averages", "calories")).to eq(41.15)
+    expect(response.parsed_body.dig("daily_averages", "calories")).to be_nil
     get "#{root}/nutrition/history", params: range
     days = response.parsed_body.fetch("history")
     expect(days.pluck("date")).to eq((date..date + 2).map(&:iso8601))
     expect(days.map { |day| day.dig("totals", "calories") }).to eq([ 123.45, 0, 0 ])
+  end
+
+  it "reports known subtotals without inventing goals or averages for a partial label" do
+    user.update!(nutrition_goals: { fiber: 20, calories: 100 })
+    create(:food_log_entry, user: user, item: create(:item, fiber_per_100g: nil), grams: 100, eaten_on: date)
+    create(:food_log_entry, user: user, grams: 100, eaten_on: date)
+    log_in
+    get "#{root}/nutrition/daily", params: { date: date }
+    expect(response.parsed_body["missing_counts"]).to include("fiber" => 1, "calories" => 0)
+    expect(response.parsed_body.dig("nutrition", "fiber")).to include("consumed" => 1.23, "remaining" => nil)
+    expect(response.parsed_body.dig("nutrition", "calories", "remaining")).to eq(-146.9)
+    get "#{root}/nutrition/summary", params: { from: date, to: date + 1 }
+    expect(response.parsed_body["daily_averages"]).to include("calories" => 123.45, "fiber" => nil)
+    get "#{root}/nutrition/history", params: { from: date, to: date + 1 }
+    expect(response.parsed_body["history"].map { |day| day["missing_counts"]["fiber"] }).to eq([ 1, 0 ])
   end
 
   it "limits reports to 366 consecutive dates" do
@@ -49,7 +64,7 @@ RSpec.describe "Api::V1::Users::Nutrition" do
     get "#{root}/nutrition/daily", params: { date: date }
     expect(response.parsed_body.fetch("unknown_entries")).to eq(1)
     values = response.parsed_body.fetch("nutrition")
-    expect(values.fetch("calories")).to eq("consumed" => 123.45, "goal" => 100, "remaining" => -23.45)
+    expect(values.fetch("calories")).to eq("consumed" => 123.45, "goal" => 100, "remaining" => nil)
     expect(values.fetch("protein")).to include("remaining" => nil, "goal" => nil)
   end
 

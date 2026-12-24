@@ -5,19 +5,28 @@ class Users::Nutrition::Report
 
   initialize_with_keyword_params :user, :dates
 
+  FIELDS = ::Nutrition::Calculate::NUTRIENTS
+
   def run
     days = dates.index_with do
-      { totals: ::Nutrition::Calculate::NUTRIENTS.index_with { 0.to_d }, unknown_entries: 0 }
+      { totals: FIELDS.index_with { 0.to_d }, missing_counts: FIELDS.index_with(0), unknown_entries: 0 }
     end
     user.food_log_entries.where(eaten_on: dates).select(:id, :grams, :nutrition_snapshot, :eaten_on).find_each do |entry|
-      day = days.fetch(entry.eaten_on)
-      values = entry.nutrition
-      if values
-        values.compact.each { |key, amount| day[:totals][key] += amount }
-      else
-        day[:unknown_entries] += 1
-      end
+      accumulate(days.fetch(entry.eaten_on), entry.nutrition || {})
     end
     days
+  end
+
+  private
+
+  def accumulate(day, values)
+    day[:unknown_entries] += 1 if values.empty? || values.value?(nil)
+    FIELDS.each do |name|
+      if values[name]
+        day[:totals][name] += values[name]
+      else
+        day[:missing_counts][name] += 1
+      end
+    end
   end
 end

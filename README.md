@@ -74,6 +74,8 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 - Both food log copy endpoints require an `Idempotency-Key` header. Use a unique value per operation and reuse it for retries. Each copy retains the original weight, meal and nutrient basis.
 - Logs preserve nutrition when an item or recipe changes. Reweighing uses the stored basis. Switching sources captures a new one. Pre-existing entries use the values available at migration time. Entries without a usable batch weight have null nutrition and count towards `unknown_entries` in reports.
 
+Unreported nutrients stay null. In daily, history and summary responses, `missing_counts` counts incomplete entries separately for each nutrient. When the count is positive, consumed amounts and totals are known subtotals. Remaining targets and daily averages for that nutrient are null. A measured zero is complete.
+
 ## Barcode lookup
 
 Save the label's barcode as a **string** on a catalog item. GTIN-8, UPC-A, EAN-13 and GTIN-14 check digits are validated. Equivalent zero-padded codes match the same active item. PATCH with `"barcode": null` to remove it.
