@@ -51,4 +51,13 @@ RSpec.describe Retail::Iki do
     page.css("p").last.content = "Galioja: 12.21 - 13.42"
     expect(described_class.entries(url).first[:excluded]).to eq(:invalid_period)
   end
+
+  it "keeps 2+1 terms and excludes unsupported deals" do
+    page.at_css("p").content = "120 g, 2 + 1"
+    expect(described_class.entries(url).first[:price]).to include(buy: 3, pay: 2, price_cents: 129)
+    [ "3+2", "perkant 5", "2+1+1" ].each do |term|
+      page.at_css("p").content = "120 g, #{term}"
+      expect(described_class.entries(url).first[:excluded]).to eq(:unclear_terms)
+    end
+  end
 end

@@ -26,4 +26,9 @@ RSpec.describe Retail::Maxima do
     card.at_css(".offer-price-tag__meta-date").content = "Iki 14.14"
     expect(described_class.new.parse(page, url).first[:excluded]).to eq(:invalid_period)
   end
+
+  it "keeps the complete multipack quantity" do
+    card.at_css("h4").content = "Jogurtas, 6 × 100 g"
+    expect(described_class.new.parse(page, url).first).to include(package_weight_grams: 600, package_count: 6)
+  end
 end

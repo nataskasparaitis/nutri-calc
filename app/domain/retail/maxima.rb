@@ -23,7 +23,7 @@ class Retail::Maxima < Retail::Flyer
     price[:coupon] = "maxima_app" if tags.match?(/programėl/i)
     formats = card.css(".offer-price-tag__meta-icon").map { |icon| icon["title"] }.compact
     price[:store_terms] = formats.join(", ") if formats.any?
-    net = name[/\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|vnt)\.?\z/i]
+    net = name[/(?<![\d.,])(?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|vnt)\.?\z/i]
     product(url, card["data-offercard-offer-id"], name, net, price)
   rescue Date::Error
     excluded(url, :invalid_period)
