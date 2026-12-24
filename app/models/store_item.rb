@@ -3,6 +3,7 @@
 class StoreItem < ApplicationRecord
   include HasPackage
 
+  has_many :item_prices
   belongs_to :store
   belongs_to :item, optional: true
 

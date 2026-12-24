@@ -14,6 +14,9 @@ Rails.application.routes.draw do
       patch "password_resets", to: "password_resets#update"
       resources :stores, only: :index
       resources :store_items, only: %i[index create]
+      resources :store_items, only: [] do
+        resources :prices, only: %i[index create]
+      end
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

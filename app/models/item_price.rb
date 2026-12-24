@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+class ItemPrice < ApplicationRecord
+  belongs_to :store_item
+
+  MONEY = %i[price_cents discount_price_cents advertised_price_cents].freeze
+  CONDITIONS = %i[loyalty coupon buy pay limit_packs].freeze
+  FIELDS = [ *MONEY, *CONDITIONS, :valid_from, :valid_until, :available ].freeze
+  MAX_AGE = 48.hours
+
+  validates(*MONEY, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100_000_000 }, allow_nil: true)
+  validates :checked_at, presence: true
+  validates :available, inclusion: { in: [ true, false ] }
+  validates :loyalty, :coupon, length: { in: 1..100 }, allow_nil: true
+  validates :buy, :pay, :limit_packs, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
+  validate :consistent_prices
+
+  def current?(at)
+    available && checked_at.between?(at - MAX_AGE, at)
+  end
+
+  def offer_active?(at)
+    (valid_from.nil? || valid_from <= at) && (valid_until.nil? || valid_until > at)
+  end
+
+  def effective_price(at)
+    return unless current?(at)
+    return price_cents unless offer_active?(at) && loyalty.nil? && coupon.nil? && buy.nil?
+
+    discount_price_cents || advertised_price_cents || price_cents
+  end
+
+  def details(at)
+    attributes.merge("effective_price_cents" => effective_price(at))
+  end
+
+  private
+
+  def consistent_prices
+    errors.add(:discount_price_cents, :invalid) if price_cents && discount_price_cents && discount_price_cents >= price_cents
+    errors.add(:advertised_price_cents, :invalid) if advertised_price_cents && (price_cents || discount_price_cents)
+    errors.add(:valid_until, :invalid) if valid_from && valid_until && valid_until <= valid_from
+    errors.add(:buy, :invalid) if (buy || pay) && !(buy && pay && pay < buy)
+  end
+end
