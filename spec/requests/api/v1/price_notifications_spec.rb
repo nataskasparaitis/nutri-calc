@@ -56,4 +56,17 @@ RSpec.describe "Watch transitions" do
     observe(125)
     expect(PriceNotification.count).to eq(2)
   end
+
+  it "recognizes eligible flyer and quantity offers without inventing savings" do
+    PriceWatch.create!(user: owner, item: listing.item, unit: "pack", cards: "lidl_plus")
+    PriceWatch.create!(user: owner, item: listing.item, unit: "pack")
+    observe(nil, advertised_price_cents: 125, valid_until: 1.day.from_now)
+    expect(PriceNotification.count).to be_zero
+    listing.store.update!(source: "lidl")
+    observe(nil, advertised_price_cents: 125, loyalty: "lidl_plus", valid_until: 1.day.from_now)
+    expect(PriceNotification.sole.offer["quote"]).to include("promotion" => true, "savings_cents" => nil)
+    observe(150, buy: 3, pay: 2, limit_packs: 2)
+    expect { observe(150, buy: 3, pay: 2) }.to change(PriceNotification, :count).by(2)
+    expect(PriceNotification.last.offer.dig("quote", "packs")).to eq(3)
+  end
 end

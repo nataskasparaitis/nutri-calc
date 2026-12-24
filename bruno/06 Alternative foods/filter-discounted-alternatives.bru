@@ -21,6 +21,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.offers).to.have.length(1);
+    expect(body.offers[0].quote.promotion).to.equal(true);
     expect(body.unit).to.equal("kg");
   });
 }

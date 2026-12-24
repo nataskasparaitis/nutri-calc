@@ -14,6 +14,7 @@ class Pricing::Quote
     return if amount.nil?
 
     {
+      promotion: promotion?(amount),
       packs: packs, total_cents: amount, savings_cents: regular_total && regular_total - amount,
       conditions: price.attributes.slice(*ItemPrice::CONDITIONS.map(&:to_s)).compact,
       checked_at: price.checked_at, valid_until: price.valid_until
@@ -21,6 +22,12 @@ class Pricing::Quote
   end
 
   private
+
+  def promotion?(amount)
+    return amount < regular_total if regular_total
+
+    price.discount_price_cents.present? || (price.promotion_only? && price.valid_until.present?)
+  end
 
   def eligible?
     price.offer_active?(at) && (!price.loyalty || cards.include?(price.loyalty)) &&

@@ -13,7 +13,7 @@ class Pricing::Alternatives
       value = unit_price(offer)
       next unless value
       next if filters[:maximum_price] && value > filters[:maximum_price]
-      next if filters[:discounts_only] == "true" && offer[:quote][:savings_cents].to_i.zero?
+      next if filters[:discounts_only] == "true" && !offer[:quote][:promotion]
 
       if filters[:protein_cost]
         protein = entry.item.protein_per_100g
