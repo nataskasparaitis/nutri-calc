@@ -6,6 +6,23 @@ function reply(status: number, body: string | null = null) {
   vi.stubGlobal("fetch", fetch)
   return fetch
 }
+it.each(["POST", "PATCH", "DELETE"] as const)(
+  "preserves the origin for %s writes",
+  async (method) => {
+    const fetch = reply(204)
+    await api("session", { method })
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/session",
+      expect.objectContaining({
+        method,
+        referrerPolicy: "strict-origin",
+        mode: "same-origin",
+        credentials: "same-origin",
+        headers: expect.objectContaining({ "X-Nutri-Client": "web" }),
+      }),
+    )
+  },
+)
 it.each([202, 204])("handles empty %s", async (status) => {
   reply(status)
   expect(await api("session", { method: "DELETE" })).toBeUndefined()

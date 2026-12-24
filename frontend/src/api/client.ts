@@ -57,6 +57,9 @@ export async function api<T>(
       signal: signal ? AbortSignal.any([signal, timer]) : timer,
       credentials: "same-origin",
       mode: "same-origin",
+      // WebKit can send Origin: null on writes under the page's no-referrer policy.
+      // Send only the origin to our API, never a diary path or query string.
+      referrerPolicy: write ? "strict-origin" : "no-referrer",
       cache: "no-store",
       redirect: "error",
       headers: {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { defineConfig } from "@playwright/test"
+import { defineConfig, devices } from "@playwright/test"
 const baseURL = "http://127.0.0.1:4174"
 process.env.BROWSER_PASSWORD ??= randomUUID()
 const env = { BROWSER_TEST: "1", RAILS_ENV: "test", BROWSER_PASSWORD: process.env.BROWSER_PASSWORD }
@@ -34,6 +34,11 @@ export default defineConfig({
     {
       name: "phone",
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    },
+    {
+      name: "mobile-webkit",
+      testMatch: process.env.PERF_LAB === "1" ? [] : "**/session.spec.ts",
+      use: { ...devices["iPhone 13"], browserName: "webkit" },
     },
   ],
 })
