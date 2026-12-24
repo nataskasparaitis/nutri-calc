@@ -1,18 +1,16 @@
 import { useState } from "react"
-import { Carrot, ChefHat } from "lucide-react"
+import { Carrot } from "lucide-react"
 import { externalImage } from "../api/external"
 import "./photo.css"
 
 type PhotoProps = {
   source?: string | null
   size: "diary" | "picker" | "catalog"
-  recipe?: boolean
 }
 
-export function FoodPhoto({ source, size, recipe }: PhotoProps) {
+export function FoodPhoto({ source, size }: PhotoProps) {
   const url = externalImage(source)
   const [failed, setFailed] = useState<string>()
-  const Icon = recipe ? ChefHat : Carrot
   return (
     <span className={"food-photo photo-" + size} aria-hidden="true">
       {url && failed !== url ? (
@@ -26,7 +24,7 @@ export function FoodPhoto({ source, size, recipe }: PhotoProps) {
           onError={() => setFailed(url)}
         />
       ) : (
-        <Icon strokeWidth={1.6} />
+        <Carrot strokeWidth={1.6} />
       )}
     </span>
   )

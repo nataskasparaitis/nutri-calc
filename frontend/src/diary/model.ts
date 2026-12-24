@@ -1,3 +1,4 @@
+import type { RecipeImages } from "../recipes/RecipePhoto"
 import type { Page } from "../api/client"
 export const keys = ["calories", "protein", "carbohydrate", "fat", "fiber", "salt"] as const
 export type Nutrient = (typeof keys)[number]
@@ -28,7 +29,7 @@ export type Entry = {
   grams: number
   nutrition: Nutrition | null
   item: (Source & { image_url?: string | null }) | null
-  recipe: Source | null
+  recipe: (Source & RecipeImages) | null
 }
 export const entryName = (entry: Entry) =>
   entry.item?.name ?? entry.recipe?.name ?? "Unavailable source"

@@ -1,0 +1,141 @@
+import { useState, type SubmitEvent } from "react"
+import { useSearchParams } from "react-router-dom"
+import { pageNumber, withPage } from "../ui/pageParams"
+import { ImagePlus } from "lucide-react"
+import { cache, useRead, useWrite, type Page } from "../api/client"
+import { externalImage } from "../api/external"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { Button, Dialog, Empty, Field, Loading } from "../ui/controls"
+import { Pager } from "../ui/Pager"
+import { RecipePhoto, type RecipeImages } from "./RecipePhoto"
+import "./recipes.css"
+
+type Recipe = RecipeImages & { id: number; name: string }
+type Results = { recipes: Recipe[]; pagination: Page }
+
+function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
+  const user = useAccount()
+  const original = recipe.image_url ?? ""
+  const [url, setUrl] = useState(original)
+  const [invalid, setInvalid] = useState(false)
+  const request = useWrite<{ recipe: Recipe }>(
+    "users/" + user.id + "/recipes/" + recipe.id,
+    "PATCH",
+    () => {
+      void cache.invalidateQueries({ queryKey: [user.id] })
+      close()
+    },
+  )
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (request.isPending) return
+    const value = url.trim()
+    if (value && !externalImage(value)) {
+      setInvalid(true)
+      return
+    }
+    request.mutate({ image_url: value || null })
+  }
+  return (
+    <Dialog
+      title="Recipe photo"
+      close={() => {
+        if (!request.isPending) close()
+      }}
+    >
+      <form className="stack photo-editor" noValidate onSubmit={submit}>
+        <strong>{recipe.name}</strong>
+        <Field
+          label="Image URL (optional)"
+          type="url"
+          maxLength={2048}
+          value={url}
+          disabled={request.isPending}
+          onChange={(event) => {
+            setUrl(event.target.value)
+            setInvalid(false)
+            request.reset()
+          }}
+          error={
+            invalid
+              ? "Use an HTTPS image address without a username or password."
+              : request.error?.field("image_url")
+          }
+          hint="Leave blank to use up to four ingredient photos, starting with the heaviest ingredients."
+        />
+        <Failure error={request.error} />
+        <div className="row spread wrap">
+          <Button type="submit" disabled={url.trim() === original || request.isPending}>
+            {request.isPending ? "Saving…" : "Save photo"}
+          </Button>
+          {url && (
+            <Button
+              className="plain"
+              disabled={request.isPending}
+              onClick={() => {
+                setUrl("")
+                setInvalid(false)
+                request.reset()
+              }}
+            >
+              Clear URL
+            </Button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function Recipes() {
+  const user = useAccount()
+  const [params, setParams] = useSearchParams()
+  const page = pageNumber(params)
+  const [editing, setEditing] = useState<Recipe>()
+  const results = useRead<Results>(user.id, "users/" + user.id + "/recipes?page=" + page)
+  return (
+    <div className="stack">
+      <h1>My recipes</h1>
+      {results.isPending && <Loading>Loading recipes…</Loading>}
+      <Failure error={results.error} retry={results.refetch} />
+      {results.data && (
+        <>
+          {results.data.pagination.total_entries === 0 && (
+            <Empty title="No recipes yet">
+              <p>
+                Saved recipes will appear here with your photo or a selection of ingredient photos.
+              </p>
+            </Empty>
+          )}
+          <div className="recipe-gallery">
+            {results.data.recipes.map((recipe) => (
+              <article key={recipe.id} className="recipe-card">
+                <RecipePhoto recipe={recipe} />
+                <h2>{recipe.name}</h2>
+                <Button
+                  className="soft"
+                  aria-label={
+                    (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
+                  }
+                  onClick={() => setEditing(recipe)}
+                >
+                  <ImagePlus size={18} />
+                  {recipe.image_url ? "Edit photo" : "Add photo"}
+                </Button>
+              </article>
+            ))}
+          </div>
+          <Pager
+            page={results.data.pagination}
+            select={(value) => {
+              void setParams(withPage(params, value))
+              window.scrollTo(0, 0)
+            }}
+          />
+        </>
+      )}
+      {editing && <PhotoEditor recipe={editing} close={() => setEditing(undefined)} />}
+    </div>
+  )
+}

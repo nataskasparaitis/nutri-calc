@@ -1,20 +1,17 @@
+import { pageNumber, withPage } from "../ui/pageParams"
 import { useEffect, useState } from "react"
 import { useLocation, useSearchParams } from "react-router-dom"
 
 type Filters = { text: string; page: number }
 
 export function foodFilters(params: URLSearchParams): Filters {
-  const raw = params.get("page") ?? ""
-  const page = /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : 1
-  return { text: params.get("search") ?? "", page }
+  return { text: params.get("search") ?? "", page: pageNumber(params) }
 }
 
 export function foodParams(current: URLSearchParams, { text, page }: Filters) {
-  const params = new URLSearchParams(current)
+  const params = withPage(current, page)
   if (text) params.set("search", text)
   else params.delete("search")
-  if (page > 1) params.set("page", String(page))
-  else params.delete("page")
   return params
 }
 

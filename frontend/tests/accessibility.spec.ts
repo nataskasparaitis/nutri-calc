@@ -152,3 +152,22 @@ test("logging a portion fits above the navigation on phones and desktops", async
     expect(button.y + button.height).toBeLessThanOrEqual(width < 992 ? nav.y : height)
   }
 })
+
+test("recipe gallery and photo editor fit small screens and support keyboard dismissal", async ({
+  page,
+}) => {
+  await page.goto("/recipes?date=2025-04-10&page=2")
+  await login(page)
+  await page.getByRole("button", { name: "Previous" }).click()
+  await expect(page).toHaveURL("/recipes?date=2025-04-10")
+  const button = page.getByRole("button", { name: /photo for Apkepas desktop/ })
+  await button.waitFor()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await audit(page)
+  await button.focus()
+  await page.keyboard.press("Enter")
+  await page.getByRole("dialog").waitFor()
+  await audit(page)
+  await page.keyboard.press("Escape")
+  await expect(button).toBeFocused()
+})

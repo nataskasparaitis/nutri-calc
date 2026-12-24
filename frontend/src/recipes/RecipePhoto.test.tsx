@@ -1,0 +1,36 @@
+import { fireEvent, render } from "@testing-library/react"
+import { expect, it } from "vitest"
+import { RecipePhoto } from "./RecipePhoto"
+
+const images = [1, 2, 3, 4, 5].map((i) => "https://example.com/" + i + ".png")
+function sources(container: HTMLElement) {
+  return Array.from(container.querySelectorAll("img"), (img) => img.src)
+}
+
+it("prefers the cover and recovers from missing, duplicate and failed images", () => {
+  const cover = "https://example.com/dish.jpg"
+  const { container } = render(
+    <RecipePhoto
+      recipe={{
+        image_url: cover,
+        ingredient_image_urls: ["", "http://example.org/a", images[0]!, ...images.slice(0, 4)],
+      }}
+    />,
+  )
+  expect(sources(container)).toEqual([cover])
+  for (let n = 4; n >= 0; n--) {
+    fireEvent.error(container.querySelector("img")!)
+    expect(sources(container)).toEqual(images.slice(4 - n, 4))
+    expect(container.firstElementChild).toHaveAttribute("data-images", String(n))
+  }
+  expect(container.querySelector("svg")).toBeInTheDocument()
+})
+
+it("shows at most four ingredient images and clears the collage when there are none", () => {
+  const { container, rerender } = render(
+    <RecipePhoto small recipe={{ ingredient_image_urls: images }} />,
+  )
+  expect(sources(container)).toEqual(images.slice(0, 4))
+  rerender(<RecipePhoto small recipe={{ image_url: null }} />)
+  expect(sources(container)).toEqual([])
+})
