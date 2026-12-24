@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_191400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_191600) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -182,6 +182,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191400) do
     t.integer "package_count"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "failed_at"
+    t.string "failure"
     t.index ["item_id"], name: "index_store_items_on_item_id"
     t.index ["store_id", "external_id"], name: "index_store_items_on_store_id_and_external_id", unique: true
     t.index ["store_id"], name: "index_store_items_on_store_id"
