@@ -41,3 +41,10 @@ bruno/.env*
 
 # Local, per-developer settings (may contain passwords)
 /mise.local.toml
+
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env*
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/coverage/
