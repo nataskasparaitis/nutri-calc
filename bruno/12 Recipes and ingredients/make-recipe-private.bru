@@ -1,0 +1,23 @@
+meta {
+  name: Make recipe private
+  type: http
+  seq: 40
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"visibility":"private"}
+}
+
+tests {
+  test("Make recipe private", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.recipe.visibility).to.equal("private");
+  });
+}

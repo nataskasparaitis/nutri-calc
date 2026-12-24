@@ -13,6 +13,9 @@ class Recipe < ApplicationRecord
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
 
+  scope :published, -> { active.where(visibility: "public") }
+  validates :visibility, inclusion: { in: %w[public private] }
+
   normalizes :description, with: ->(text) { text.strip.presence }
   validates :description, length: { maximum: 5000 }, allow_nil: true
 

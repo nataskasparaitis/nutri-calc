@@ -49,7 +49,7 @@ RSpec.describe "Api::V1::Users::Recipes" do
       get api_v1_user_recipe_path(user, recipe)
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to eq(
-        "code" => 0, "recipe" => { "id" => recipe.id, "user_id" => user.id, "name" => recipe.name }
+        "code" => 0, "recipe" => { "id" => recipe.id, "user_id" => user.id, "visibility" => "private", "name" => recipe.name }
       )
     end
 
@@ -102,7 +102,7 @@ RSpec.describe "Api::V1::Users::Recipes" do
         expect(response).to have_http_status(:created)
         expect(response.parsed_body).to eq(
           "code" => 0,
-          "recipe" => { "id" => Recipe.last.id, "user_id" => user.id, "name" => "Pizza" }
+          "recipe" => { "id" => Recipe.last.id, "user_id" => user.id, "visibility" => "private", "name" => "Pizza" }
         )
       end
 
@@ -233,7 +233,7 @@ RSpec.describe "Api::V1::Users::Recipes" do
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to eq(
           "code" => 0,
-          "recipe" => { "id" => recipe.id, "user_id" => user.id, "name" => "Pasta" }
+          "recipe" => { "id" => recipe.id, "user_id" => user.id, "visibility" => "private", "name" => "Pasta" }
         )
       end
 

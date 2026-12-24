@@ -1,0 +1,23 @@
+meta {
+  name: Publish recipe
+  type: http
+  seq: 28
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"visibility":"public"}
+}
+
+tests {
+  test("Publish recipe", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.recipe.visibility).to.equal("public");
+  });
+}
