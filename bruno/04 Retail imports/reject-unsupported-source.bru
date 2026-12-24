@@ -1,0 +1,21 @@
+meta {
+  name: Reject unsupported source
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail_imports
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}, "url":"https://example.com/"}
+}
+
+tests {
+  test("Reject unsupported source", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
