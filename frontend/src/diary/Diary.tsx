@@ -1,3 +1,4 @@
+import { Receipt } from "./Log"
 import { Link, useSearchParams } from "react-router-dom"
 import {
   ChevronLeft,
@@ -143,6 +144,7 @@ export function Diary() {
   return (
     <div className="stack diary">
       <Calendar day={day} select={(date) => setParams({ date })} />
+      <Receipt key={day} day={day} />
       <div className="dashboard">
         <div className="stack">
           {totals.isPending && <Loading>Loading nutrition…</Loading>}

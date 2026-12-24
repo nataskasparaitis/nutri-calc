@@ -138,6 +138,11 @@ function Detail({
   children?: (food: Food) => ReactNode
 }) {
   const user = useAccount()
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  function goToLog() {
+    void navigate("/add/" + id + search)
+  }
   const result = useRead<{ item: Food }>(user.id, "items/" + id)
   const [grams, setGrams] = useState("100")
   if (result.error) return <Failure error={result.error} retry={result.refetch} />
@@ -154,8 +159,12 @@ function Detail({
     <div className="stack">
       <FoodName food={food} />
       {owner && !children && <Manage food={food} go={go} />}
-      <h2>Per 100 g</h2>
-      <LabelValues values={perHundred(food)} />
+      {!children && (
+        <>
+          <h2>Per 100 g</h2>
+          <LabelValues values={perHundred(food)} />
+        </>
+      )}
       {children ? (
         children(food)
       ) : (
@@ -167,6 +176,7 @@ function Detail({
             onChange={(e) => setGrams(e.target.value)}
           />
           <Preview food={food} grams={positive(grams)} />
+          <Button onClick={() => goToLog()}>Log this food</Button>
         </>
       )}
     </div>
