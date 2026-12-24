@@ -26,6 +26,7 @@ Rails.application.routes.draw do
         post :confirm, on: :member
       end
       resources :listing_reviews, only: %i[index create]
+      get "items/:id/offers", to: "comparisons#show"
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

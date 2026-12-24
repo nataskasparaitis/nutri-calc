@@ -1,0 +1,24 @@
+meta {
+  name: Compare exact product
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/{{itemId}}/offers?packs=1
+  body: none
+  auth: none
+}
+
+params:query {
+  packs: 1
+}
+
+tests {
+  test("Compare exact product", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.cheapest_store_ids).to.deep.equal([Number(bru.getVar("rimiId"))]);
+    expect(body.offers.map(o => o.quote.total_cents)).to.deep.equal([111, 155]);
+  });
+}

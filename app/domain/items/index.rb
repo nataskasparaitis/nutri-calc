@@ -8,7 +8,11 @@ class Items::Index
   def run
     scope = Item.active.order(:name, :id)
     term = Sanitize::Text.for(search)
-    scope = scope.where("LOCATE(?, items.name) > 0", term) if term.present?
+    if Items::Barcode.valid?(term)
+      scope = scope.where(gtin: term.rjust(14, "0"))
+    elsif term.present?
+      scope = scope.where("LOCATE(?, items.name) > 0", term)
+    end
 
     result = Paginate.for(
       scope: scope,

@@ -15,6 +15,16 @@ class ItemPrice < ApplicationRecord
   validates :buy, :pay, :limit_packs, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
   validate :consistent_prices
 
+  scope :latest, -> {
+    where(<<~SQL)
+      NOT EXISTS (
+        SELECT 1 FROM item_prices AS newer
+        WHERE newer.store_item_id = item_prices.store_item_id
+        AND newer.checked_at > item_prices.checked_at
+      )
+    SQL
+  }
+
   def current?(at)
     available && checked_at.between?(at - MAX_AGE, at)
   end
