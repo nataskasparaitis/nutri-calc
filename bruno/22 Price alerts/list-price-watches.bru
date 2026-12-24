@@ -1,0 +1,19 @@
+meta {
+  name: List price watches
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/price_watches
+  body: none
+  auth: none
+}
+
+tests {
+  test("List price watches", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.watches).to.have.length(1);
+  });
+}
