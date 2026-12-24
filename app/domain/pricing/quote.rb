@@ -8,6 +8,8 @@ class Pricing::Quote
   def run
     return unless price && price.current?(at)
 
+    return if !eligible? && price.promotion_only?
+
     amount = eligible? ? promotional_total : regular_total
     return if amount.nil?
 
