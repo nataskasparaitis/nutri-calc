@@ -1,0 +1,23 @@
+meta {
+  name: Match by barcode and pack
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/matches
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}, "external_id":"demo", "barcode":"{{barcode}}", "package_weight_grams":500}
+}
+
+tests {
+  test("Match by barcode and pack", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.match.matched_id).to.equal(Number(bru.getVar("itemId")));
+  });
+}
