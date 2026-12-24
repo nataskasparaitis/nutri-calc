@@ -1,0 +1,23 @@
+meta {
+  name: Listing review queue
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/listing_reviews?per_page=5
+  body: none
+  auth: none
+}
+
+params:query {
+  per_page: 5
+}
+
+tests {
+  test("Listing review queue", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.rows).to.be.an("array");
+  });
+}

@@ -23,6 +23,7 @@ Rails.application.routes.draw do
       resources :retail_imports, only: %i[create show] do
         post :retry_failed, on: :member
       end
+      resources :listing_reviews, only: %i[index create]
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

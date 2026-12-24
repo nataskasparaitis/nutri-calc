@@ -1,0 +1,21 @@
+meta {
+  name: Reject missing review row
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/listing_reviews
+  body: json
+  auth: none
+}
+
+body:json {
+  {"row_id":99999999999999,"decision":"separate"}
+}
+
+tests {
+  test("Reject missing review row", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
