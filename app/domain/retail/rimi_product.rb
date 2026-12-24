@@ -11,6 +11,9 @@ class Retail::RimiProduct
     product = metadata
     raise Retail::Client::Failure unless product && product["name"].present?
 
+    offers = product["offers"] || {}
+    raise Retail::Client::Failure unless offers.is_a?(Hash)
+
     info = details
     net = attribute(info, "Grynasis kiekis")
     size = Retail::Quantity.parse(net)
@@ -19,7 +22,7 @@ class Retail::RimiProduct
       external_id: @id, source_url: @url, name: product["name"], variant: product["name"],
       brand: attribute(info, "Prekės ženklas"), image_url: Array(product["image"]).first,
       barcode: Items::Barcode.valid?(barcode) ? barcode : nil,
-      price: Retail::RimiOffer.new(@page.at_css(".product__main-info"), product["offers"] || {}).read,
+      price: Retail::RimiOffer.new(@page.at_css(".product__main-info"), offers).read,
       original_quantity: net, review_quantity: size.empty?
     }.compact.merge(size).merge(nutrients(info, size))
   end
