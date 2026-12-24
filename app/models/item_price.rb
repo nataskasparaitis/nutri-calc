@@ -8,6 +8,8 @@ class ItemPrice < ApplicationRecord
   FIELDS = [ *MONEY, *CONDITIONS, :valid_from, :valid_until, :available ].freeze
   MAX_AGE = 48.hours
 
+  before_create { self.package = store_item.package_attributes.stringify_keys }
+
   validates(*MONEY, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100_000_000 }, allow_nil: true)
   validates :checked_at, presence: true
   validates :available, inclusion: { in: [ true, false ] }

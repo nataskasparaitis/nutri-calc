@@ -10,6 +10,11 @@ class Api::V1::StoreItemsController < Api::V1::CatalogController
     respond({ outcome: result, failed_at: listing.failed_at, failure: listing.failure })
   end
 
+  def trend
+    listing = StoreItem.confirmed.find(food_id(:id))
+    respond(Pricing::Trend.new(listing, quote_options).call)
+  end
+
   def quote
     listing = StoreItem.confirmed.find(food_id(:id))
     price = listing.item_prices.order(checked_at: :desc).first

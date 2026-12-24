@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_191900) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_192000) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -79,6 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191900) do
     t.integer "buy"
     t.integer "pay"
     t.integer "limit_packs"
+    t.json "package"
     t.index ["store_item_id", "checked_at"], name: "index_item_prices_on_store_item_id_and_checked_at", unique: true
     t.index ["store_item_id"], name: "index_item_prices_on_store_item_id"
   end

@@ -16,6 +16,7 @@ Rails.application.routes.draw do
       resources :store_items, only: %i[index create]
       resources :store_items, only: [] do
         get :quote, on: :member
+        get :trend, on: :member
         post :refresh, on: :member
         resources :prices, only: %i[index create]
       end
