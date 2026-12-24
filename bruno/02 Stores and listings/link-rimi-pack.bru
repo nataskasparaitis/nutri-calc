@@ -1,0 +1,27 @@
+meta {
+  name: Link rimi pack
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store_items
+  body: json
+  auth: none
+}
+
+body:json {
+  {"item_id": {{itemId}}, "store_id": {{rimiId}}, "external_id": "test-{{itemId}}", "original_name": "{{itemName}}", "source_url": "https://example.com/products/{{itemId}}", "package_weight_grams": 500}
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("rimiListing", res.getBody().listing.id);
+}
+
+tests {
+  test("Link rimi pack", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.listing.package_weight_grams).to.equal(500);
+  });
+}
