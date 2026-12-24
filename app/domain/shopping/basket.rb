@@ -7,7 +7,7 @@ class Shopping::Basket
     group_ids = @groups.keys.map(&:last).compact
     @alternatives = Alternative.where(alternative_group_id: group_ids).group_by(&:alternative_group_id)
     ids = @groups.keys.map(&:first).compact + @alternatives.values.flatten.map(&:item_id)
-    listings = StoreItem.confirmed.where(store: stores, item_id: ids)
+    listings = StoreItem.quotable.where(store: stores, item_id: ids)
     prices = ItemPrice.latest.where(store_item: listings).includes(:store_item).order(:store_item_id)
     @packs = prices.map { |price| Shopping::Pack.new(price, options) }
   end

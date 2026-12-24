@@ -11,6 +11,7 @@ class Retail::Review
 
   def record(decision, item, revision)
     @store.with_lock do
+      @row.lock!
       scope = ListingReview.for_row(@row)
       previous = scope.first
       return previous if previous && previous.decision == decision && previous.item == item && previous.import_row == @row
@@ -29,6 +30,11 @@ class Retail::Review
     return unless listing
     return if review.decision == "reject" && listing.item != review.item
 
-    listing.update!(item: review.decision == "link" ? review.item : nil)
+    if review.decision == "link"
+      Retail::Identity.check!(listing, review.item, @row.proposal["barcode"])
+      listing.update!(item: review.item)
+    else
+      listing.update!(item: nil)
+    end
   end
 end

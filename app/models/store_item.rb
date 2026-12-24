@@ -15,6 +15,8 @@ class StoreItem < ApplicationRecord
 
   scope :confirmed, -> { joins(:item).merge(Item.active) }
 
+  scope :quotable, -> { confirmed.where(failure: [ nil, "unavailable" ]) }
+
   def details
     attributes.slice("id", "item_id", "store_id", "external_id", "original_name", "source_url", "barcode")
       .merge(package_attributes)

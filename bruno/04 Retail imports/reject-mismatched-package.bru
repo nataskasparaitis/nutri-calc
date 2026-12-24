@@ -1,0 +1,24 @@
+meta {
+  name: Flag a conflicting package size
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/matches
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}, "external_id":"demo", "barcode":"{{barcode}}", "package_weight_grams":400}
+}
+
+tests {
+  test("Flag a conflicting package size", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.match.matched_id).to.equal(null);
+    expect(body.match.conflicts).to.include("package_weight_grams");
+  });
+}
