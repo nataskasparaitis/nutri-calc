@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 class Api::V1::GroceryListsController < Api::V1::GroceryController
+  def basket
+    stores = Store.where(enabled: true).order(:id)
+    stores = stores.where(area: params.expect(:area)) if params.key?(:area)
+    if params.key?(:store_ids)
+      ids = params.expect(:store_ids).to_s.split(",", -1).uniq
+      unless ids.size.between?(1, 12) && ids.all? { |id| id.match?(/\A[1-9]\d{0,17}\z/) }
+        raise ActionController::ParameterMissing, :store_ids
+      end
+      stores = stores.where(id: ids)
+    end
+    respond(Shopping::Basket.new(list.grocery_items.where(purchased: false), stores, quote_options).call)
+  end
+
   def index
     page = records(GroceryList.accessible(Current.user).order(:id))
     respond({ lists: page[:records], pagination: page[:pagination] })
