@@ -1,0 +1,23 @@
+meta {
+  name: Compare linked stores
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/store_items?item_id={{itemId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  item_id: {{itemId}}
+}
+
+tests {
+  test("Compare linked stores", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.listings).to.have.length(2);
+  });
+}

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_190400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_190500) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -112,6 +112,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190400) do
     t.index ["user_id"], name: "idx_user_id"
   end
 
+  create_table "store_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "store_id", null: false
+    t.bigint "item_id"
+    t.string "external_id", limit: 150, null: false
+    t.string "original_name", null: false
+    t.string "source_url", limit: 2048, null: false
+    t.string "barcode", limit: 14
+    t.decimal "package_weight_grams", precision: 9, scale: 2
+    t.decimal "package_volume_ml", precision: 9, scale: 2
+    t.integer "package_count"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["item_id"], name: "index_store_items_on_item_id"
+    t.index ["store_id", "external_id"], name: "index_store_items_on_store_id_and_external_id", unique: true
+    t.index ["store_id"], name: "index_store_items_on_store_id"
+  end
+
   create_table "stores", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "source", limit: 32, null: false
     t.string "area", limit: 100, default: "", null: false
@@ -154,5 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190400) do
   add_foreign_key "recipe_items", "recipes", name: "fk_recipe_items_recipe_id", on_delete: :cascade
   add_foreign_key "recipes", "users", name: "fk_recipes_user_id", on_delete: :cascade
   add_foreign_key "sessions", "users", name: "fk_sessions_user_id", on_delete: :cascade
+  add_foreign_key "store_items", "items"
+  add_foreign_key "store_items", "stores"
   add_foreign_key "weight_entries", "users", on_delete: :cascade
 end
