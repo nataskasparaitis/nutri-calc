@@ -1,13 +1,32 @@
+import { randomUUID } from "node:crypto"
 import { defineConfig } from "@playwright/test"
 const baseURL = "http://127.0.0.1:4174"
+process.env.BROWSER_PASSWORD ??= randomUUID()
+const env = { BROWSER_TEST: "1", RAILS_ENV: "test", BROWSER_PASSWORD: process.env.BROWSER_PASSWORD }
 export default defineConfig({
   testDir: "tests",
-  use: { baseURL, trace: "off" },
-  webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 4174",
-    url: baseURL,
-    env: { BROWSER_TEST: "1" },
+  timeout: 45000,
+  expect: { timeout: 8000 },
+  use: {
+    baseURL,
+    trace: "off",
+    screenshot: "off",
+    video: "off",
+    timezoneId: "Europe/Vilnius",
+    locale: "en-GB",
   },
+  workers: 2,
+  reporter: [["list"]],
+  webServer: [
+    {
+      command: "ruby spec/browser_server.rb",
+      cwd: "..",
+      url: "http://127.0.0.1:3101/up",
+      env,
+      timeout: 120000,
+    },
+    { command: "npm run preview -- --host 127.0.0.1 --port 4174", url: baseURL, env },
+  ],
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 940 } } },
     {
