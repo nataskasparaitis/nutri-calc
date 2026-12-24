@@ -289,3 +289,10 @@ legend {
     text-align: center;
   }
 }
+
+/* Match the summary above the meals while the two requests resolve independently. */
+@media (max-width: 62rem) {
+  .nutrition-loading {
+    min-height: 27rem;
+  }
+}

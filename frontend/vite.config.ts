@@ -23,6 +23,7 @@ const proxy = {
 export default defineConfig({
   plugins: [react()],
   envDir: false,
+  build: { manifest: true },
   html: { cspNonce: process.env.NODE_ENV === "production" ? undefined : nonce },
   server: { proxy, strictPort: true, headers: devHeaders, cors: false },
   preview: { proxy, strictPort: true, headers, cors: false },

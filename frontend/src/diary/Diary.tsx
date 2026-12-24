@@ -149,7 +149,11 @@ export function Diary() {
       <Receipt key={day} day={day} />
       <div className="dashboard">
         <div className="stack">
-          {totals.isPending && <Loading>Loading nutrition…</Loading>}
+          {totals.isPending && (
+            <div className="card nutrition-loading">
+              <Loading>Loading nutrition…</Loading>
+            </div>
+          )}
           <Failure error={totals.error} retry={totals.refetch} />
           {totals.data && <NutritionSummary data={totals.data} />}
         </div>

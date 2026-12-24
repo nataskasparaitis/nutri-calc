@@ -136,3 +136,19 @@ test("late old search cannot replace a newer query", async ({ page }) => {
   await page.waitForTimeout(1000)
   await expect(result).toBeVisible()
 })
+
+test("preserves the inspected weight and selection without putting them in the URL", async ({
+  page,
+}) => {
+  await page.goto("/foods")
+  await register(page)
+  await bread(page)
+  await page.getByLabel("Portion (g)").fill("8,25")
+  await page.getByText("Log this food").click()
+  await expect(page.getByLabel("Weight (g)", { exact: true })).toHaveValue("8.25")
+  expect(page.url()).not.toContain("8.25")
+  await page.goBack()
+  await page.getByText("Back to foods").click()
+  await expect(page.getByLabel("Search foods")).toHaveValue("Ruginė duona 100%_")
+  await expect(page.getByRole("button", { name: /Ruginė/ })).toBeFocused()
+})

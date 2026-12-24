@@ -23,3 +23,11 @@ Kamal terminates HTTPS. Keep Rails private behind it, pin APP_HOST, forward the 
 Use a local MySQL account with access to nutri_calc_browser_test. In the repository root set RAILS_ENV=test, BROWSER_TEST=1, DB_HOST=127.0.0.1 and the local DB_USERNAME, DB_PASSWORD and DB_PORT. Leave BRUNO_TEST and DATABASE_URL unset. Run `ruby bin/rails db:prepare db:seed`. From frontend run `npx playwright install chromium`, `npm run build` then `npm run browser`. Playwright owns the loopback Rails and preview processes on ports 3101 and 4174. Do not start them separately.
 
 The runner recreates its own synthetic accounts in the browser test database, including a 125-entry day. It refuses to run on development or Bruno data. Mail uses the test adapter and tests intercept external requests. Credentials are generated per run. CI reports the failing test, assertion and step without uploading traces, cookies, videos or database dumps. Use the viewport projects desktop and phone with Chromium and the Europe/Vilnius time zone. Hardware, software keyboards and assistive technologies still need device checks. Extend these journeys when recipes, goals, camera, account recovery and other screens become available.
+
+## Trying the website
+
+For a personal desktop trial start Rails on loopback, run `npm run build` then `npm run preview -- --host 127.0.0.1` from frontend. Open http://127.0.0.1:4173. The test accounts above exist only while running browser checks. Use Create an account on your own local server.
+
+For a short phone trial on trusted private Wi-Fi, bind the compiled preview only to your computer's private Wi-Fi address. In PowerShell, check the Wi-Fi IPv4 address with `Get-NetIPConfiguration` and substitute that address in `npm.cmd run preview -- --host YOUR_WIFI_IPV4 --port 4175 --bypass-lock`. Open the printed Network URL on the phone. Keep Rails on 127.0.0.1. The proxy also exposes the local API to devices on that network. Use a disposable login and sample data over HTTP. Stop the preview with Ctrl+C. Keep real credentials and personal entries on loopback or use a properly configured [HTTPS deployment](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html).
+
+See [design notes](DESIGN.md), [accessibility results](ACCESSIBILITY.md) and [performance measurements](PERFORMANCE.md).
