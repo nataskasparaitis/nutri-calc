@@ -6,6 +6,21 @@ RSpec.describe "Recipe metadata" do
 
   before { sign_in_as(owner) }
 
+  it "requires a valid owner decision and keeps all copies private" do
+    post path, params: { name: "Rice", visibility: "public" }
+    url = "#{path}/#{json.dig("recipe", "id")}"
+    expect(json.dig("recipe", "visibility")).to eq("public")
+    post "#{url}/duplicate", params: { name: "Copy" }
+    expect(json.dig("recipe", "visibility")).to eq("private")
+    patch url, params: { visibility: "friends" }
+    expect(response).to have_http_status(:bad_request)
+    patch url, params: { visibility: "private" }
+    expect(json.dig("recipe", "visibility")).to eq("private")
+    sign_in_as(create(:user))
+    patch url, params: { visibility: "public" }
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it "keeps optional multiline plain text through copies and export, then clears it" do
     notes = "Wash\nBoil for ten minutes."
     post path, params: { name: "Rice", description: notes }, as: :json

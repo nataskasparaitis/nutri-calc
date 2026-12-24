@@ -8,7 +8,7 @@ class Users::Recipes::Update
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe = user.recipes.active.find(id)
-    recipe.update!(attributes.slice(:name, :description, :cooked_weight_grams, :serving_grams, :serving_name))
+    recipe.update!(attributes.slice(:name, :visibility, :description, :cooked_weight_grams, :serving_grams, :serving_name))
     recipe
   end
 end

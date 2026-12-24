@@ -7,6 +7,6 @@ class Users::Recipes::Create
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
-    user.recipes.create!(attributes.slice(:name, :description, :cooked_weight_grams, :serving_grams, :serving_name))
+    user.recipes.create!(attributes.slice(:name, :visibility, :description, :cooked_weight_grams, :serving_grams, :serving_name))
   end
 end
