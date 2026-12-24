@@ -53,7 +53,7 @@ class Users::Export
   end
 
   def food_log_entries
-    user.food_log_entries.includes(:item, :recipe).order(:eaten_on, :id).map do |entry|
+    user.food_log_entries.preload(:item, recipe: { recipe_items: :item }).order(:eaten_on, :id).map do |entry|
       Users::FoodLogEntries::Serialize.for(entry: entry).merge(nutrition_snapshot: entry.nutrition_snapshot)
     end
   end

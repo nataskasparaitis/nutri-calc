@@ -8,7 +8,7 @@ class Users::Recipes::Index
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
-    scope = user.recipes.active.order(:name, :id)
+    scope = user.recipes.active.preload(recipe_items: :item).order(:name, :id)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
     {

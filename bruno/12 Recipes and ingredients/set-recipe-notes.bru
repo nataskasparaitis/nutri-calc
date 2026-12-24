@@ -11,13 +11,14 @@ patch {
 }
 
 body:json {
-  {"description":"Wash\nSlice and serve."}
+  {"image_url":"https://example.com/meal.jpg","description":"Wash\nSlice and serve."}
 }
 
 tests {
   test("Set recipe notes", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
+    expect(body.recipe.image_url).to.equal("https://example.com/meal.jpg");
     expect(body.recipe.description).to.include("Wash");
   });
 }

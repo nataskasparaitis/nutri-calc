@@ -17,6 +17,10 @@ class Recipe < ApplicationRecord
   scope :published, -> { active.where(visibility: "public") }
   validates :visibility, inclusion: { in: %w[public private] }
 
+  normalizes :image_url, with: ->(url) { url.strip.presence }
+  validates :image_url, length: { maximum: 2048 }, allow_nil: true
+  validate :valid_photo_url
+
   normalizes :description, with: ->(text) { text.strip.presence }
   validates :description, length: { maximum: 5000 }, allow_nil: true
 
@@ -28,4 +32,10 @@ class Recipe < ApplicationRecord
     uniqueness: {
       scope: :user_id, conditions: -> { active }
     }
+
+  private
+
+  def valid_photo_url
+    errors.add(:image_url, "must be an HTTPS URL without credentials") if image_url && !Recipes::Photos.valid_url?(image_url)
+  end
 end

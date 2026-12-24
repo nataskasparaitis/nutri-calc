@@ -13,6 +13,6 @@ class Users::Recipes::Serialize
       visibility: recipe.visibility,
       description: recipe.description,
       cooked_weight_grams: recipe.cooked_weight_grams&.to_f
-    }.compact.merge(recipe.serving_attributes)
+    }.compact.merge(recipe.serving_attributes).merge(Recipes::Photos.for(recipe))
   end
 end

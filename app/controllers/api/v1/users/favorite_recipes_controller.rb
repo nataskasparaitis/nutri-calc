@@ -13,7 +13,7 @@ class Api::V1::Users::FavoriteRecipesController < Api::V1::Users::PrivateControl
   end
 
   def index
-    scope = Current.user.favorite_recipes.eager_load(:recipe).merge(Recipe.visible_to(Current.user)).order(id: :desc)
+    scope = Current.user.favorite_recipes.eager_load(:recipe).merge(Recipe.visible_to(Current.user)).preload(recipe: { recipe_items: :item }).order(id: :desc)
     page = Paginate.for(scope: scope, page: params.permit(:page)[:page], per_page: params.permit(:per_page)[:per_page])
     render json: {
       code: Api::ResponseCodes::OK, favorite_recipes: page[:records].map { |favorite| serialize(favorite) },

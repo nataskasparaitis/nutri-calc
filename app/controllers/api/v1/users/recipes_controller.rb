@@ -93,6 +93,11 @@ class Api::V1::Users::RecipesController < ApplicationController
 
   def recipe_attributes
     attributes = serving_attributes
+    if params.key?(:image_url)
+      raise ActionController::ParameterMissing, :image_url unless params[:image_url].nil? || params[:image_url].is_a?(String)
+
+      attributes[:image_url] = params[:image_url]
+    end
     attributes[:visibility] = params.expect(:visibility) if params.key?(:visibility)
     attributes[:description] = params[:description] if params.key?(:description) && (params[:description].nil? || params[:description].is_a?(String))
     if params.key?(:cooked_weight_grams)
