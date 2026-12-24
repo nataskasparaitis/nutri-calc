@@ -12,7 +12,9 @@ class Retail::Match
     barcode = @data[:barcode]
     exact = Item.active.find_by(gtin: barcode.rjust(14, "0")) if Items::Barcode.valid?(barcode)
     item = known || exact
+    rejected = ListingReview.rejected(@store, @data[:external_id])
     conflicts = []
+    conflicts << :rejected if item && rejected.include?(item.id)
     conflicts << :identity if known && listing.original_name != @data[:name]
     conflicts << :barcode if barcode && (!exact || exact != item) && item
     conflicts << :deleted if item&.deleted_at
@@ -26,7 +28,7 @@ class Retail::Match
     {
       matched_id: (item.id if item && conflicts.empty?),
       conflicts: conflicts,
-      candidates: ([ item, exact ].compact + suggestions).uniq.first(5).map { |candidate| evidence(candidate) }
+      candidates: ([ item, exact ].compact + suggestions).uniq.reject { |candidate| rejected.include?(candidate.id) }.first(5).map { |candidate| evidence(candidate) }
     }
   end
 

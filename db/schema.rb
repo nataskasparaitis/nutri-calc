@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_191300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_191400) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -107,6 +107,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191300) do
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true
     t.index ["name", "active"], name: "idx_name_active", unique: true
+  end
+
+  create_table "listing_reviews", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "store_id", null: false
+    t.string "external_id", limit: 150, null: false
+    t.bigint "user_id"
+    t.bigint "item_id"
+    t.string "decision", null: false
+    t.bigint "import_row_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["import_row_id"], name: "index_listing_reviews_on_import_row_id"
+    t.index ["item_id"], name: "index_listing_reviews_on_item_id"
+    t.index ["store_id", "external_id", "id"], name: "index_listing_reviews_on_store_id_and_external_id_and_id"
+    t.index ["store_id"], name: "index_listing_reviews_on_store_id"
+    t.index ["user_id"], name: "index_listing_reviews_on_user_id"
   end
 
   create_table "recipe_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -212,6 +228,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191300) do
   add_foreign_key "import_rows", "retail_imports", on_delete: :cascade
   add_foreign_key "item_prices", "store_items", on_delete: :cascade
   add_foreign_key "items", "users", column: "creator_id", name: "fk_items_creator_id", on_delete: :nullify
+  add_foreign_key "listing_reviews", "import_rows", on_delete: :nullify
+  add_foreign_key "listing_reviews", "items"
+  add_foreign_key "listing_reviews", "stores"
+  add_foreign_key "listing_reviews", "users", on_delete: :nullify
   add_foreign_key "recipe_items", "items", name: "fk_recipe_items_item_id"
   add_foreign_key "recipe_items", "recipes", name: "fk_recipe_items_recipe_id", on_delete: :cascade
   add_foreign_key "recipes", "users", name: "fk_recipes_user_id", on_delete: :cascade
