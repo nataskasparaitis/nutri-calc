@@ -26,7 +26,8 @@ export default defineConfig({
       env,
       timeout: 120000,
     },
-    { command: "npm run preview -- --host 127.0.0.1 --port 4174", url: baseURL, env },
+    // Test preview serves the existing build on its own strict loopback port, even during a desktop trial.
+    { command: "npm run preview -- --host 127.0.0.1 --port 4174 --bypass-lock", url: baseURL, env },
   ],
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 940 } } },
