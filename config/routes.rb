@@ -27,6 +27,7 @@ Rails.application.routes.draw do
       end
       resources :listing_reviews, only: %i[index create]
       get "items/:id/offers", to: "comparisons#show"
+      get "stores/:id/refresh_status", to: "retail#status"
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users
