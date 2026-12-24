@@ -65,10 +65,15 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         />
       </div>
       <h3>Nutrition per 100 g</h3>
+      <p className="small muted">
+        Leave a field blank if the label does not list it. Enter 0 only for a known zero. Clearing a
+        value marks it unknown.
+      </p>
       <div className="pair">
         {keys.map((k) => (
           <Field
             key={k}
+            placeholder="Unknown"
             label={names[k] + (k === "calories" ? " (kcal)" : " (g)")}
             inputMode="decimal"
             {...props(`${k}_per_100g`)}
