@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Pricing::RecipeCost
+  attr_reader :store
+
   def initialize(recipe, store, options, portion: nil)
     @portion = portion
     @recipe = recipe

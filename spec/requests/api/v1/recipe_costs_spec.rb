@@ -38,6 +38,24 @@ RSpec.describe "Cost of food used" do
     expect(json["total_cents"]).to eq(600)
   end
 
+  it "ranks tied complete stores independently from cheaper partial coverage" do
+    ingredient(200, 200)
+    ingredient(50, 100)
+    other = create(:store)
+    partial = create(:store)
+    StoreItem.where(store: store).each do |original|
+      listing = create(:store_item, item: original.item, store: other, package_weight_grams: 500)
+      create(:item_price, store_item: listing, price_cents: original.item_prices.first.price_cents)
+    end
+    get "#{path}s"
+    expect(json["cheapest_store_ids"]).to contain_exactly(store.id, other.id)
+    expect(json["ranked"].first["total_cents"]).to eq(90)
+    expect(json["incomplete"].map { |row| row.dig("store", "id") }).to include(partial.id)
+    sign_in_as(create(:user))
+    get "#{path}s"
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it "rounds only the final sum" do
     2.times { ingredient(2, 100) }
     get path, params: { store_id: store.id }
