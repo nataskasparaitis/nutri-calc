@@ -1,0 +1,19 @@
+meta {
+  name: Compare batch costs across stores
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/costs
+  body: none
+  auth: none
+}
+
+tests {
+  test("Compare batch costs across stores", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.ranked.map(r => r.total_cents)).to.deep.equal([44,62]);
+  });
+}

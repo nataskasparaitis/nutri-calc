@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 class Api::V1::RecipeCostsController < Api::V1::CatalogController
+  def index
+    estimates = Store.where(enabled: true).order(:id).map { |store| estimate(store) }
+    complete, incomplete = estimates.partition(&:complete?)
+    ranked = complete.sort_by { |cost| [ cost.subtotal, cost.store.id ] }
+    lowest = ranked.take_while { |cost| cost.subtotal == ranked.first.subtotal }
+    respond({
+      basis: "ingredients_used", cheapest_store_ids: lowest.map { |cost| cost.store.id },
+      ranked: ranked.map(&:details), incomplete: incomplete.map(&:details)
+    })
+  end
+
   def show
     store = Store.where(enabled: true).find(food_id(:store_id))
     respond(estimate(store).details)
