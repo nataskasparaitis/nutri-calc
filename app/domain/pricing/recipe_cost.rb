@@ -8,7 +8,12 @@ class Pricing::RecipeCost
     @recipe = recipe
     @store = store
     @ingredients = recipe.recipe_items.to_a
-    @offers = Pricing::Market.new([ store ], options).offers(@ingredients.map(&:item_id)).group_by { |row| row[:item_id] }
+    by_item = @ingredients.index_by(&:item_id)
+    offers = Pricing::Market.new([ store ], options).offers(by_item.keys) do |listing|
+      size = listing.package_weight_grams
+      (by_item.fetch(listing.item_id).grams / size).ceil if size
+    end
+    @offers = offers.group_by { |row| row[:item_id] }
   end
 
   def details
@@ -44,11 +49,10 @@ class Pricing::RecipeCost
 
   def lines
     @lines ||= @ingredients.filter_map do |ingredient|
-      choices = @offers.fetch(ingredient.item_id, []).filter_map do |offer|
+      choices = @offers.fetch(ingredient.item_id, []).map do |offer|
         grams = offer[:listing][:package_weight_grams]
-        next unless grams
-
-        amount = offer[:quote][:total_cents] * ingredient.grams / grams.to_d
+        quote = offer[:quote]
+        amount = quote[:total_cents] * ingredient.grams / (grams.to_d * quote[:packs])
         offer.merge(grams: ingredient.grams.to_f, cost_cents: amount)
       end
       choices.min_by { |line| line[:cost_cents] }

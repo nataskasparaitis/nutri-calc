@@ -26,6 +26,6 @@ class Api::V1::RecipeCostsController < Api::V1::CatalogController
   end
 
   def estimate(store)
-    Pricing::RecipeCost.new(recipe, store, quote_options.merge(packs: 1), portion: (positive_amount(:grams) if params.key?(:grams)))
+    Pricing::RecipeCost.new(recipe, store, quote_options, portion: (positive_amount(:grams) if params.key?(:grams)))
   end
 end
