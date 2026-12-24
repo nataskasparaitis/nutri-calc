@@ -8,6 +8,14 @@ class ListingReview < ApplicationRecord
 
   validates :decision, inclusion: { in: %w[link separate reject] }
 
+  def self.with_revisions(rows)
+    keys = rows.map { |row| [ row.retail_import.store_id, row.proposal.fetch("external_id") ] }
+    return [] if keys.empty?
+
+    revisions = where([ :store_id, :external_id ] => keys).group(:store_id, :external_id).maximum(:id)
+    rows.zip(keys).map { |row, key| row.details.merge(revision: revisions[key]) }
+  end
+
   def self.for_row(row)
     where(store: row.retail_import.store, external_id: row.proposal.fetch("external_id")).order(id: :desc)
   end
