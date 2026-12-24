@@ -1,0 +1,23 @@
+meta {
+  name: Undo purchase
+  type: http
+  seq: 17
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"purchased":false}
+}
+
+tests {
+  test("Undo purchase", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.item.purchased).to.equal(false);
+  });
+}

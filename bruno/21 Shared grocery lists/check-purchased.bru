@@ -1,0 +1,23 @@
+meta {
+  name: Check purchased
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"purchased":true}
+}
+
+tests {
+  test("Check purchased", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.item.purchased).to.equal(true);
+  });
+}
