@@ -1,0 +1,15 @@
+meta {
+  name: Manual import approval
+  seq: 8
+}
+
+docs {
+  Send these requests individually after inspecting folder 04. They skip collection runs.
+  Use an admin session. Set reviewRowId from a row in the preview and reviewRevision
+  from the review queue, or leave reviewRevision empty for a first decision.
+  Check the store, original name, quantity, nutrition, identity and price first.
+
+  Send one decision. Set linkedItemId for Link or Reject. Confirm publishes the selected
+  row using the latest revision saved by the decision request. Always check the returned
+  result. A failed row leaves the catalog unchanged. Never confirm an unreviewed item.
+}

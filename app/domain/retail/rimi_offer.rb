@@ -11,6 +11,10 @@ class Retail::RimiOffer
     return unless @container && @offer["priceCurrency"] == "EUR" && @offer["availability"].to_s.end_with?("InStock")
 
     amount = cents(@offer["price"])
+    shown = @container.css(".price > span").text.strip
+    fraction = @container.css(".price sup").text.strip
+    return if shown.present? && cents("#{shown}.#{fraction}") != amount
+
     prior = @container.css(".price__old-price, .card__old-price").map { |node| cents(node.text) }.uniq
     return unless amount && prior.size <= 1
 

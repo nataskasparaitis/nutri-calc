@@ -13,8 +13,7 @@ Rails.application.routes.draw do
       post "password_resets", to: "password_resets#create"
       patch "password_resets", to: "password_resets#update"
       resources :stores, only: :index
-      resources :store_items, only: %i[index create]
-      resources :store_items, only: [] do
+      resources :store_items, only: %i[index create] do
         get :quote, on: :member
         get :trend, on: :member
         post :refresh, on: :member
@@ -35,7 +34,7 @@ Rails.application.routes.draw do
       end
       get "alternative_groups/:id/offers", to: "comparisons#alternatives"
       resources :public_recipes, only: %i[index show], constraints: { id: /\d+/ }
-      resources :grocery_lists do
+      resources :grocery_lists, only: %i[index create show update destroy] do
         get :basket, on: :member
         resources :grocery_items, only: %i[index create update] do
           patch :link, on: :member

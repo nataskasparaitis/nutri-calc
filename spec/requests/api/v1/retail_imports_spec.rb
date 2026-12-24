@@ -47,6 +47,7 @@ RSpec.describe "Private import previews" do
     id = start(product_url)
     admin.update!(admin: false)
     expect { RetailPreviewJob.perform_now(id) }.not_to change(ImportRow, :count)
+    expect(RetailImport.find(id).state).to eq("cancelled")
     post path
     expect(response).to have_http_status(:forbidden)
   end

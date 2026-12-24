@@ -10,6 +10,7 @@ class StoreItem < ApplicationRecord
   validates :external_id, presence: true, length: { maximum: 150 }, uniqueness: { scope: :store_id }
   validates :original_name, presence: true, length: { maximum: 255 }
   validates :source_url, length: { maximum: 2048 }, format: { with: /\Ahttps:\/\/[^\s]+\z/ }
+  before_validation :inherit_package, on: :create, if: :item
   validate :matching_package, if: :item
 
   scope :confirmed, -> { joins(:item).merge(Item.active) }
@@ -20,6 +21,12 @@ class StoreItem < ApplicationRecord
   end
 
   private
+
+  def inherit_package
+    return if HasPackage::FIELDS.any? { |key| !read_attribute_before_type_cast(key).nil? }
+
+    assign_attributes(item.package_attributes)
+  end
 
   def matching_package
     HasPackage::FIELDS.each do |field|

@@ -12,6 +12,7 @@ class Item < ApplicationRecord
 
   belongs_to :creator, class_name: "User", optional: true, inverse_of: :created_items
 
+  has_many :store_items
   has_many :recipe_items
   has_many :favorite_items
   has_many :food_log_entries
@@ -21,6 +22,7 @@ class Item < ApplicationRecord
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
   normalizes :image_url, with: ->(url) { url.strip.presence }
 
+  validate :compatible_listings, on: :update
   validate :valid_barcode, unless: -> { barcode.nil? }
 
   validates :name,
@@ -37,6 +39,14 @@ class Item < ApplicationRecord
   validates(*GRAMS_PER_100G, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
   private
+
+  def compatible_listings
+    HasPackage::FIELDS.each do |field|
+      next unless will_save_change_to_attribute?(field) && public_send(field)
+
+      errors.add(field, "conflicts with a verified listing") if store_items.where.not(field => public_send(field)).exists?
+    end
+  end
 
   def valid_barcode
     errors.add(:barcode, :invalid) unless Items::Barcode.valid?(barcode)

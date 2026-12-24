@@ -29,7 +29,9 @@ RSpec.describe "Unit price comparisons" do
     offer(100, 50, nil)
     offer(900, 399, 25, brand: "Other")
     offer(500, 300, 22)
-    create(:item_price, store_item: create(:store_item, item: first))
+    unknown = create(:store_item, item: first)
+    unknown.update!(package_weight_grams: nil)
+    create(:item_price, store_item: unknown)
     get path
     expect(json["pagination"]["total_entries"]).to eq(5)
     get path, params: { maximum_price: 7, minimum_protein: 18, brand: "Farm", discounts_only: true, per_page: 1 }

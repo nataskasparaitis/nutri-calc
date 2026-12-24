@@ -15,6 +15,7 @@ class ItemPrice < ApplicationRecord
   validates(*MONEY, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100_000_000 }, allow_nil: true)
   validates :checked_at, presence: true
   validates :available, inclusion: { in: [ true, false ] }
+  validates :store_terms, length: { maximum: 255 }
   validates :loyalty, :coupon, length: { in: 1..100 }, allow_nil: true
   validates :buy, :pay, :limit_packs, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
   validate :consistent_prices
@@ -58,6 +59,7 @@ class ItemPrice < ApplicationRecord
   private
 
   def consistent_prices
+    errors.add(:buy, :invalid) if buy && (discount_price_cents || advertised_price_cents || price_cents.nil?)
     errors.add(:discount_price_cents, :invalid) if price_cents && discount_price_cents && discount_price_cents >= price_cents
     errors.add(:advertised_price_cents, :invalid) if advertised_price_cents && (price_cents || discount_price_cents)
     errors.add(:valid_until, :invalid) if valid_from && valid_until && valid_until <= valid_from

@@ -1,0 +1,27 @@
+meta {
+  name: Refresh approved listing
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store_items/{{approvedListingId}}/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":"{{approvedStoreId}}"}
+}
+
+script:pre-request {
+  bru.runner.skipRequest();
+}
+
+tests {
+  test("Refresh approved listing", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.outcome).to.equal("verified");
+  });
+}
