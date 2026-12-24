@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 class Api::V1::ComparisonsController < Api::V1::CatalogController
+  def alternatives
+    group = AlternativeGroup.find(food_id(:id))
+    filters = params.permit(:brand, :discounts_only).to_h.symbolize_keys
+    filters[:minimum_protein] = positive_amount(:minimum_protein) if params.key?(:minimum_protein)
+    filters[:maximum_price] = positive_amount(:maximum_price) if params.key?(:maximum_price)
+    results = Pricing::Alternatives.new(group, market).call(filters)
+    page = Paginate.for(scope: results, page: params[:page], per_page: params[:per_page])
+    respond({ offers: page[:records], pagination: page[:pagination], unit: group.unit })
+  end
+
   def show
     respond(market.compare(Item.active.find(food_id(:id))))
   end

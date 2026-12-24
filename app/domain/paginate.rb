@@ -10,12 +10,18 @@ class Paginate
 
   def run
     {
-      records: scope.limit(per_page_limit).offset(offset),
+      records: records,
       pagination: pagination
     }
   end
 
   private
+
+  def records
+    return scope.drop(offset).first(per_page_limit) if scope.is_a?(Array)
+
+    scope.limit(per_page_limit).offset(offset)
+  end
 
   def per_page_limit
     requested = per_page.to_s.to_i
