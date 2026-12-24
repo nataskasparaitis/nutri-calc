@@ -18,6 +18,7 @@ Rails.application.routes.draw do
         get :quote, on: :member
         resources :prices, only: %i[index create]
       end
+      post "retail/validate", to: "retail#validate_link"
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users
