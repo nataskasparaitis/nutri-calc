@@ -1,0 +1,23 @@
+meta {
+  name: Compare cost per 100 g protein
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}/offers?rank=protein_cost
+  body: none
+  auth: none
+}
+
+params:query {
+  rank: protein_cost
+}
+
+tests {
+  test("Compare cost per 100 g protein", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.offers[0].eur_per_100g_protein).to.equal(2220);
+  });
+}

@@ -14,6 +14,15 @@ RSpec.describe "Unit price comparisons" do
     food
   end
 
+  it "ranks by verified protein yield and excludes unknown or zero values" do
+    offer(1000, 600, 20)
+    offer(500, 200, 10)
+    offer(500, 50, 0)
+    offer(500, 40, nil)
+    get path, params: { rank: "protein_cost" }
+    expect(json["offers"].pluck("eur_per_100g_protein")).to eq([ 3, 4 ])
+  end
+
   it "applies all filters before pagination and never ranks a pack without size" do
     first = offer(500, 399, 20, discount: 300)
     offer(1000, 900, 20, discount: 800)
