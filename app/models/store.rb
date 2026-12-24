@@ -16,6 +16,6 @@ class Store < ApplicationRecord
 
   def details
     retailer, channel, coverage = SOURCES.fetch(source)
-    { id: id, retailer: retailer, channel: channel, coverage: coverage, area: area, source: source }
+    { imports_available: Retail::Sources.for(self).present?, id: id, retailer: retailer, channel: channel, coverage: coverage, area: area, source: source }
   end
 end

@@ -3,6 +3,12 @@
 class Api::V1::RetailController < Api::V1::CatalogController
   before_action :require_admin
 
+  def lastmile
+    store = Store.find(food_id(:store_id))
+    row = params.permit(:seller, :branch, :area, :available, :price_cents).to_h.symbolize_keys
+    respond({ supported: false, reason: Retail::Lastmile.inspect_row(store, row) })
+  end
+
   def status
     store = Store.find(food_id(:id))
     fields = store.attributes.slice("last_attempt_at", "last_success_at", "last_failure_at", "next_check_at")

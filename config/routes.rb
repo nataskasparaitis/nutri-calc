@@ -43,6 +43,7 @@ Rails.application.routes.draw do
         end
         resources :members, only: %i[index create destroy], controller: :grocery_members
       end
+      post "retail/lastmile", to: "retail#lastmile"
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users
