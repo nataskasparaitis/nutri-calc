@@ -1,0 +1,39 @@
+import type { Page } from "../api/client"
+export const keys = ["calories", "protein", "carbohydrate", "fat", "fiber", "salt"] as const
+export type Nutrient = (typeof keys)[number]
+export const names = {
+  calories: "Energy",
+  protein: "Protein",
+  carbohydrate: "Carbs",
+  fat: "Fat",
+  fiber: "Fiber",
+  salt: "Salt",
+}
+export type Nutrition = Record<Nutrient, number | null>
+export type Daily = {
+  date: string
+  nutrition: Record<Nutrient, { consumed: number; remaining: number | null; goal: number | null }>
+  missing_counts: Record<Nutrient, number>
+  unknown_entries: number
+}
+export const meals = ["breakfast", "lunch", "dinner", "snack"] as const
+export type Meal = (typeof meals)[number]
+export const mealName = (meal: string | null) =>
+  meal ? meal.charAt(0).toUpperCase() + meal.slice(1) : "Unassigned"
+type Source = { id: number; name: string }
+export type Entry = {
+  id: number
+  eaten_on: string
+  meal: Meal | null
+  grams: number
+  nutrition: Nutrition | null
+  item: Source | null
+  recipe: Source | null
+}
+export const entryName = (entry: Entry) =>
+  entry.item?.name ?? entry.recipe?.name ?? "Unavailable source"
+export type Entries = { food_log_entries: Entry[]; pagination: Page }
+export const entriesPath = (id: number, day: string, page: number) =>
+  "users/" + id + "/food_log_entries?eaten_on=" + day + "&page=" + page
+export const amount = (value: number | null | undefined, unit = "g") =>
+  value == null ? "Unknown" : value + " " + unit

@@ -1,0 +1,170 @@
+import { Link, useSearchParams } from "react-router-dom"
+import {
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  Plus,
+  Coffee,
+  Sun,
+  MoonStar,
+  Apple,
+  Utensils,
+} from "lucide-react"
+import { useRead } from "../api/client"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { Button, Loading } from "../ui/controls"
+import { Pager } from "../ui/Pager"
+import { isDay, localDay, shift, useDay } from "./date"
+import { meals, mealName, entryName, amount, entriesPath, type Daily, type Entries } from "./model"
+import { NutritionSummary } from "./NutritionSummary"
+import "./diary.css"
+
+function Calendar({ day, select }: { day: string; select: (value: string) => void }) {
+  const today = localDay()
+  return (
+    <div className="row wrap spread">
+      <div>
+        <h1>Food diary</h1>
+        <p className="muted" aria-live="polite">
+          {day === today ? "Today, " : ""}
+          {new Date(day + "T12:00:00").toLocaleDateString("en-GB", {
+            weekday: day === today ? undefined : "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
+        </p>
+      </div>
+      <div className="row wrap dates">
+        <Button
+          className="plain"
+          aria-label="Previous day"
+          disabled={day === "1000-01-01"}
+          onClick={() => select(shift(day, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+        <label className="row">
+          <CalendarDays size={18} />
+          <span className="sr">Diary date</span>
+          <input
+            type="date"
+            min="1000-01-01"
+            max="9999-12-31"
+            value={day}
+            onChange={(e) => {
+              if (isDay(e.target.value)) select(e.target.value)
+            }}
+          />
+        </label>
+        <Button
+          className="plain"
+          aria-label="Next day"
+          disabled={day === "9999-12-31"}
+          onClick={() => select(shift(day, 1))}
+        >
+          <ChevronRight />
+        </Button>
+        {day !== today && (
+          <Button className="soft" onClick={() => select(today)}>
+            Today
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+const icons = { breakfast: Coffee, lunch: Sun, dinner: MoonStar, snack: Apple, other: Utensils }
+function MealList({
+  data,
+  day,
+  select,
+}: {
+  data: Entries
+  day: string
+  select: (n: number) => void
+}) {
+  return (
+    <>
+      {[...meals, null].map((meal) => {
+        const Icon = icons[meal ?? "other"]
+        const entries = data.food_log_entries.filter((entry) => entry.meal === meal)
+        if (!meal && !entries.length) return null
+        return (
+          <section className="meal" key={meal ?? "none"}>
+            <div className="row spread">
+              <div className="row">
+                <span className={"symbol " + meal}>
+                  <Icon size={23} />
+                </span>
+                <div>
+                  <h3>{mealName(meal)}</h3>
+                  {!entries.length && data.pagination.total_pages <= 1 && (
+                    <small>Nothing logged</small>
+                  )}
+                </div>
+              </div>
+              <Link
+                className="btn soft"
+                aria-label={"Add food to " + mealName(meal)}
+                to={"/add?date=" + day + (meal ? "&meal=" + meal : "")}
+              >
+                <Plus size={19} />
+              </Link>
+            </div>
+            {entries.map((entry) => (
+              <div key={entry.id} className="row spread log">
+                <div>
+                  <strong>{entryName(entry)}</strong>
+                  <br />
+                  <small>{entry.grams} g</small>
+                </div>
+                <span>{amount(entry.nutrition?.calories, "kcal")}</span>
+              </div>
+            ))}
+          </section>
+        )
+      })}
+      <Pager page={data.pagination} select={select} />
+    </>
+  )
+}
+export function Diary() {
+  const day = useDay()
+  const [params, setParams] = useSearchParams()
+  const page = Number(params.get("page"))
+  const user = useAccount()
+  const totals = useRead<Daily>(user.id, "users/" + user.id + "/nutrition/daily?date=" + day)
+  const entries = useRead<Entries>(
+    user.id,
+    entriesPath(user.id, day, Number.isSafeInteger(page) && page > 0 ? page : 1),
+  )
+  return (
+    <div className="stack diary">
+      <Calendar day={day} select={(date) => setParams({ date })} />
+      <div className="dashboard">
+        <div className="stack">
+          {totals.isPending && <Loading>Loading nutrition…</Loading>}
+          <Failure error={totals.error} retry={totals.refetch} />
+          {totals.data && <NutritionSummary data={totals.data} />}
+        </div>
+        <section className="card meals">
+          <div className="row spread">
+            <h2>Meals</h2>
+            {entries.data && <small>{entries.data.pagination.total_entries} logged</small>}
+          </div>
+          {entries.isPending && <Loading>Loading meals…</Loading>}
+          <Failure error={entries.error} retry={entries.refetch} />
+          {entries.data && (
+            <MealList
+              data={entries.data}
+              day={day}
+              select={(n) => setParams({ date: day, page: String(n) })}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
