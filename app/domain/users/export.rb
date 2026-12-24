@@ -14,7 +14,7 @@ class Users::Export
         recipes: recipes,
         food_log_entries: food_log_entries,
         favorite_items: user.favorite_items.includes(:item).order(:id).map { |favorite| Items::Serialize.for(item: favorite.item) },
-        favorite_recipe_ids: user.favorite_recipes.order(:id).pluck(:recipe_id),
+        favorite_recipe_ids: user.favorite_recipes.where(recipe: Recipe.visible_to(user)).order(:id).pluck(:recipe_id),
         weight_entries: user.weight_entries.order(:measured_on).map { |entry| Users::WeightEntries::Serialize.for(entry: entry) },
         created_items: user.created_items.order(:id).map { |item| Items::Serialize.for(item: item).merge(deleted_at: item.deleted_at) }
       }

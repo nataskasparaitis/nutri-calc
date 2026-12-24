@@ -5,11 +5,11 @@ class FavoriteRecipe < ApplicationRecord
   belongs_to :recipe
 
   validates :recipe_id, uniqueness: { scope: :user_id }
-  validate :owned_recipe
+  validate :accessible_recipe
 
   private
 
-  def owned_recipe
-    errors.add(:recipe, :invalid) unless recipe && user_id == recipe.user_id
+  def accessible_recipe
+    errors.add(:recipe, :invalid) unless recipe && !recipe.deleted_at && (user_id == recipe.user_id || recipe.visibility == "public")
   end
 end

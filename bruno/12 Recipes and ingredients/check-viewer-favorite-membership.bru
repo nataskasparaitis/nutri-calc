@@ -1,0 +1,23 @@
+meta {
+  name: Check viewer favorite membership
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_recipes/membership?recipe_id={{recipeId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  recipe_id: {{recipeId}}
+}
+
+tests {
+  test("Check viewer favorite membership", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.favorite_id).to.equal(null);
+  });
+}
