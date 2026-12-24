@@ -14,6 +14,9 @@ tests {
   test("returns the item", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.fiber_per_100g).to.equal(null);
+    expect(res.getBody().item.salt_per_100g).to.equal(0);
+    expect(res.getBody().item.barcode).to.equal(bru.getVar('barcode'));
     expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
   });
 }
