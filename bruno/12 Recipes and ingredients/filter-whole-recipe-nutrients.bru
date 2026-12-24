@@ -1,0 +1,26 @@
+meta {
+  name: Filter whole recipe nutrients
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/api/v1/public_recipes?min_calories=400&max_calories=400&min_protein=0.02&item_ids={{itemId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  min_calories: 400
+  max_calories: 400
+  min_protein: 0.02
+  item_ids: {{itemId}}
+}
+
+tests {
+  test("Filter whole recipe nutrients", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.recipes.map(r => r.id)).to.include(Number(bru.getVar("recipeId")));
+  });
+}
