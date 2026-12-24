@@ -16,7 +16,7 @@ RSpec.describe Items::Create do
   end
 
   def create_item(**changes)
-    described_class.for(creator: creator, options: {}, **attributes, **changes)
+    described_class.for(creator: creator, attributes: attributes.merge(changes))
   end
 
   it "refuses creation outside the controller for a non-admin" do
@@ -51,5 +51,10 @@ RSpec.describe Items::Create do
   it "raises a validation error when a value is invalid" do
     expect { create_item(calories_per_100g: -1) }
       .to raise_error(ActiveRecord::RecordInvalid, /Calories per 100g must be greater than or equal to 0/)
+  end
+
+  it "drops protected fields while retaining unknown and measured values" do
+    item = create_item(creator_id: create(:user).id, deleted_at: Time.current, fiber_per_100g: nil)
+    expect(item).to have_attributes(creator: creator, deleted_at: nil, fiber_per_100g: nil, salt_per_100g: 0)
   end
 end

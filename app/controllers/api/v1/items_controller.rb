@@ -17,7 +17,7 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   def nutrition
-    item = Items::Show.for(id: params.expect(:id))
+    item = Item.active.find(params.expect(:id))
     grams = positive_amount(:grams)
     basis = Nutrition::Calculate.for(source: item)
     values = Nutrition::Calculate.portion(basis, grams)
@@ -28,13 +28,7 @@ class Api::V1::ItemsController < ApplicationController
   def create
     raise Users::Errors::AccessDenied unless Current.user.admin?
 
-    item = Items::Create.for(
-      creator: Current.user,
-      options: catalog_options,
-      image_url: params.permit(:image_url)[:image_url],
-      name: params.expect(:name),
-      **Item::NUTRIENTS.index_with(nil).merge(nutrient_attributes)
-    )
+    item = Items::Create.for(creator: Current.user, attributes: item_attributes.merge(name: params.expect(:name)))
 
     render json: {
       code: Api::ResponseCodes::OK,
@@ -47,7 +41,7 @@ class Api::V1::ItemsController < ApplicationController
     item = Items::Update.for(
       user: Current.user,
       id: params.expect(:id),
-      attributes: params.permit(:image_url, :name).to_h.merge(catalog_options).merge(nutrient_attributes)
+      attributes: item_attributes
     )
 
     render json: {
@@ -66,7 +60,7 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   def show
-    item = Items::Show.for(id: params.expect(:id))
+    item = Item.active.find(params.expect(:id))
 
     render json: {
       code: Api::ResponseCodes::OK,
@@ -89,6 +83,10 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   private
+
+  def item_attributes
+    params.permit(:image_url, :name).to_h.symbolize_keys.merge(catalog_options).merge(nutrient_attributes)
+  end
 
   def duplicate_item
     render_validation_error(base: "An active item already uses this name or barcode")
