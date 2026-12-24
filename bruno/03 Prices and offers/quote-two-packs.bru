@@ -1,0 +1,24 @@
+meta {
+  name: Quote two packs
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/store_items/{{rimiListing}}/quote?packs=2
+  body: none
+  auth: none
+}
+
+params:query {
+  packs: 2
+}
+
+tests {
+  test("Quote two packs", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.quote.total_cents).to.equal(222);
+    expect(body.quote.savings_cents).to.equal(136);
+  });
+}
