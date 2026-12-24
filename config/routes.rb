@@ -34,6 +34,7 @@ Rails.application.routes.draw do
         delete "items/:item_id", action: :remove, on: :member
       end
       get "alternative_groups/:id/offers", to: "comparisons#alternatives"
+      resources :public_recipes, only: :show, constraints: { id: /\d+/ }
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

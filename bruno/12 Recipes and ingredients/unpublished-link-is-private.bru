@@ -1,0 +1,17 @@
+meta {
+  name: Unpublished link is private
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{baseUrl}}/api/v1/public_recipes/{{recipeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Unpublished link is private", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
