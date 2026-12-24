@@ -2,6 +2,25 @@
 
 class GroceryItem < ApplicationRecord
   belongs_to :grocery_list
+  belongs_to :item, optional: true
+  belongs_to :alternative_group, optional: true
+
+  UNITS = { "grams" => "kg", "ml" => "litre", "pieces" => "piece", "packs" => "pack" }.freeze
+
+  def needs_review?
+    return true unless quantity && (item || alternative_group)
+    return true if item && item.deleted_at?
+    return false if unit == "packs"
+
+    expected = UNITS.fetch(unit)
+    return alternative_group.unit != expected if alternative_group
+
+    item.public_send(AlternativeGroup::UNITS.fetch(expected)).nil?
+  end
+
+  def details
+    attributes.merge("needs_review" => needs_review?)
+  end
   has_many :grocery_comments
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }

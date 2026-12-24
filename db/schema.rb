@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_193700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_193800) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -86,7 +86,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193700) do
     t.boolean "purchased", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "item_id"
+    t.bigint "alternative_group_id"
+    t.decimal "quantity", precision: 9, scale: 2
+    t.string "unit"
+    t.index ["alternative_group_id"], name: "index_grocery_items_on_alternative_group_id"
     t.index ["grocery_list_id"], name: "index_grocery_items_on_grocery_list_id"
+    t.index ["item_id"], name: "index_grocery_items_on_item_id"
   end
 
   create_table "grocery_lists", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -293,7 +299,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193700) do
   add_foreign_key "food_log_entries", "users", name: "fk_food_log_entries_user_id", on_delete: :cascade
   add_foreign_key "grocery_comments", "grocery_items", on_delete: :cascade
   add_foreign_key "grocery_comments", "users", on_delete: :cascade
+  add_foreign_key "grocery_items", "alternative_groups", on_delete: :nullify
   add_foreign_key "grocery_items", "grocery_lists", on_delete: :cascade
+  add_foreign_key "grocery_items", "items"
   add_foreign_key "grocery_lists", "users", on_delete: :cascade
   add_foreign_key "grocery_members", "grocery_lists", on_delete: :cascade
   add_foreign_key "grocery_members", "users", on_delete: :cascade
