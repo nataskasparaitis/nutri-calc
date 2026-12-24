@@ -1,0 +1,23 @@
+meta {
+  name: Set recipe notes
+  type: http
+  seq: 26
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"description":"Wash\nSlice and serve."}
+}
+
+tests {
+  test("Set recipe notes", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.recipe.description).to.include("Wash");
+  });
+}
