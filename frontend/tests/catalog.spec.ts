@@ -77,11 +77,16 @@ test("regular users can log foods but cannot open the creation form", async ({ p
 })
 
 test("failed and missing photos leave selectable foods with an icon", async ({ page }) => {
+  await page.route("https://images.invalid/missing", (route) =>
+    route.fulfill({ status: 404, contentType: "text/plain", body: "Image not found" }),
+  )
   await page.goto("/foods")
   await register(page)
   for (const name of ["Avižiniai", "Šokoladas"]) {
     await page.getByLabel("Search foods").fill(name)
     const tile = page.getByRole("button", { name: new RegExp(name) })
+    // Lazy photos load when their frame enters the viewport, even for very tall tiles.
+    await tile.locator(".food-photo").scrollIntoViewIfNeeded()
     await expect(tile.locator("svg")).toBeVisible()
     await expect(tile.locator("img")).toHaveCount(0)
     await tile.click()
