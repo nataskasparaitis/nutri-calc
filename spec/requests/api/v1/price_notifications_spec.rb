@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Watch transitions" do
   let(:owner) { create(:user) }
-  let(:listing) { create(:store_item, package_weight_grams: 500) }
+  let(:listing) { create(:store_item, item: create(:item, package_weight_grams: 500), package_weight_grams: 500) }
   let(:path) { "/api/v1/price_notifications" }
 
   def observe(cents, **extra)
