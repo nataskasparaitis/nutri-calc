@@ -5,6 +5,16 @@ RSpec.describe "Recipe discovery" do
   let!(:a) { create(:recipe, visibility: "public") }
   let!(:b) { create(:recipe, visibility: "public") }
 
+  it "searches public names and descriptions with literal, accent-insensitive text" do
+    a.update!(name: "Sūris_9%", description: "Šviežia varškė")
+    b.update!(name: "Surisx90")
+    create(:recipe, name: "Sūris_9%", description: "Šviežia varškė")
+    [ "SURIS_9%", "sviezia varske", "Varškė" ].each do |term|
+      get path, params: { search: term }
+      expect(json["recipes"].pluck("id")).to eq([ a.id ])
+    end
+  end
+
   it "combines Lithuanian text and all requested ingredients before paging" do
     a.update!(description: "Varškės apkepas")
     first = create(:recipe_item, recipe: a)

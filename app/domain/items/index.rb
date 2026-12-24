@@ -11,7 +11,7 @@ class Items::Index
     if Items::Barcode.valid?(term)
       scope = scope.where(gtin: term.rjust(14, "0"))
     elsif term.present?
-      scope = scope.where("LOCATE(?, items.name) > 0", term)
+      scope = scope.where("items.name LIKE ?", Sanitize::SearchPattern.for(term))
     end
 
     result = Paginate.for(
