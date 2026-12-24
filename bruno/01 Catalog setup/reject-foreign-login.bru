@@ -1,0 +1,26 @@
+meta {
+  name: Reject a cross-origin browser login
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: https://untrusted.invalid
+  X-Nutri-Client: web
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("Rejects the foreign origin before checking credentials", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
