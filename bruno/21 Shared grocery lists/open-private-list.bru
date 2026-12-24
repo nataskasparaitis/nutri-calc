@@ -1,0 +1,19 @@
+meta {
+  name: Open private list
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Open private list", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.list.name).to.equal('Sunday');
+  });
+}

@@ -1,0 +1,17 @@
+meta {
+  name: Delete shopping list
+  type: http
+  seq: 50
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Delete shopping list", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
