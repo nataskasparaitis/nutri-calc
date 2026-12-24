@@ -15,6 +15,9 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.refresh).to.have.property("next_check_at");
+    expect(body.capacity.interval_minutes).to.equal(15);
+    expect(body.capacity.batch_size).to.be.within(25, 100);
+    expect(body.capacity.over_capacity).to.equal(body.capacity.listings > body.capacity.maximum_per_window);
     expect(body.stale_after_hours).to.equal(48);
   });
 }
