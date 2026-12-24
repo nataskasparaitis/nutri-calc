@@ -1,0 +1,35 @@
+import { keys } from "../diary/model"
+import { positive, decimal, type Food } from "./food"
+export function canEdit(food: Food, id: number) {
+  return food.creator_id === id
+}
+export function attributes(input: FormData) {
+  const read = (key: string) => String(input.get(key) ?? "").trim()
+  const errors: Record<string, string> = {}
+  const fields: Record<string, string | number | null> = {
+    name: read("name"),
+    barcode: read("barcode") || null,
+    image_url: read("image_url") || null,
+  }
+  if (!fields.name) errors.name = "Enter a name."
+  if (fields.image_url && !/^https?:\/\//i.test(String(fields.image_url)))
+    errors.image_url = "Use an HTTP or HTTPS address."
+  if (fields.barcode && !/^(\d{8}|\d{12,14})$/.test(String(fields.barcode)))
+    errors.barcode = "Enter 8, 12, 13 or 14 digits."
+  if (read("serving_name") || read("serving_grams")) {
+    fields.serving_name = read("serving_name")
+    fields.serving_grams = positive(read("serving_grams"))
+    if (!fields.serving_name) errors.serving_name = "Name this serving."
+    if (!fields.serving_grams) errors.serving_grams = "Enter a positive weight in grams."
+  }
+  for (const k of keys) {
+    const key = k + "_per_100g"
+    const text = read(key)
+    const value = decimal(text)
+    const max = k === "calories" ? 999.99 : 100
+    if (text && (value === null || value > max))
+      errors[key] = "Enter 0 to " + max + " with up to two decimals."
+    fields[key] = value
+  }
+  return { errors, fields }
+}

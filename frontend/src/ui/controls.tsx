@@ -125,8 +125,8 @@ export function Confirm({
     </Dialog>
   )
 }
-export function Unsaved({ dirty }: { dirty: boolean }) {
-  const blocker = useBlocker(dirty)
+export function Unsaved({ dirty, bypass }: { dirty: boolean; bypass?: { current: boolean } }) {
+  const blocker = useBlocker(() => dirty && !bypass?.current)
   useEffect(() => {
     if (!dirty) return
     function warn(event: BeforeUnloadEvent) {
