@@ -123,3 +123,9 @@ bru run --env local --bail
 ```
 
 The collection creates a test item and a separate temporary user, exercises both roles, deletes the temporary user, retires the item and logs out. Use an isolated development database. A failed run can leave test data behind.
+
+## Deployment settings
+
+The optional Kamal configuration uses one amd64 host, a TLS proxy and a Solid Queue worker in Puma. Supply the server address in `DEPLOY_SERVER`, public DNS name in `APP_HOST`, image path in `DEPLOY_IMAGE`, registry host in `DEPLOY_REGISTRY` and registry username in `DEPLOY_REGISTRY_USER`. The app needs `DB_HOST`, `SMTP_ADDRESS` and `MAIL_FROM`. Override ports with `DB_PORT` and `SMTP_PORT` if needed.
+
+Provide `KAMAL_REGISTRY_PASSWORD`, `RAILS_MASTER_KEY`, `NUTRI_CALC_DATABASE_PASSWORD`, `SMTP_USERNAME` and `SMTP_PASSWORD` through private Kamal secrets. Provision the production databases described in `config/database.yml` and grant the application user access. Check DNS, TLS reachability, mail delivery and backups before going live. The API stores image URLs only.
