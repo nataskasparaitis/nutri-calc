@@ -8,6 +8,7 @@ class Recipes::Popular
       scope = scope.where("LOCATE(?, recipes.name) > 0 OR LOCATE(?, recipes.description) > 0", term, term)
     end
     scope = with_items(scope, params.expect(:item_ids)) if params.key?(:item_ids)
+    scope = Recipes::NutrientFilter.apply(scope, params)
     counts = FavoriteRecipe.select("recipe_id, COUNT(DISTINCT user_id) AS favorites").group(:recipe_id)
     scope.joins("LEFT JOIN (#{counts.to_sql}) AS votes ON votes.recipe_id = recipes.id")
       .select("recipes.*, COALESCE(votes.favorites, 0) AS favorite_count")

@@ -21,6 +21,23 @@ RSpec.describe "Recipe discovery" do
     expect(response).to have_http_status(:bad_request)
   end
 
+  it "checks inclusive whole-batch limits and excludes incomplete totals" do
+    item = create(:item, protein_per_100g: 25, fiber_per_100g: nil)
+    line = create(:recipe_item, recipe: a, item: item, grams: 200)
+    create(:recipe_item, recipe: b, item: create(:item, protein_per_100g: 49.99), grams: 100)
+    get path, params: { min_protein: 50, max_protein: 50, max_fat: 3 }
+    expect(json["recipes"].pluck("id")).to eq([ a.id ])
+    get path, params: { min_fiber: 0 }
+    expect(json["recipes"].pluck("id")).to eq([ b.id ])
+    line.update!(grams: 100)
+    get path, params: { min_protein: 50 }
+    expect(json["recipes"]).to be_empty
+    [ { min_salt: -1 }, { max_fat: "xx" }, { min_calories: 100, max_calories: 50 } ].each do |params|
+      get path, params: params
+      expect(response).to have_http_status(:bad_request)
+    end
+  end
+
   it "counts distinct favorites, includes zeroes and keeps private recipes out" do
     private_recipe = create(:recipe)
     private_recipe.user.favorite_recipes.create!(recipe: private_recipe)
