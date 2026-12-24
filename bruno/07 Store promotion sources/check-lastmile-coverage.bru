@@ -1,0 +1,23 @@
+meta {
+  name: Check LastMile coverage
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/lastmile
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":{{lastmileId}},"seller":"IKI","area":"Vilnius","branch":"North","available":true,"price_cents":155}
+}
+
+tests {
+  test("Check LastMile coverage", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(false);
+  });
+}
