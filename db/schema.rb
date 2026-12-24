@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_192400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_192700) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -162,6 +162,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_192400) do
     t.decimal "cooked_weight_grams", precision: 7, scale: 2
     t.string "serving_name", limit: 60
     t.decimal "serving_grams", precision: 7, scale: 2
+    t.text "description"
     t.index ["user_id", "name", "active"], name: "idx_user_id_name_active", unique: true
   end
 

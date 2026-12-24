@@ -93,6 +93,7 @@ class Api::V1::Users::RecipesController < ApplicationController
 
   def recipe_attributes
     attributes = serving_attributes
+    attributes[:description] = params[:description] if params.key?(:description) && (params[:description].nil? || params[:description].is_a?(String))
     if params.key?(:cooked_weight_grams)
       attributes[:cooked_weight_grams] = params[:cooked_weight_grams].nil? ? nil : positive_amount(:cooked_weight_grams)
     end
