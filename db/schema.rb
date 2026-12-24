@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_193400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_193500) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -76,6 +76,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193400) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_grocery_lists_on_user_id"
+  end
+
+  create_table "grocery_members", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "grocery_list_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grocery_list_id", "user_id"], name: "index_grocery_members_on_grocery_list_id_and_user_id", unique: true
+    t.index ["grocery_list_id"], name: "index_grocery_members_on_grocery_list_id"
+    t.index ["user_id"], name: "index_grocery_members_on_user_id"
   end
 
   create_table "import_rows", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -263,6 +273,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_193400) do
   add_foreign_key "food_log_entries", "recipes", name: "fk_food_log_entries_recipe_id", on_delete: :cascade
   add_foreign_key "food_log_entries", "users", name: "fk_food_log_entries_user_id", on_delete: :cascade
   add_foreign_key "grocery_lists", "users", on_delete: :cascade
+  add_foreign_key "grocery_members", "grocery_lists", on_delete: :cascade
+  add_foreign_key "grocery_members", "users", on_delete: :cascade
   add_foreign_key "import_rows", "retail_imports", on_delete: :cascade
   add_foreign_key "item_prices", "store_items", on_delete: :cascade
   add_foreign_key "items", "users", column: "creator_id", name: "fk_items_creator_id", on_delete: :nullify

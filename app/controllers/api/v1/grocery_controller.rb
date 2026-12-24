@@ -4,7 +4,7 @@ class Api::V1::GroceryController < Api::V1::CatalogController
   private
 
   def list
-    @list ||= GroceryList.accessible(Current.user).find(food_id(:id))
+    @list ||= GroceryList.accessible(Current.user).find(food_id(request.path_parameters.key?(:grocery_list_id) ? :grocery_list_id : :id))
   end
 
   def owned_list

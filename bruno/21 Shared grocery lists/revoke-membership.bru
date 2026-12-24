@@ -1,0 +1,17 @@
+meta {
+  name: Revoke membership
+  type: http
+  seq: 45
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/members/{{memberId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Revoke membership", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
