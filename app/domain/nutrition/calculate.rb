@@ -14,7 +14,7 @@ class Nutrition::Calculate
     totals = NUTRIENTS.index_with { 0.to_d }
     ingredients.each do |ingredient|
       item_values(ingredient.item).each do |key, amount|
-        totals[key] += amount * ingredient.grams / 100
+        totals[key] = totals[key] && amount && totals[key] + amount * ingredient.grams / 100
       end
     end
 
@@ -24,11 +24,11 @@ class Nutrition::Calculate
   def self.portion(basis, grams)
     return if basis.fetch(:weight).zero?
 
-    basis.fetch(:totals).transform_values { |value| value * grams / basis.fetch(:weight) }
+    basis.fetch(:totals).transform_values { |value| value && value * grams / basis.fetch(:weight) }
   end
 
   def self.numbers(values)
-    values.transform_values { |amount| amount.round(2).to_f }
+    values.transform_values { |amount| amount && amount.round(2).to_f }
   end
 
   private

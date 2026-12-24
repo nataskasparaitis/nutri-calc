@@ -13,7 +13,7 @@ class Users::Nutrition::Report
       day = days.fetch(entry.eaten_on)
       values = entry.nutrition
       if values
-        values.each { |key, amount| day[:totals][key] += amount }
+        values.compact.each { |key, amount| day[:totals][key] += amount }
       else
         day[:unknown_entries] += 1
       end

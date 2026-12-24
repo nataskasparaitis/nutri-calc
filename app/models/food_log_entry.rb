@@ -25,7 +25,7 @@ class FoodLogEntry < ApplicationRecord
   def nutrition
     basis = {
       weight: nutrition_snapshot.fetch("weight").to_d,
-      totals: nutrition_snapshot.fetch("totals").transform_values(&:to_d)
+      totals: nutrition_snapshot.fetch("totals").transform_values { |v| v&.to_d }
     }
     Nutrition::Calculate.portion(basis, grams)
   end
@@ -36,7 +36,7 @@ class FoodLogEntry < ApplicationRecord
     basis = Nutrition::Calculate.for(source: item || recipe)
     self.nutrition_snapshot = {
       "weight" => basis[:weight].to_s,
-      "totals" => basis[:totals].transform_values(&:to_s)
+      "totals" => basis[:totals].transform_values { |v| v&.to_s }
     }
   end
 

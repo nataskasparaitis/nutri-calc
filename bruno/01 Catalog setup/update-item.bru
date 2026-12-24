@@ -19,7 +19,7 @@ body:json {
     "calories_per_100g": 200,
     "fat_per_100g": 10,
     "carbohydrate_per_100g": 1,
-    "fiber_per_100g": 6.79,
+    "fiber_per_100g": null,
     "protein_per_100g": 0.01,
     "salt_per_100g": 0.8
   }
@@ -37,7 +37,7 @@ tests {
     expect(res.getBody().code).to.equal(0);
     expect(res.getBody().item.package_weight_grams).to.equal(500);
     expect(res.getBody().item.serving_grams).to.equal(75);
-    expect(res.getBody().item.fiber_per_100g).to.equal(6.79);
+    expect(res.getBody().item.fiber_per_100g).to.equal(null);
     expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
   });
 }

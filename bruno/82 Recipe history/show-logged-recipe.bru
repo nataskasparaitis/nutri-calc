@@ -17,6 +17,7 @@ tests {
     expect(body.code).to.equal(0);
     expect(body.food_log_entry.recipe.id).to.equal(Number(bru.getVar("recipeId")));
     expect(body.food_log_entry.nutrition.calories).to.equal(80);
+    expect(body.food_log_entry.nutrition.fiber).to.equal(null);
     expect(body.food_log_entry.grams).to.equal(50);
   });
 }
