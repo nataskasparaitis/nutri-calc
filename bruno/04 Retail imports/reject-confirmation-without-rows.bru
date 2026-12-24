@@ -1,0 +1,21 @@
+meta {
+  name: Reject confirmation without rows
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail_imports/{{previewId}}/confirm
+  body: json
+  auth: none
+}
+
+body:json {
+  {"rows":[]}
+}
+
+tests {
+  test("Reject confirmation without rows", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

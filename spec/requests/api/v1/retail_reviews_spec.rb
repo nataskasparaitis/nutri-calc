@@ -19,6 +19,7 @@ RSpec.describe "Listing decisions" do
     price = create(:item_price, store_item: listing)
     get path
     expect(json["rows"].pluck("id")).to eq([ row.id ])
+    row.update!(state: "published")
     first = decide("reject", bread)
     expect(decide("reject", bread)).to eq(first)
     expect(Retail::Match.new(store, row.proposal).call[:conflicts]).to include(:rejected)
@@ -35,7 +36,10 @@ RSpec.describe "Listing decisions" do
 
   it "allows a separate decision before a listing exists and rejects non-admins" do
     sign_in_as(admin)
-    expect(decide("separate")).to be_present
+    revision = decide("separate")
+    expect(revision).to be_present
+    row.update!(state: "published")
+    expect(decide("reject", bread, revision)).to be_present
     sign_in_as(create(:user))
     get path
     expect(response).to have_http_status(:forbidden)
