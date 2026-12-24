@@ -31,7 +31,10 @@ class Retail::Refresh
   end
 
   def fail_check(reason)
-    @listing.update_columns(failed_at: Time.current, failure: reason.to_s)
+    @listing.with_lock do
+      failure = @listing.failure == "ambiguous" ? "ambiguous" : reason.to_s
+      @listing.update_columns(failed_at: Time.current, failure: failure)
+    end
     reason
   end
 end

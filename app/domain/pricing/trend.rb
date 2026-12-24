@@ -12,7 +12,9 @@ class Pricing::Trend
     start = first.in_time_zone("Vilnius")
     history = @listing.item_prices.where(checked_at: start..@now).order(checked_at: :desc).map { |price| entry(price) }
     previous = history.drop(1).select { |row| row[:same_pack] }.filter_map { |row| row[:total_cents] }
-    current = Pricing::Quote.for(price: @listing.item_prices.order(checked_at: :desc).first, **@options)
+    current = unless @listing.failure == "ambiguous"
+      Pricing::Quote.for(price: @listing.item_prices.order(checked_at: :desc).first, **@options)
+    end
     {
       store: @listing.store.details, history: history, current: current,
       previous_low_cents: previous.min, sparse: previous.size < 2,

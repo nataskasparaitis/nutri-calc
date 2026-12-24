@@ -7,7 +7,7 @@ class Pricing::Market
   end
 
   def offers(items)
-    listings = StoreItem.confirmed.where(item: items, store: @stores)
+    listings = StoreItem.quotable.where(item: items, store: @stores)
     prices = ItemPrice.latest.where(store_item: listings).index_by(&:store_item_id)
     listings.includes(:store).filter_map do |listing|
       packs = block_given? ? yield(listing) : @options.fetch(:packs)

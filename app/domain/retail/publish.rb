@@ -21,7 +21,7 @@ class Retail::Publish
       @data = @row.proposal.deep_symbolize_keys.merge(input.fetch(:corrections, {}).symbolize_keys)
       publish(review)
     end
-  rescue Conflict, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+  rescue Conflict, Retail::Identity::Conflict, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     :failed
   end
 
@@ -34,7 +34,7 @@ class Retail::Publish
     status = listing.new_record? ? :linked : :updated
     item = review.item
     if item
-      validate_link!(item)
+      Retail::Identity.check!(listing, item, @row.proposal["barcode"], @data[:barcode])
     else
       item = Item.create!(@data.slice(*FIELDS).merge(creator: @row.retail_import.user))
       status = :created
@@ -46,15 +46,5 @@ class Retail::Publish
     end
     @row.update!(state: "published")
     status
-  end
-
-  def validate_link!(item)
-    item.lock!
-    raise Conflict if item.deleted_at || ListingReview.rejected(@store, @data[:external_id]).include?(item.id)
-
-    barcode = @data[:barcode]
-    return if barcode.blank?
-
-    raise Conflict unless Items::Barcode.valid?(barcode) && item.gtin == barcode.rjust(14, "0")
   end
 end

@@ -16,6 +16,8 @@ class Api::V1::ListingReviewsController < Api::V1::CatalogController
     item = Item.active.find(food_id(:item_id)) unless decision == "separate"
     review = Retail::Review.new(row, Current.user).record(decision, item, params[:revision])
     respond({ revision: review.id })
+  rescue Retail::Identity::Conflict
+    render_validation_error(item: "Product identity conflicts with the listing or a rejected match")
   rescue Retail::Review::Conflict
     render_validation_error(revision: "Reload the latest decision before changing it")
   end

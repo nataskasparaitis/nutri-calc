@@ -36,4 +36,25 @@ RSpec.describe "Isolated retailer checks" do
     post path
     expect(response).to have_http_status(:forbidden)
   end
+
+  it "keeps history but quarantines identity conflicts through outages until verified" do
+    sign_in_as(create(:user, admin: true))
+    listing.update!(package_weight_grams: 500)
+    price = create(:item_price, store_item: listing)
+    sample = { external_id: "150511", name: listing.original_name, price: { price_cents: 150 } }
+    allow(Retail::Rimi).to receive(:read).and_return(sample.merge(package_weight_grams: 400))
+    expect(refresh).to eq("ambiguous")
+    allow(Retail::Rimi).to receive(:read).and_raise(Retail::Client::Failure)
+    expect(refresh).to eq("unavailable")
+    get "/api/v1/items/#{listing.item_id}/offers"
+    expect(json["offers"]).to be_empty
+    get "/api/v1/store_items/#{listing.id}/trend"
+    expect(json["current"]).to be_nil
+    expect(json["history"].size).to eq(1)
+    PriceWatch.create!(user: create(:user), item: listing.item, unit: "pack", target_cents: 500)
+    expect { EvaluateWatchesJob.perform_now(price.id) }.not_to change(PriceNotification, :count)
+    allow(Retail::Rimi).to receive(:read).and_return(sample.merge(package_weight_grams: 500))
+    expect(refresh).to eq("verified")
+    expect(StoreItem.quotable).to include(listing)
+  end
 end
