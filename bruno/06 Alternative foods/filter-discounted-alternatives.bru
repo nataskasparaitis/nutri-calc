@@ -1,0 +1,26 @@
+meta {
+  name: Filter discounted alternatives
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}/offers?discounts_only=true&maximum_price=3&brand=Farm
+  body: none
+  auth: none
+}
+
+params:query {
+  discounts_only: true
+  maximum_price: 3
+  brand: Farm
+}
+
+tests {
+  test("Filter discounted alternatives", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.offers).to.have.length(1);
+    expect(body.unit).to.equal("kg");
+  });
+}
