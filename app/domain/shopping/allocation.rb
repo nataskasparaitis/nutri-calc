@@ -1,5 +1,5 @@
-# Dynamic programming by fraction of a requirement already supplied and
-# exact set of stores visited. Keep ties across store sets until the end.
+# frozen_string_literal: true
+
 class Shopping::Allocation
   class TooLarge < StandardError; end
 
@@ -9,57 +9,53 @@ class Shopping::Allocation
     @steps = 0
   end
 
-  def choices(lines, packs)
-    states = { [ 0, [] ] => [] }
-    packs.each do |pack|
-      needed = pack.required(lines)
-      next unless needed
-
-      previous = states.dup
-      previous.each do |(filled, stores), purchases|
-        remaining = ((1 - filled) * needed).ceil
-        1.upto(remaining) do |count|
-          step!
-          quote = pack.quote(count)
-          next unless quote
-
-          fraction = [ 1, filled + count / needed ].min
-          key = [ fraction, (stores | [ quote[:store_id] ]).sort ]
-          keep(states, key, purchases + [ quote ])
-        end
+  def solve(groups)
+    remaining = groups.values.flatten.tally
+    plans = [ Shopping::Plan.new ]
+    missing = []
+    groups.sort_by { |_, packs| packs.size }.each do |lines, packs|
+      packs.each { |pack| remaining[pack] -= 1 }
+      candidates = fill(plans, lines, packs, remaining)
+      if candidates.empty?
+        missing.concat(lines.map(&:id))
+      else
+        plans = candidates
       end
     end
-    states.filter_map { |(fraction, _), purchases| purchases if fraction == 1 }
-  end
 
-  def combine(groups)
-    plans = { [] => [] }
-    groups.each do |choices|
-      next_plans = {}
-      plans.each_value do |purchases|
-        choices.each do |option|
-          step!
-          combined = purchases + option
-          keep(next_plans, combined.pluck(:store_id).uniq.sort, combined)
-        end
-      end
-      plans = next_plans
-    end
-    plans.values.min_by { |plan| [ total(plan), plan.pluck(:store_id).uniq.length ] }
-  end
-
-  def total(plan)
-    plan.sum { |purchase| purchase[:total_cents] }
+    best = plans.min_by { |plan| [ plan.total, plan.stores.size ] }
+    { purchases: best.purchases, missing_ids: missing, total_cents: (best.total if missing.empty?) }
   end
 
   private
 
-  def keep(states, key, purchases)
-    states[key] = purchases unless states[key] && total(states[key]) <= total(purchases)
+  def fill(plans, lines, packs, remaining)
+    states = {}
+    plans.each { |plan| keep(states, 0, plan, remaining, packs) }
+    packs.each_with_index do |pack, index|
+      needed = pack.required(lines)
+      next unless needed
+
+      pending = packs.drop(index + 1)
+      previous = states
+      states = {}
+      previous.each do |(filled, _), plan|
+        keep(states, filled, plan, remaining, pending)
+        plan.portions(pack, (1 - filled) * needed) do |amount|
+          @steps += 1
+          raise TooLarge if @steps > MAX_STEPS
+
+          candidate = plan.add(pack, amount)
+          keep(states, filled + amount / needed, candidate, remaining, pending) if candidate
+        end
+      end
+    end
+    states.filter_map { |(filled, _), plan| plan if filled == 1 }
   end
 
-  def step!
-    @steps += 1
-    raise TooLarge if @steps > MAX_STEPS
+  # Only discard a plan when all future lines would see the same offer limits.
+  def keep(states, filled, plan, remaining, pending)
+    key = [ filled, plan.stores, plan.shared(remaining, pending) ]
+    states[key] = plan unless states[key] && states[key].total <= plan.total
   end
 end

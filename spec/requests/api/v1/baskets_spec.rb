@@ -87,4 +87,35 @@ RSpec.describe "Whole pack shopping" do
     get path, params: { split: true }
     expect(json["ranked"]).to be_empty
   end
+
+  it "applies a shared purchase limit once across exact and substitute lines" do
+    group = AlternativeGroup.create!(unit: "kg", name: "Bread")
+    group.alternatives.create!(item: item, brand: "Farm", review: "plain")
+    line(item, 1, "packs")
+    extra = list.grocery_items.create!(alternative_group: group, name: "Bread", quantity: 1, unit: "packs")
+    price(first, item, 200, discount_price_cents: 100, limit_packs: 1)
+    get path, params: { split: true }
+    expect(json.dig("ranked", 0, "total_cents")).to eq(300)
+    expect(json.dig("split", "total_cents")).to eq(300)
+    expect(json.dig("ranked", 0, "purchases").sole["packs"]).to eq(2)
+
+    extra.update!(quantity: 2)
+    other = create(:item, package_weight_grams: 500)
+    group.alternatives.create!(item: other, brand: "Other", review: "similar")
+    price(first, other, 200, discount_price_cents: 100, limit_packs: 1)
+    list.grocery_items.where(item: item).update_all(purchased: true)
+    get path, params: { split: true }
+    expect(json.dig("ranked", 0, "total_cents")).to eq(200)
+    expect(json["split"]).to include("total_cents" => 200, "savings_cents" => 0)
+  end
+
+  it "shares partly used packs before rounding" do
+    group = AlternativeGroup.create!(unit: "kg", name: "Bread")
+    group.alternatives.create!(item: item, brand: "Farm", review: "plain")
+    line(item, 200)
+    list.grocery_items.create!(alternative_group: group, name: "Bread", quantity: 300, unit: "grams")
+    price(first, item, 150)
+    get path, params: { split: true }
+    expect(json.dig("split", "total_cents")).to eq(150)
+  end
 end
