@@ -1,0 +1,19 @@
+meta {
+  name: Read price history
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/store_items/{{rimiListing}}/prices
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read price history", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.prices[0].discount_price_cents).to.equal(111);
+  });
+}

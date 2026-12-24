@@ -1,0 +1,23 @@
+meta {
+  name: Record barbora price
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store_items/{{barboraListing}}/prices
+  body: json
+  auth: none
+}
+
+body:json {
+  {"price_cents": 155}
+}
+
+tests {
+  test("Record barbora price", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.price.effective_price_cents).to.equal(155);
+  });
+}

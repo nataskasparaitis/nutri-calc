@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_190500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_190600) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -52,6 +52,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190500) do
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
+  end
+
+  create_table "item_prices", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "store_item_id", null: false
+    t.integer "price_cents"
+    t.integer "discount_price_cents"
+    t.integer "advertised_price_cents"
+    t.boolean "available", default: true, null: false
+    t.datetime "checked_at", null: false
+    t.datetime "valid_from"
+    t.datetime "valid_until"
+    t.string "loyalty"
+    t.string "coupon"
+    t.integer "buy"
+    t.integer "pay"
+    t.integer "limit_packs"
+    t.index ["store_item_id", "checked_at"], name: "index_item_prices_on_store_item_id_and_checked_at", unique: true
+    t.index ["store_item_id"], name: "index_item_prices_on_store_item_id"
   end
 
   create_table "items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -166,6 +184,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190500) do
   add_foreign_key "food_log_entries", "items", name: "fk_food_log_entries_item_id"
   add_foreign_key "food_log_entries", "recipes", name: "fk_food_log_entries_recipe_id", on_delete: :cascade
   add_foreign_key "food_log_entries", "users", name: "fk_food_log_entries_user_id", on_delete: :cascade
+  add_foreign_key "item_prices", "store_items", on_delete: :cascade
   add_foreign_key "items", "users", column: "creator_id", name: "fk_items_creator_id", on_delete: :nullify
   add_foreign_key "recipe_items", "items", name: "fk_recipe_items_item_id"
   add_foreign_key "recipe_items", "recipes", name: "fk_recipe_items_recipe_id", on_delete: :cascade

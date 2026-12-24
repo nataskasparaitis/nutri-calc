@@ -1,0 +1,23 @@
+meta {
+  name: Record rimi price
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store_items/{{rimiListing}}/prices
+  body: json
+  auth: none
+}
+
+body:json {
+  {"price_cents": 179, "discount_price_cents": 111}
+}
+
+tests {
+  test("Record rimi price", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.price.effective_price_cents).to.equal(111);
+  });
+}
