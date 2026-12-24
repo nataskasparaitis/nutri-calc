@@ -45,6 +45,7 @@ Rails.application.routes.draw do
       end
       post "retail/lastmile", to: "retail#lastmile"
       resources :price_watches, only: %i[index create update destroy]
+      resources :price_notifications, only: %i[index update]
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

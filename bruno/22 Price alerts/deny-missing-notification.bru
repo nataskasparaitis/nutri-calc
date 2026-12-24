@@ -1,0 +1,17 @@
+meta {
+  name: Deny missing notification
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/price_notifications/9999999999999
+  body: none
+  auth: none
+}
+
+tests {
+  test("Deny missing notification", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
