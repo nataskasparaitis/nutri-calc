@@ -35,6 +35,8 @@ tests {
   test("updates the item", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.package_weight_grams).to.equal(500);
+    expect(res.getBody().item.serving_grams).to.equal(75);
     expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
   });
 }

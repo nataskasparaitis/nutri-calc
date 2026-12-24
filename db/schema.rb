@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_181300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_190000) do
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "item_id", null: false
@@ -72,6 +72,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_181300) do
     t.decimal "serving_grams", precision: 7, scale: 2
     t.string "barcode", limit: 14
     t.virtual "gtin", type: :string, limit: 14, as: "lpad(`barcode`,14,_utf8mb4'0')"
+    t.decimal "package_weight_grams", precision: 9, scale: 2
+    t.decimal "package_volume_ml", precision: 9, scale: 2
+    t.integer "package_count"
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true
     t.index ["name", "active"], name: "idx_name_active", unique: true

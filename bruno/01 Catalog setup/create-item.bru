@@ -12,6 +12,8 @@ post {
 
 body:json {
   {
+    "package_weight_grams": 500,
+    "package_count": 2,
     "barcode": "{{barcode}}",
     "image_url": "{{imageUrl}}",
     "name": "{{itemName}}",
@@ -41,6 +43,7 @@ tests {
   test("creates the item", function () {
     expect(res.getStatus()).to.equal(201);
     expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().item.package_weight_grams).to.equal(500);
     expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
   });
 }

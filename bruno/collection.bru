@@ -5,7 +5,10 @@ docs {
   Set BRUNO_ADMIN_EMAIL and BRUNO_ADMIN_PASSWORD in the process environment or override
   adminEmail and adminPassword with private Bruno variables. Use a development admin account.
 
-  Run the whole collection in sequence. It signs in as the admin to create a catalog item,
+  Folders are numbered in execution order. Run the whole collection in sequence.
+  Catalog setup creates the item used later. Registration opens a separate user session.
+  Run cleanup folders last. Individual folders depend on the IDs set by earlier requests.
+  It signs in as the admin to create a catalog item,
   logs out and registers a separate test user. The regular user cannot create catalog items.
   The remaining requests exercise recipes, ingredients, favorites and the food log, then
   delete the test account. The admin signs back in to retire the test item and logs out.
