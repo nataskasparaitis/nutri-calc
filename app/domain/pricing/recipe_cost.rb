@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class Pricing::RecipeCost
-  def initialize(recipe, store, options)
+  def initialize(recipe, store, options, portion: nil)
+    @portion = portion
     @recipe = recipe
     @store = store
     @ingredients = recipe.recipe_items.to_a
@@ -10,7 +11,7 @@ class Pricing::RecipeCost
 
   def details
     {
-      store: @store.details, missing_item_ids: missing, complete: complete?,
+      portion_costs: portions, store: @store.details, missing_item_ids: missing, complete: complete?,
       subtotal_cents: subtotal.round, total_cents: (subtotal.round if complete?),
       ingredients: lines.map { |line| line.merge(cost_cents: line[:cost_cents].round) }
     }
@@ -25,6 +26,15 @@ class Pricing::RecipeCost
   end
 
   private
+
+  def portions
+    weight = @recipe.cooked_weight_grams || @ingredients.sum(&:grams)
+    amounts = { per_100g: 100, serving: @recipe.serving_grams, requested: @portion }
+    costs = amounts.transform_values do |grams|
+      (subtotal * grams / weight).round if grams && complete? && weight.positive?
+    end
+    { weight_grams: weight.to_f, requested_grams: @portion&.to_f, cents: costs }
+  end
 
   def missing
     @missing ||= @ingredients.map(&:item_id) - lines.pluck(:item_id)
