@@ -15,5 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.notifications).to.be.an('array');
+    const events = body.notifications.map(n => [n.price_watch_id, n.offer.listing.id, n.offer.quote.checked_at].join('/'));
+    expect(new Set(events).size).to.equal(events.length);
   });
 }

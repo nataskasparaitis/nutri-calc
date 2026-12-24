@@ -43,4 +43,17 @@ RSpec.describe "Watch transitions" do
     observe(150, discount_price_cents: 80)
     expect(PriceNotification.count).to eq(2)
   end
+
+  it "reconciles delayed jobs, including a return to the qualifying range" do
+    PriceWatch.create!(user: owner, item: listing.item, unit: "pack", target_cents: 150)
+    observe(100, checked_at: 5.minutes.ago)
+    higher = create(:item_price, store_item: listing, price_cents: 200, checked_at: 4.minutes.ago)
+    back = create(:item_price, store_item: listing, price_cents: 100, checked_at: 3.minutes.ago)
+    EvaluateWatchesJob.perform_now(back.id)
+    EvaluateWatchesJob.perform_now(higher.id)
+    EvaluateWatchesJob.perform_now(back.id)
+    create(:item_price, store_item: listing, price_cents: 120, checked_at: 2.minutes.ago)
+    observe(125)
+    expect(PriceNotification.count).to eq(2)
+  end
 end
