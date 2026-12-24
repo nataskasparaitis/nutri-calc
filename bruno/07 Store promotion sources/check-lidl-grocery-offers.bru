@@ -1,0 +1,23 @@
+meta {
+  name: Check Lidl grocery offers
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":{{lidlId}},"url":"https://www.lidl.lt/c/store/svarbiausios-sios-savaites-akcijos/a10023711"}
+}
+
+tests {
+  test("Check Lidl grocery offers", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(true);
+  });
+}
