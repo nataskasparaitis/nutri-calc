@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_194100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_194400) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -186,6 +186,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194100) do
     t.index ["user_id"], name: "index_listing_reviews_on_user_id"
   end
 
+  create_table "price_watches", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "item_id"
+    t.bigint "alternative_group_id"
+    t.bigint "store_id"
+    t.string "area", limit: 100
+    t.string "unit", null: false
+    t.integer "target_cents"
+    t.string "cards", default: "", null: false
+    t.string "coupons", default: "", null: false
+    t.boolean "paused", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["alternative_group_id"], name: "index_price_watches_on_alternative_group_id"
+    t.index ["item_id"], name: "index_price_watches_on_item_id"
+    t.index ["store_id"], name: "index_price_watches_on_store_id"
+    t.index ["user_id"], name: "index_price_watches_on_user_id"
+  end
+
   create_table "recipe_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "recipe_id", null: false
     t.bigint "item_id", null: false
@@ -313,6 +332,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_194100) do
   add_foreign_key "listing_reviews", "items"
   add_foreign_key "listing_reviews", "stores"
   add_foreign_key "listing_reviews", "users", on_delete: :nullify
+  add_foreign_key "price_watches", "alternative_groups", on_delete: :cascade
+  add_foreign_key "price_watches", "items"
+  add_foreign_key "price_watches", "stores"
+  add_foreign_key "price_watches", "users", on_delete: :cascade
   add_foreign_key "recipe_items", "items", name: "fk_recipe_items_item_id"
   add_foreign_key "recipe_items", "recipes", name: "fk_recipe_items_recipe_id", on_delete: :cascade
   add_foreign_key "recipes", "users", name: "fk_recipes_user_id", on_delete: :cascade

@@ -1,0 +1,17 @@
+meta {
+  name: Delete price watch
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/price_watches/{{watchId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Delete price watch", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

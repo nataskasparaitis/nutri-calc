@@ -1,0 +1,25 @@
+meta {
+  name: Watch below five euros per kg
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/price_watches
+  body: json
+  auth: none
+}
+
+body:json {
+  {"item_id":{{itemId}},"unit":"kg","target_cents":500}
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("watchId", res.getBody().watch.id);
+}
+
+tests {
+  test("Watch below five euros per kg", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

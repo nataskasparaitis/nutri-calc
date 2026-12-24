@@ -1,0 +1,23 @@
+meta {
+  name: Pause price watch
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/price_watches/{{watchId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"paused":true}
+}
+
+tests {
+  test("Pause price watch", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.watch.paused).to.equal(true);
+  });
+}
