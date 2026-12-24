@@ -89,3 +89,49 @@ jobs:
           name: coverage
           path: ${{ github.workspace }}/coverage
           if-no-files-found: ignore
+
+  bruno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      RAILS_ENV: test
+      BRUNO_TEST: "1"
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: ""
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y default-libmysqlclient-dev
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install Bruno CLI
+        run: npm install --prefix tmp/bruno-cli --no-audit --no-fund @usebruno/cli@4.4.0
+
+      - name: Prepare disposable API database
+        run: bin/rails db:prepare db:seed
+
+      - name: Run Bruno against saved retailer pages
+        run: bundle exec ruby spec/bruno_runner.rb

@@ -31,7 +31,7 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: nutri_calc_test
+  database: <%= ENV["BRUNO_TEST"] == "1" ? "nutri_calc_bruno_test" : "nutri_calc_test" %>
 
 # In production, provide the password via the NUTRI_CALC_DATABASE_PASSWORD
 # environment variable (or a full DATABASE_URL). Never store it in this file.

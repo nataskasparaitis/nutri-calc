@@ -118,4 +118,18 @@ RSpec.describe "Whole pack shopping" do
     get path, params: { split: true }
     expect(json.dig("split", "total_cents")).to eq(150)
   end
+
+  it "uses all qualifying packs when an exact food overlaps a group across two stores" do
+    group = AlternativeGroup.create!(unit: "kg", name: "Rye")
+    group.alternatives.create!(item: item, brand: "Baker", review: "plain")
+    line(item, 1, "packs")
+    list.grocery_items.create!(alternative_group: group, name: "Bread", quantity: 2, unit: "packs")
+    price(first, item, 150, buy: 3, pay: 2, loyalty: "rimi")
+    price(second, item, 110, discount_price_cents: 90, limit_packs: 1)
+    get path, params: { split: true, cards: "rimi" }
+    expect(json["ranked"].pluck("total_cents")).to eq([ 300, 310 ])
+    expect(json["split"]).to include("total_cents" => 300, "savings_cents" => 0)
+    get path, params: { split: true }
+    expect(json["split"]["total_cents"]).to eq(310)
+  end
 end

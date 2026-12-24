@@ -20,6 +20,9 @@ tests {
     const body = res.getBody();
     expect(body.rows).to.be.an("array").with.lengthOf.at.most(5);
     expect(body.pagination.per_page).to.equal(5);
-    for (const row of body.rows) expect(row).to.have.property('revision');
+    for (const row of body.rows) {
+      expect(row).to.have.property('revision');
+      if (row.id === Number(bru.getVar('reviewRowId'))) bru.setVar('reviewRevision', row.revision || '');
+    }
   });
 }
