@@ -47,6 +47,6 @@ class Paginate
   end
 
   def total_entries
-    @total_entries ||= scope.count
+    @total_entries ||= scope.is_a?(Array) ? scope.size : scope.count(:all)
   end
 end
