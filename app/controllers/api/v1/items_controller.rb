@@ -109,7 +109,7 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   def catalog_options
-    attributes = serving_attributes
+    attributes = serving_attributes.merge(params.permit(*HasPackage::FIELDS).to_h.symbolize_keys)
     if params.key?(:barcode)
       barcode = params[:barcode]
       raise ActionController::ParameterMissing, :barcode unless barcode.nil? || barcode.is_a?(String)

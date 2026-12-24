@@ -1,5 +1,6 @@
 class Item < ApplicationRecord
   include HasServing
+  include HasPackage
 
   NAME_MAX_LENGTH = 191
   IMAGE_URL_MAX_LENGTH = 2048
