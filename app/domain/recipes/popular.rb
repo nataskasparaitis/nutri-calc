@@ -4,8 +4,8 @@ class Recipes::Popular
   def call(params)
     scope = Recipe.published
     if params[:search].present?
-      term = params.expect(:search).strip
-      scope = scope.where("LOCATE(?, recipes.name) > 0 OR LOCATE(?, recipes.description) > 0", term, term)
+      pattern = Sanitize::SearchPattern.for(params.expect(:search))
+      scope = scope.where("recipes.name LIKE :text OR recipes.description LIKE :text", text: pattern)
     end
     scope = with_items(scope, params.expect(:item_ids)) if params.key?(:item_ids)
     scope = Recipes::NutrientFilter.apply(scope, params)

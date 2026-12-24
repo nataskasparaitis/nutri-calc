@@ -21,6 +21,19 @@ RSpec.describe "Api::V1::Users::RankedItems" do
     expect(response.parsed_body.dig("pagination", "total_entries")).to eq(2)
   end
 
+  it "matches Lithuanian names with or without accents without treating punctuation as wildcards" do
+    item = create(:item, name: "Varškė_9% su sūriu")
+    create(:item, name: "VarskeX90")
+    create(:item, :deleted, name: "Varškė_9% nebėra")
+    [ "varske_9%", "VARŠKĖ_9%", "  SURIU  ", "Vars\u030cke\u0307_9%" ].each do |term|
+      get api_v1_items_path, params: { search: term }
+      expect(response.parsed_body.fetch("items").pluck("name")).to eq([ item.name ])
+    end
+    letters = create(:item, name: "ĄČĘĖĮŠŲŪŽ")
+    get api_v1_items_path, params: { search: "aceeisuuz" }
+    expect(response.parsed_body.fetch("items").pluck("id")).to eq([ letters.id ])
+  end
+
   it "ranks active foods by the owner's dates or frequency before pagination" do
     log_in
     create_list(:food_log_entry, 2, user: user, item: item, eaten_on: Date.yesterday)

@@ -1,21 +1,21 @@
 meta {
-  name: search items
+  name: Search items without Lithuanian accents
   type: http
   seq: 29
 }
 
 get {
-  url: {{baseUrl}}/api/v1/items?search={{itemName}}
+  url: {{baseUrl}}/api/v1/items?search={{casualItemSearch}}
   body: none
   auth: none
 }
 
 params:query {
-  search: {{itemName}}
+  search: {{casualItemSearch}}
 }
 
 tests {
-  test("search items", function () {
+  test("Search items without Lithuanian accents", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);

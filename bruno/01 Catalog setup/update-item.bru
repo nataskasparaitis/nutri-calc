@@ -27,7 +27,8 @@ body:json {
 
 script:pre-request {
   const id = Date.now();
-  bru.setVar("itemName", `Apple_Updated ${id}`);
+  bru.setVar("itemName", `Varškė_Updated ${id}`);
+  bru.setVar("casualItemSearch", `varske_Updated ${id}`);
   bru.setVar("imageUrl", `https://example.com/images/${id}.png`);
 }
 

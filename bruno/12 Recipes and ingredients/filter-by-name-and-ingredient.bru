@@ -1,22 +1,22 @@
 meta {
-  name: Filter by name and ingredient
+  name: Filter by unaccented name and ingredient
   type: http
   seq: 32
 }
 
 get {
-  url: {{baseUrl}}/api/v1/public_recipes?search=Pizza&item_ids={{itemId}}
+  url: {{baseUrl}}/api/v1/public_recipes?search=varskes&item_ids={{itemId}}
   body: none
   auth: none
 }
 
 params:query {
-  search: Pizza
+  search: varskes
   item_ids: {{itemId}}
 }
 
 tests {
-  test("Filter by name and ingredient", function () {
+  test("Filter by unaccented name and ingredient", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.recipes.map(r => r.id)).to.include(Number(bru.getVar("recipeId")));
