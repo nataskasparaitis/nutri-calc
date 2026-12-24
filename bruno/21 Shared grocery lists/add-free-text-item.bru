@@ -1,0 +1,25 @@
+meta {
+  name: Add free text item
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name":"Apples"}
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("lineId", res.getBody().item.id);
+}
+
+tests {
+  test("Add free text item", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
