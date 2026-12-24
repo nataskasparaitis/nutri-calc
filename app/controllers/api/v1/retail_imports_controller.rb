@@ -29,9 +29,9 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
 
   def retry_failed
     batch.with_lock do
-      return render_validation_error(import: "still in progress") unless batch.state == "ready"
+      return render_validation_error(import: "still in progress") unless batch.retryable?
 
-      batch.update!(state: "queued")
+      batch.update!(state: "queued", updated_at: Time.current)
     end
     enqueue(batch)
   end

@@ -18,6 +18,7 @@ tests {
   test("Retry failed imports", function () {
     expect(res.getStatus()).to.equal(202);
     const body = res.getBody();
-    expect(body.import).to.have.property('id');
+    expect(body.import.id).to.equal(Number(bru.getVar('previewId')));
+    expect(body.import.retryable).to.equal(false);
   });
 }

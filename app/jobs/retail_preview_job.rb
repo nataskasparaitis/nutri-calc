@@ -2,8 +2,10 @@
 
 class RetailPreviewJob < ApplicationJob
   def perform(id)
-    batch = RetailImport.find_by(id: id)
-    return unless batch && RetailImport.where(id: id, state: "queued").update_all(state: "running") == 1
+    @heartbeat = Time.current.floor(6)
+    return unless RetailImport.where(id: id, state: "queued").update_all(state: "running", updated_at: @heartbeat) == 1
+
+    batch = RetailImport.find(id)
 
     unless batch.user.admin? && batch.valid?
       batch.update_columns(state: "cancelled", complete: false)
@@ -12,10 +14,28 @@ class RetailPreviewJob < ApplicationJob
 
     discover(batch) unless batch.import_rows.exists?
     batch.import_rows.where(state: %w[pending failed]).find_each { |row| preview(batch, row) }
-    batch.update!(state: "ready")
+    persist(batch) { batch.update!(state: "ready") }
+  rescue ActiveRecord::StaleObjectError
+    # Another worker reclaimed this batch while this worker was waiting on I/O.
+    nil
+  rescue StandardError
+    RetailImport.where(id: id, state: "running", updated_at: @heartbeat).update_all(state: "failed")
+    raise
   end
 
   private
+
+  def persist(batch)
+    batch.with_lock do
+      unless batch.state == "running" && batch.updated_at == @heartbeat
+        raise ActiveRecord::StaleObjectError.new(batch, "refresh")
+      end
+
+      yield
+      batch.touch
+      @heartbeat = batch.updated_at
+    end
+  end
 
   def discover(batch)
     provider = batch.provider
@@ -26,7 +46,7 @@ class RetailPreviewJob < ApplicationJob
     else
       Retail::Discover.new(provider).call(batch.url, limit: batch.max_products)
     end
-    batch.transaction do
+    persist(batch) do
       batch.update!(complete: result[:complete])
       result[:urls].each { |url| batch.import_rows.create!(url: url) }
     end
@@ -34,7 +54,7 @@ class RetailPreviewJob < ApplicationJob
 
   def preview_offers(batch)
     rows = batch.provider.entries(batch.url)
-    batch.transaction do
+    persist(batch) do
       batch.update!(complete: rows.any? && rows.size <= batch.max_products)
       rows.first(batch.max_products).each do |data|
         row = batch.import_rows.build(url: data.fetch(:source_url))
@@ -46,13 +66,14 @@ class RetailPreviewJob < ApplicationJob
       end
     end
   rescue Retail::Client::Failure
-    batch.update!(complete: false)
+    persist(batch) { batch.update!(complete: false) }
   end
 
   def preview(batch, row)
-    save_preview(batch, row, batch.provider.read(row.url))
+    data = batch.provider.read(row.url)
+    persist(batch) { save_preview(batch, row, data) }
   rescue Retail::Client::Failure
-    row.update!(state: "failed")
+    persist(batch) { row.update!(state: "failed") }
   end
 
   def save_preview(batch, row, data)

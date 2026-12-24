@@ -59,4 +59,38 @@ RSpec.describe "Private import previews" do
     post path, params: { store_id: store.id, url: category }
     expect(response).to have_http_status(:bad_request)
   end
+
+  it "retries malformed rows and allows recovery after a worker failure" do
+    id = start(product_url)
+    invalid = Nokogiri::HTML('<script type="application/ld+json">{"sku":"150511","name":"Bread","offers":[]}</script>')
+    allow_any_instance_of(Retail::Client).to receive(:get).and_return(invalid)
+    RetailPreviewJob.perform_now(id)
+    batch = RetailImport.find(id)
+    expect(batch.import_rows.sole.state).to eq("failed")
+    post "#{path}/#{id}/retry_failed"
+    allow(Retail::Rimi).to receive(:read).and_raise(RuntimeError, "worker interrupted")
+    expect { RetailPreviewJob.perform_now(id) }.to raise_error(RuntimeError)
+    expect(batch.reload.state).to eq("failed")
+    post "#{path}/#{id}/retry_failed"
+    allow(Retail::Rimi).to receive(:read).and_return(name: "Bread", external_id: "150511")
+    RetailPreviewJob.perform_now(id)
+    expect(batch.import_rows.reload.sole.state).to eq("preview")
+    expect(batch.reload.state).to eq("ready")
+  end
+
+  it "allows reclaiming an abandoned batch and fences off the previous worker" do
+    id = start(product_url)
+    batch = RetailImport.find(id)
+    allow(Retail::Rimi).to receive(:read) do
+      batch.update_columns(state: "running", updated_at: 31.minutes.ago)
+      post "#{path}/#{id}/retry_failed"
+      expect(response).to have_http_status(:accepted)
+      { name: "Old data", external_id: "150511" }
+    end
+    RetailPreviewJob.perform_now(id)
+    expect(batch.reload.state).to eq("queued")
+    expect(batch.import_rows.sole.state).to eq("pending")
+    batch.update_columns(state: "cancelled")
+    expect(batch.retryable?).to be(false)
+  end
 end
