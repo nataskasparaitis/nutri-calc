@@ -22,6 +22,7 @@ Rails.application.routes.draw do
       post "retail/matches", to: "retail#matches"
       resources :retail_imports, only: %i[create show] do
         post :retry_failed, on: :member
+        post :confirm, on: :member
       end
       resources :listing_reviews, only: %i[index create]
       resource :session, only: %i[show create destroy]

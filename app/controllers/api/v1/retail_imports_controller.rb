@@ -14,6 +14,18 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
     respond({ import: batch.status, rows: page[:records].map(&:details), pagination: page[:pagination] })
   end
 
+  def confirm
+    rows = params.expect(rows: [ [ :id, :revision, { corrections: Retail::Publish::FIELDS } ] ])
+    raise ActionController::ParameterMissing, :rows if rows.size > 100
+
+    results = rows.map do |input|
+      row = batch.import_rows.find_by(id: input[:id].to_s)
+      status = row ? Retail::Publish.new(row).call(input.to_h.symbolize_keys) : :failed
+      { id: input[:id], status: status }
+    end
+    respond({ results: results, counts: results.pluck(:status).tally })
+  end
+
   def retry_failed
     batch.with_lock do
       return render_validation_error(import: "still in progress") unless batch.state == "ready"

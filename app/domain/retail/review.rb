@@ -17,7 +17,7 @@ class Retail::Review
       raise Conflict unless previous.try(:id).to_s == revision.to_s
 
       review = scope.create!(decision: decision, item: item, user: @user, import_row: @row)
-      correct(review)
+      correct(review) if @row.state == "published"
       review
     end
   end
