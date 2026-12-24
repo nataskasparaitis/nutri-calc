@@ -1,0 +1,17 @@
+meta {
+  name: Retry missing preview
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail_imports/99999999999999/retry_failed
+  body: none
+  auth: none
+}
+
+tests {
+  test("Retry missing preview", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

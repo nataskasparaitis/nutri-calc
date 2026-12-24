@@ -1,0 +1,27 @@
+meta {
+  name: Preview five Rimi breads
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail_imports
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}, "url":"https://www.rimi.lt/e-parduotuve/lt/produktai/duonos-gaminiai-/c/SH-3", "max_products":5}
+}
+
+script:post-response {
+  if (res.getStatus() === 202) bru.setVar("previewId", res.getBody().import.id);
+}
+
+tests {
+  test("Preview five Rimi breads", function () {
+    expect(res.getStatus()).to.equal(202);
+    const body = res.getBody();
+    expect(body.import.id).to.be.a('number');
+  });
+}

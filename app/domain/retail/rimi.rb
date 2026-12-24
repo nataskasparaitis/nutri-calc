@@ -8,6 +8,14 @@ class Retail::Rimi
     url.to_s.bytesize <= 2048 && PATH.match?(url.to_s)
   end
 
+  def self.product?(url)
+    url.include?("/p/")
+  end
+
+  def self.read(url)
+    Retail::RimiProduct.new(Retail::Client.new(self).get(url), url).read
+  end
+
   def self.links(document)
     document.css("a.card__url[href]").filter_map do |link|
       url = ROOT + link["href"]

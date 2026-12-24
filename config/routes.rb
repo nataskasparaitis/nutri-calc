@@ -20,6 +20,9 @@ Rails.application.routes.draw do
       end
       post "retail/validate", to: "retail#validate_link"
       post "retail/matches", to: "retail#matches"
+      resources :retail_imports, only: %i[create show] do
+        post :retry_failed, on: :member
+      end
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :nutrition_goals, only: %i[show update], module: :users

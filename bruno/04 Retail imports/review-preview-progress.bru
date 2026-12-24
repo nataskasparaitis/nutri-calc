@@ -1,0 +1,19 @@
+meta {
+  name: Review preview progress
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/retail_imports/{{previewId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Review preview progress", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.rows).to.be.an('array');
+  });
+}
