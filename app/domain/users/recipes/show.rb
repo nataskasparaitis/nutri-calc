@@ -8,6 +8,6 @@ class Users::Recipes::Show
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
-    user.recipes.active.find(id)
+    user.recipes.active.preload(recipe_items: :item).find(id)
   end
 end

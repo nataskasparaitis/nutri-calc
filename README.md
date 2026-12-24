@@ -71,6 +71,7 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 | GET, DELETE `sessions` | List sessions or revoke all of them. DELETE `sessions/:id` revokes one. |
 | GET `export` | Download private JSON including owned grocery lists and items, current membership list IDs, your comments on accessible lists, watches and notifications. Other members' comments and lists they own are excluded. Store the file securely. |
 
+- Set a recipe’s `image_url` to an HTTPS link without credentials, or clear it with `null` or a blank string. `ingredient_image_urls` lists up to four distinct photos of active ingredients, heaviest first. The website uses these when the custom photo is missing or fails to load. Absent photo fields are omitted from responses.
 - Define `serving_name` and `serving_grams` together on items or recipes. When logging, use either `grams` or `servings`. Optionally set `meal` to `breakfast`, `lunch`, `dinner` or `snack`.
 - Both food log copy endpoints require an `Idempotency-Key` header. Use a unique value per operation and reuse it for retries. Each copy retains the original weight, meal and nutrient basis.
 - Logs preserve nutrition when an item or recipe changes. Reweighing uses the stored basis. Switching sources captures a new one. Pre-existing entries use the values available at migration time. Entries without a usable batch weight have null nutrition and count towards `unknown_entries` in reports.

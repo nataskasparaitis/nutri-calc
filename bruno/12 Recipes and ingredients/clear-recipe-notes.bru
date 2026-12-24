@@ -11,13 +11,15 @@ patch {
 }
 
 body:json {
-  {"description":""}
+  {"description":"","image_url":null}
 }
 
 tests {
   test("Clear recipe notes", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
+    expect(body.recipe.image_url).to.equal(undefined);
+    expect(body.recipe.ingredient_image_urls).to.deep.equal([bru.getVar("imageUrl")]);
     expect(body.recipe.description).to.equal(undefined);
   });
 }
