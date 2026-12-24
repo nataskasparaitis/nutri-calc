@@ -42,7 +42,6 @@ Rails.application.routes.draw do
         end
         resources :members, only: %i[index create destroy], controller: :grocery_members
       end
-      post "retail/lastmile", to: "retail#lastmile"
       resources :price_watches, only: %i[index create update destroy]
       resources :price_notifications, only: %i[index update]
       resource :session, only: %i[show create destroy]

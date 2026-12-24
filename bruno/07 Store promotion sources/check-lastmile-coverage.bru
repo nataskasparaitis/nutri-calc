@@ -4,20 +4,17 @@ meta {
   seq: 1
 }
 
-post {
-  url: {{baseUrl}}/api/v1/retail/lastmile
-  body: json
+get {
+  url: {{baseUrl}}/api/v1/stores
+  body: none
   auth: none
 }
 
-body:json {
-  {"store_id":{{lastmileId}},"seller":"IKI","area":"Vilnius","branch":"North","available":true,"price_cents":155}
-}
-
 tests {
-  test("Check LastMile coverage", function () {
+  test("Unverified LastMile imports remain unavailable", function () {
     expect(res.getStatus()).to.equal(200);
-    const body = res.getBody();
-    expect(body.supported).to.equal(false);
+    const stores = res.getBody().stores.filter(s => s.source === 'lastmile');
+    expect(stores).not.to.be.empty;
+    expect(stores.every(s => !s.imports_available)).to.equal(true);
   });
 }
