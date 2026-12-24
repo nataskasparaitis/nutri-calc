@@ -33,6 +33,7 @@ export function Shell({
 }) {
   const { pathname } = useLocation()
   useEffect(() => {
+    if (document.activeElement?.classList.contains("food-row")) return
     document.getElementById("content")?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [pathname])

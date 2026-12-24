@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ArrowLeft, ChevronRight, Search, Carrot, X } from "lucide-react"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { useAccount } from "../auth/session"
+import { useRead, type Page } from "../api/client"
+import { externalImage } from "../api/external"
+import { Failure } from "../api/Failure"
+import { amount } from "../diary/model"
+import { Button, Field, Loading, Empty } from "../ui/controls"
+import { Pager } from "../ui/Pager"
+import { type Food, positive, perHundred } from "./food"
+import { Preview, LabelValues, useDebounce } from "./Preview"
+import "./foods.css"
+
+function Picture({ food }: { food: Food }) {
+  const [failed, setFailed] = useState("")
+  const url = externalImage(food.image_url)
+  return url && failed !== url ? (
+    <img
+      className="photo"
+      src={url}
+      alt=""
+      width="56"
+      height="56"
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(url)}
+    />
+  ) : (
+    <span className="photo">
+      <Carrot size={26} />
+    </span>
+  )
+}
+function FoodName({ food }: { food: Food }) {
+  return (
+    <span className="row food-name">
+      <Picture food={food} />
+      <span>
+        <strong>{food.name}</strong>
+        <br />
+        <small>
+          {amount(food.calories_per_100g, "kcal")} per 100 g
+          {food.serving_name && " · " + food.serving_name + " (" + food.serving_grams + " g)"}
+        </small>
+      </span>
+    </span>
+  )
+}
+type Results = { items: Food[]; pagination: Page }
+function SearchList({ choose, active }: { choose: (id: number) => void; active: boolean }) {
+  const user = useAccount()
+  const [text, setText] = useState("")
+  const [page, setPage] = useState(1)
+  const query = useDebounce(text)
+  const waiting = query !== text
+  const results = useRead<Results>(
+    user.id,
+    "items?" + new URLSearchParams({ search: query, page: String(page), per_page: "20" }),
+    active && !waiting,
+  )
+  function change(value: string) {
+    setText(value)
+    setPage(1)
+  }
+  const selected = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (active && selected.current) selected.current.focus()
+  }, [active])
+  return (
+    <div hidden={!active}>
+      <div className="search">
+        <Search size={20} />
+        <input
+          aria-label="Search foods"
+          type="text"
+          placeholder="Search foods or enter a barcode"
+          value={text}
+          onChange={(e) => change(e.target.value)}
+        />
+        {text && (
+          <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
+            <X size={20} />
+          </Button>
+        )}
+      </div>
+      {waiting || results.isPending ? (
+        <Loading>Finding foods…</Loading>
+      ) : results.error ? (
+        <Failure error={results.error} retry={results.refetch} />
+      ) : (
+        <>
+          <p role="status" className="small muted">
+            {results.data.pagination.total_entries} foods
+          </p>
+          {results.data.items.length === 0 && (
+            <Empty title="No foods found">
+              <p>Try a different name or barcode.</p>
+            </Empty>
+          )}
+          {results.data.items.map((food) => (
+            <button
+              type="button"
+              className="food-row row spread"
+              key={food.id}
+              onClick={(e) => {
+                selected.current = e.currentTarget
+                choose(food.id)
+              }}
+            >
+              <FoodName food={food} />
+              <ChevronRight size={19} />
+            </button>
+          ))}
+          <Pager
+            page={results.data.pagination}
+            select={(n) => {
+              setPage(n)
+              window.scrollTo(0, 0)
+            }}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+function Detail({ id, children }: { id: number; children?: (food: Food) => ReactNode }) {
+  const user = useAccount()
+  const result = useRead<{ item: Food }>(user.id, "items/" + id)
+  const [grams, setGrams] = useState("100")
+  if (result.error) return <Failure error={result.error} retry={result.refetch} />
+  if (!result.data) return <Loading />
+  const food = result.data.item
+  return (
+    <div className="stack">
+      <FoodName food={food} />
+      <h2>Per 100 g</h2>
+      <LabelValues values={perHundred(food)} />
+      {children ? (
+        children(food)
+      ) : (
+        <>
+          <Field
+            label="Portion (g)"
+            value={grams}
+            inputMode="decimal"
+            onChange={(e) => setGrams(e.target.value)}
+          />
+          <Preview food={food} grams={positive(grams)} />
+        </>
+      )}
+    </div>
+  )
+}
+
+export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const part = useParams()["*"] ?? ""
+  const base = pathname.slice(0, pathname.length - part.length).replace(/\/$/, "")
+  function go(value: string) {
+    void navigate(base + value + search)
+  }
+  return (
+    <div className="narrow stack">
+      <h1>{base === "/foods" ? "Foods" : "Add food"}</h1>
+      <section className="stack card">
+        <SearchList active={!part} choose={(id) => go("/" + id)} />
+        {part && (
+          <>
+            <div>
+              <Button className="plain" onClick={() => go("")}>
+                <ArrowLeft size={18} />
+                Back to foods
+              </Button>
+            </div>
+            {/^[1-9]\d*$/.test(part) ? (
+              <Detail key={part} id={Number(part)}>
+                {render}
+              </Detail>
+            ) : (
+              <Empty title="Food not found" />
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  )
+}

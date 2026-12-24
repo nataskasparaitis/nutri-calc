@@ -1,3 +1,4 @@
+import { FoodPicker } from "./foods/FoodPicker"
 import { Diary } from "./diary/Diary"
 import { useDay } from "./diary/date"
 import {
@@ -59,10 +60,11 @@ function Site() {
   if (!user) return <Access onLogin={change} />
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell day={"?date=" + day} sections={["/", "/account"]}>
+      <Shell day={"?date=" + day} sections={["/", "/foods", "/account"]}>
         <Routes>
           <Route path="/" element={<Diary />} />
-          <Route path="/add" element={<h1>Add food</h1>} />
+          <Route path="/add/*" element={<FoodPicker />} />
+          <Route path="/foods/*" element={<FoodPicker />} />
           <Route
             path="/account"
             element={
