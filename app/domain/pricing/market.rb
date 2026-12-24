@@ -10,7 +10,10 @@ class Pricing::Market
     listings = StoreItem.confirmed.where(item: items, store: @stores)
     prices = ItemPrice.latest.where(store_item: listings).index_by(&:store_item_id)
     listings.includes(:store).filter_map do |listing|
-      quote = Pricing::Quote.for(price: prices[listing.id], **@options)
+      packs = block_given? ? yield(listing) : @options.fetch(:packs)
+      next unless packs
+
+      quote = Pricing::Quote.for(price: prices[listing.id], **@options.merge(packs: packs))
       next unless quote
 
       {

@@ -18,6 +18,9 @@ tests {
   test("Ingredient and batch cost", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
+    expect(body.ingredients[0].quote.packs).to.equal(1);
+    expect(body.ingredients[0].quote.total_cents).to.equal(111);
+    expect(body.ingredients[0].cost_cents).to.equal(44);
     expect(body.total_cents).to.equal(44);
   });
 }

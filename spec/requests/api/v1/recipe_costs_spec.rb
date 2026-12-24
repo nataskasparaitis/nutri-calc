@@ -64,4 +64,20 @@ RSpec.describe "Cost of food used" do
     get path, params: { store_id: store.id }
     expect(response).to have_http_status(:forbidden)
   end
+
+  it "applies the limit once and prorates the cost of the packages needed" do
+    ingredient(1000, 200)
+    price = ItemPrice.joins(:store_item).find_by!(store_items: { store: store })
+    price.update!(discount_price_cents: 100, limit_packs: 1)
+    get path, params: { store_id: store.id }
+    expect(json["total_cents"]).to eq(300)
+    expect(json.dig("ingredients", 0, "quote", "packs")).to eq(2)
+    recipe.recipe_items.first.update!(grams: 750)
+    get path, params: { store_id: store.id }
+    expect(json["total_cents"]).to eq(225)
+
+    price.update!(discount_price_cents: nil, limit_packs: nil, buy: 2, pay: 1)
+    get path, params: { store_id: store.id }
+    expect(json["total_cents"]).to eq(150)
+  end
 end
