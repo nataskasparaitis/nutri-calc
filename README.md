@@ -14,6 +14,7 @@ Keep credentials outside Git. Tests can erase the test database.
 ```sh
 bundle install
 ruby bin/rails db:prepare
+ruby bin/rails db:seed
 ruby bin/rails server -b 127.0.0.1
 ```
 
