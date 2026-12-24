@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react"
+import {
+  useLayoutEffect,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 import { X } from "lucide-react"
 import { useBlocker } from "react-router-dom"
 
@@ -67,7 +74,7 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     return () => dialog.close()
