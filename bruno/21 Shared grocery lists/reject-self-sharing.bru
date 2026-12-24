@@ -1,0 +1,21 @@
+meta {
+  name: Reject self sharing
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/members
+  body: json
+  auth: none
+}
+
+body:json {
+  {"nickname":"{{nickname}}"}
+}
+
+tests {
+  test("Reject self sharing", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

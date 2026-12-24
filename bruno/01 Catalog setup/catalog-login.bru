@@ -17,6 +17,10 @@ body:json {
   }
 }
 
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("demoMember", res.getBody().user.nickname);
+}
+
 tests {
   test("opens a catalog admin session", function () {
     expect(res.getStatus()).to.equal(201);
