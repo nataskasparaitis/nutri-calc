@@ -1,3 +1,5 @@
+import { FoodEditor, Manage } from "./Manage"
+import { canEdit } from "./attributes"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronRight, Search, Carrot, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
@@ -124,16 +126,34 @@ function SearchList({ choose, active }: { choose: (id: number) => void; active: 
     </div>
   )
 }
-function Detail({ id, children }: { id: number; children?: (food: Food) => ReactNode }) {
+function Detail({
+  id,
+  edit,
+  go,
+  children,
+}: {
+  id: number
+  edit: boolean
+  go: (path: string) => void
+  children?: (food: Food) => ReactNode
+}) {
   const user = useAccount()
   const result = useRead<{ item: Food }>(user.id, "items/" + id)
   const [grams, setGrams] = useState("100")
   if (result.error) return <Failure error={result.error} retry={result.refetch} />
   if (!result.data) return <Loading />
   const food = result.data.item
+  const owner = canEdit(food, user.id)
+  if (edit)
+    return owner ? (
+      <FoodEditor food={food} go={go} />
+    ) : (
+      <Empty title="Only the creator can edit this food" />
+    )
   return (
     <div className="stack">
       <FoodName food={food} />
+      {owner && !children && <Manage food={food} go={go} />}
       <h2>Per 100 g</h2>
       <LabelValues values={perHundred(food)} />
       {children ? (
@@ -154,6 +174,7 @@ function Detail({ id, children }: { id: number; children?: (food: Food) => React
 }
 
 export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
+  const user = useAccount()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const part = useParams()["*"] ?? ""
@@ -165,6 +186,13 @@ export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
     <div className="narrow stack">
       <h1>{base === "/foods" ? "Foods" : "Add food"}</h1>
       <section className="stack card">
+        {!part && user.admin && (
+          <div>
+            <Button className="soft" onClick={() => go("/new")}>
+              Create food
+            </Button>
+          </div>
+        )}
         <SearchList active={!part} choose={(id) => go("/" + id)} />
         {part && (
           <>
@@ -174,8 +202,15 @@ export function FoodPicker({ render }: { render?: (food: Food) => ReactNode }) {
                 Back to foods
               </Button>
             </div>
-            {/^[1-9]\d*$/.test(part) ? (
-              <Detail key={part} id={Number(part)}>
+            {part === "new" && user.admin ? (
+              <FoodEditor go={go} />
+            ) : /^[1-9]\d*(\/edit)?$/.test(part) ? (
+              <Detail
+                key={part}
+                go={go}
+                edit={part.endsWith("/edit")}
+                id={Number(part.split("/")[0])}
+              >
                 {render}
               </Detail>
             ) : (
