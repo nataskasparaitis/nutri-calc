@@ -28,6 +28,8 @@ class ItemPrice < ApplicationRecord
   }
 
   def current?(at)
+    return false if store_terms.present? && store_item.store.source == "maxima" && !store_terms.split(", ").include?(store_item.store.area)
+
     available && checked_at.between?(at - MAX_AGE, at) && (offer_active?(at) || !promotion_only?)
   end
 

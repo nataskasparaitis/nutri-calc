@@ -1,0 +1,23 @@
+meta {
+  name: Check Maxima weekly offers
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":{{maximaId}},"url":"https://www.maxima.lt/pasiulymai"}
+}
+
+tests {
+  test("Check Maxima weekly offers", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(true);
+  });
+}
