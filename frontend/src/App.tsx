@@ -1,3 +1,5 @@
+import { Diary } from "./diary/Diary"
+import { useDay } from "./diary/date"
 import {
   createBrowserRouter,
   RouterProvider,
@@ -41,6 +43,7 @@ function Profile({ exit }: { exit: () => void }) {
 function Site() {
   const { user, change, refresh } = useSession()
   const navigate = useNavigate()
+  const day = useDay()
   if (user === "loading")
     return (
       <main className="container">
@@ -56,9 +59,9 @@ function Site() {
   if (!user) return <Access onLogin={change} />
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell sections={["/", "/account"]}>
+      <Shell day={"?date=" + day} sections={["/", "/account"]}>
         <Routes>
-          <Route path="/" element={<h1>Diary</h1>} />
+          <Route path="/" element={<Diary />} />
           <Route path="/add" element={<h1>Add food</h1>} />
           <Route
             path="/account"

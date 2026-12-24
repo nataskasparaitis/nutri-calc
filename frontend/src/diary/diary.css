@@ -1,0 +1,240 @@
+.diary {
+  gap: 1.75rem;
+}
+.diary h1 {
+  margin-bottom: 0.4rem;
+}
+.dates {
+  gap: 0.15rem;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 0.25rem;
+  justify-content: center;
+}
+.dates input {
+  border: none;
+  min-height: 44px;
+  width: 9rem;
+  padding: 0.25rem;
+  font-weight: 650;
+}
+.dates label {
+  gap: 0.15rem;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+.energy {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 1rem;
+  background: #f3f9f2;
+  border-radius: 18px;
+  padding: 1rem 0.5rem;
+}
+.energy strong {
+  display: block;
+  font-size: 1.1rem;
+}
+.energy strong + small:not(.ring small) {
+  display: block;
+  margin-top: 0.7rem;
+}
+.ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  width: min(47%, 10rem);
+  text-align: center;
+  flex-shrink: 0;
+}
+.ring strong {
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+.ring svg:first-child {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 6px;
+}
+.summary table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+.summary th:first-child {
+  text-align: left;
+  width: 28%;
+}
+.summary td,
+.summary th {
+  padding: 0.75rem 0.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.summary tr:last-child > * {
+  border-bottom: 0;
+}
+.summary thead {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.summary i {
+  display: inline-block;
+  width: 0.58rem;
+  height: 0.58rem;
+  border-radius: 50%;
+  margin-right: 0.5rem;
+  background: var(--dot);
+}
+.protein {
+  --dot: #5e91da;
+}
+.carbohydrate {
+  --dot: #eba438;
+}
+.fat {
+  --dot: #a584d6;
+}
+.fiber {
+  --dot: #52ac79;
+}
+.salt {
+  --dot: #de7770;
+}
+.meal {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.meal:last-child {
+  padding-bottom: 0.5rem;
+  border: 0;
+}
+.meal .btn {
+  padding: 0.6rem;
+}
+.symbol {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #526058;
+  background: #f0f3f1;
+}
+.breakfast {
+  color: #ab5706;
+  background: #fff0d9;
+}
+.lunch {
+  color: #126a43;
+  background: #def6e4;
+}
+.dinner {
+  color: #7155bf;
+  background: #efeafd;
+}
+.snack {
+  color: #bc4740;
+  background: #ffe8e5;
+}
+.log {
+  font-size: 0.95rem;
+  padding: 0.8rem 0.35rem;
+  line-height: 1.35;
+  color: inherit;
+  text-decoration: none;
+}
+.log:hover {
+  background: var(--paper);
+}
+.log span {
+  min-width: 5rem;
+  text-align: right;
+}
+@media (max-width: 62rem) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .diary {
+    max-width: 42rem;
+    margin: auto;
+  }
+  .summary td,
+  .summary th {
+    padding: 0.5rem 0.1rem;
+  }
+  .energy {
+    padding: 0.6rem;
+  }
+  .ring {
+    width: 7.6rem;
+  }
+  .summary {
+    gap: 0.75rem;
+  }
+  .dates label svg {
+    display: none;
+  }
+}
+@media (max-width: 30rem) {
+  .dates {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .summary table,
+  .summary thead {
+    font-size: 0.83rem;
+  }
+  .summary i {
+    margin-right: 0.25rem;
+    width: 0.45rem;
+    height: 0.45rem;
+  }
+  .diary {
+    gap: 1rem;
+  }
+  .meal {
+    padding: 1rem 0;
+  }
+  .symbol {
+    width: 44px;
+    height: 44px;
+  }
+  .dates input {
+    width: 8.6rem;
+  }
+  .ring {
+    width: min(48%, 7rem);
+  }
+}
+@media (max-width: 23rem) {
+  .summary i {
+    display: none;
+  }
+  .energy {
+    gap: 0.4rem;
+  }
+  .energy strong {
+    font-size: 1rem;
+  }
+  .ring small {
+    font-size: 0.74rem;
+  }
+}
