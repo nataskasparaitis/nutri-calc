@@ -1,0 +1,23 @@
+meta {
+  name: Check chicken label source
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id": {{rimiId}}, "url": "https://www.rimi.lt/e-parduotuve/lt/produktai/mesa-ir-zuvis-/sviezia-paukstiena/vistiena/visciuku-krutineliu-file-rimi-500-g/p/813427"}
+}
+
+tests {
+  test("Check chicken label source", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.supported).to.equal(true);
+  });
+}
