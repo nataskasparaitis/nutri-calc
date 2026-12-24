@@ -19,6 +19,47 @@ RSpec.describe "Whole pack shopping" do
     create(:item_price, store_item: listing, price_cents: cents, **offer)
   end
 
+  it "splits across stores only when cheaper and prefers fewer stops on ties" do
+    other = create(:item, package_weight_grams: 500)
+    line(item, 1, "packs")
+    line(other, 1, "packs")
+    price(first, item, 100)
+    price(second, item, 300)
+    second_choice = price(second, other, 100)
+    get path, params: { split: true }
+    expect(json["split"]).to include("total_cents" => 200, "savings_cents" => 200)
+    price(first, other, 100)
+    get path, params: { split: true }
+    expect(json.dig("split", "stores").size).to eq(1)
+    second_choice.update!(available: false)
+    get path, params: { split: true }
+    expect(json.dig("split", "savings_cents")).to eq(0)
+  end
+
+  it "combines partial stores and correctly handles one missing line" do
+    other = create(:item, package_weight_grams: 200)
+    line(item, 600)
+    line(other, 200)
+    price(first, item, 100)
+    price(second, other, 200)
+    get path, params: { split: true }
+    expect(json["split"]).to include("total_cents" => 400, "savings_cents" => nil)
+    missing = list.grocery_items.create!(name: "Flowers")
+    get path, params: { split: true }
+    expect(json["split"]).to eq("total_cents" => nil, "missing_ids" => [ missing.id ])
+  end
+
+  it "compares quantities within a line with multibuys and rejects excessive combinations" do
+    line(item, 3, "packs")
+    price(first, item, 100, buy: 3, pay: 2)
+    price(second, item, 90)
+    get path, params: { split: true }
+    expect(json.dig("split", "total_cents")).to eq(200)
+    stub_const("Shopping::Allocation::MAX_STEPS", 2)
+    get path, params: { split: true }
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "combines matching quantities before rounding and applying 2+1" do
     price(first, item, 200, buy: 3, pay: 2)
     price(second, item, 150)
@@ -43,7 +84,7 @@ RSpec.describe "Whole pack shopping" do
     list.grocery_items.create!(alternative_group: group, name: "Bread", quantity: 300, unit: "grams")
     price(first, item, 200, available: false)
     price(second, item, 150).store_item.update!(package_weight_grams: nil)
-    get path
+    get path, params: { split: true }
     expect(json["ranked"]).to be_empty
   end
 end

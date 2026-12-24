@@ -1,0 +1,24 @@
+meta {
+  name: Compare split basket savings
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/basket?split=true&store_ids={{rimiId}},{{barboraId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  split: true
+  store_ids: {{rimiId}},{{barboraId}}
+}
+
+tests {
+  test("Compare split basket savings", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.split.savings_cents).to.equal(0);
+  });
+}

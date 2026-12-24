@@ -11,15 +11,15 @@ class Shopping::Pack
 
   def required(lines)
     amounts = lines.map do |line|
-      next line.quantity if line.unit == "packs"
+      next line.quantity.to_r if line.unit == "packs"
 
       unit = GroceryItem::UNITS.fetch(line.unit)
       size = listing.public_send(AlternativeGroup::UNITS.fetch(unit))
       return unless size
 
-      line.quantity / size.to_d
+      line.quantity.to_r / size.to_r
     end
-    amounts.sum.ceil
+    amounts.sum
   end
 
   def quote(packs)
