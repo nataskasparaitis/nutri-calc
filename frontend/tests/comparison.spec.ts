@@ -244,3 +244,47 @@ test("personal price watch validates price, saves, pauses, edits and deletes", a
   await page.getByText("Confirm deletion").click()
   await expect(page.getByText(/No watches yet/)).toBeVisible()
 })
+
+test("private price inbox marks expired matches read and distinguishes unavailable stock", async ({
+  page,
+}) => {
+  await setup(page)
+  let read = false
+  await page.route("**/price_notifications?*", (r) =>
+    r.fulfill({
+      json: {
+        notifications: offers.map((o, i) => ({
+          id: i + 1,
+          read_at: !i && read ? "2026-03-16" : null,
+          offer: {
+            ...o,
+            name: food.name,
+            quote: {
+              ...o.quote,
+              checked_at: new Date().toISOString(),
+              valid_until: i ? null : "2020-01-01",
+            },
+          },
+        })),
+        pagination: { total_pages: 1 },
+      },
+    }),
+  )
+  await page.route("**/price_notifications/1", (r) => {
+    read = true
+    return r.fulfill({ json: {} })
+  })
+  await page.route("**/store_items/5/quote?*", (r) => r.fulfill({ status: 404, json: {} }))
+  await page.goto("/prices")
+  await register(page)
+  await page.getByText(/2 unread/).click()
+  await expect(page.getByText(/· Expired/)).toBeVisible()
+  await expect(page.getByText(/· Unavailable/)).toBeVisible()
+  await page.getByText("Mark as read").first().click()
+  await expect(page.getByText(/1 unread/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/1 unread/)).toBeVisible()
+  await page.getByText(/1 unread/).click()
+  await page.getByText("Compare now").first().click()
+  await expect(page.getByText("Lowest price")).toBeVisible()
+})
