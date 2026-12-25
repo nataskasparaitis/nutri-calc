@@ -11,12 +11,12 @@ import { RecipeForm } from "./RecipeForm"
 import { RecipeFavorite } from "./RecipeFavorite"
 import { recipesPath, type Recipe } from "./model"
 
-export function RecipeDetails({ shared = false }: { shared?: boolean }) {
+export function RecipeDetails() {
   const { id } = useParams()
   const { search } = useLocation()
   const user = useAccount()
   const valid = /^[1-9]\d*$/.test(id ?? "") && Number.isSafeInteger(Number(id))
-  const path = (shared ? "public_recipes" : recipesPath(user.id)) + "/" + id
+  const path = recipesPath(user.id) + "/" + id
   const result = useRead<{ recipe: Recipe }>(user.id, path, valid, 0)
   return (
     <div className="stack narrow">
@@ -27,15 +27,6 @@ export function RecipeDetails({ shared = false }: { shared?: boolean }) {
         <Failure error={result.error} retry={result.refetch} />
       ) : !result.data ? (
         <Loading />
-      ) : shared ? (
-        <div className="card stack">
-          <RecipePhoto recipe={result.data.recipe} small />
-          <h1>{result.data.recipe.name}</h1>
-          {result.data.recipe.description && (
-            <p className="recipe-description">{result.data.recipe.description}</p>
-          )}
-          <RecipeFavorite id={result.data.recipe.id} />
-        </div>
       ) : (
         <Owner key={id} recipe={result.data.recipe} path={path} />
       )}

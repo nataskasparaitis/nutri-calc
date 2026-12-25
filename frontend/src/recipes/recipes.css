@@ -46,3 +46,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.shared-cover {
+  max-width: 18rem;
+  width: 100%;
+  margin-inline: auto;
+}
