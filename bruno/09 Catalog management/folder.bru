@@ -2,3 +2,14 @@ meta {
   name: Catalog management
   seq: 9
 }
+
+docs {
+  Run after admin login. Listing runs and checking duplicates are read-only.
+
+  A price preview can contact the retailer for every known listing. To opt in for a local
+  test, set allowCatalogPreview to yes in your private environment. Ensure that no other
+  Rimi import or refresh is running. Clear the variable after testing.
+
+  The isolated fixture runner creates the runs used to exercise pause, resume and cancel.
+  These requests are skipped during regular collection runs.
+}
