@@ -18,6 +18,8 @@ tests {
   test("Compare basket totals", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
+    expect(body.ranked[0].purchases[0].name).to.be.a("string");
+    expect(body.ranked[0].purchases[0].eur_per).to.have.property("kg");
     expect(body.ranked.map(r => r.total_cents)).to.deep.equal([290, 310]);
   });
 }

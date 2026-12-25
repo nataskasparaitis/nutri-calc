@@ -1,0 +1,131 @@
+import { useState } from "react"
+import { useAccount } from "../auth/session"
+import { useRead } from "../api/client"
+import { Failure } from "../api/Failure"
+import { Button, Loading } from "../ui/controls"
+import { MarketSettings } from "../prices/Preferences"
+import { label, useMarket, type Store } from "../prices/market"
+import { euro, conditions, pack, type Pack, type Quote } from "../prices/format"
+type Purchase = Quote & {
+  listing_id: number
+  name: string
+  pack: Pack
+  eur_per: Record<string, number>
+}
+type BasketQuote = {
+  store: Store
+  total_cents: number | null
+  missing_ids: number[]
+  purchases: Purchase[]
+}
+type BasketData = {
+  ranked: BasketQuote[]
+  incomplete: BasketQuote[]
+  lines: { name: string; id: number; quantity: string; unit: string }[]
+}
+
+function Purchases({ items }: { items: Purchase[] }) {
+  return (
+    <>
+      {items.map((i) => (
+        <div key={i.listing_id}>
+          <strong>
+            {i.packs} × {i.name} · {euro(i.total_cents)}
+          </strong>
+          <p>
+            {pack(i.pack)} · {euro(i.total_cents / i.packs)} / pack{" "}
+            {Object.entries(i.eur_per).map(([k, v]) => (
+              <span key={k}>
+                {" "}
+                · {euro(v * 100)} / {k}
+              </span>
+            ))}
+          </p>
+          <small>
+            {i.promotion && "Offer applied · "}
+            {conditions(i.conditions)}
+          </small>
+        </div>
+      ))}
+    </>
+  )
+}
+function Quotes({ data }: { data: BasketData }) {
+  const { ranked, incomplete, lines } = data
+  const lowest = ranked[0]?.total_cents
+  const tied = ranked.filter((r) => r.total_cents === lowest).length > 1
+  if (!lines.length) return <p>No unchecked items.</p>
+  return (
+    <>
+      <p>
+        Whole packs for {lines.length} unchecked {lines.length === 1 ? "line" : "lines"}. Delivery
+        and travel excluded.
+      </p>
+      {!ranked.length && <p>No store covers the full list.</p>}
+      {[...ranked, ...incomplete].map((q) => (
+        <details className="card" key={q.store.id}>
+          <summary>
+            {label(q.store)} · {q.total_cents == null ? "Incomplete" : euro(q.total_cents)}{" "}
+            {q.total_cents === lowest && (tied ? "· Joint lowest" : "· Lowest complete")}
+          </summary>
+          <div className="stack">
+            {q.total_cents == null && (
+              <strong>
+                Partial subtotal · {euro(q.purchases.reduce((n, r) => n + r.total_cents, 0))}
+              </strong>
+            )}
+            <Purchases items={q.purchases} />
+            {lines.map((l) => (
+              <small key={l.id}>
+                {q.missing_ids.includes(l.id) ? "Missing" : "Requested"} · {l.name}
+                {l.quantity && " · " + Number(l.quantity) + " " + l.unit}
+              </small>
+            ))}
+          </div>
+        </details>
+      ))}
+    </>
+  )
+}
+function Estimate({ path }: { path: string }) {
+  const { selected, eligibility, source, terms } = useMarket()
+  const allowed = selected.length > 0 && selected.length <= 12
+  eligibility.set("store_ids", selected.map((s) => s.id).join(","))
+  const result = useRead<BasketData>(
+    useAccount().id,
+    path + "/basket?" + eligibility,
+    allowed,
+    0,
+    10000,
+  )
+  return (
+    <section className="stack">
+      <MarketSettings />
+      <small>{terms}</small>
+      {source.error ? (
+        <Failure error={source.error} retry={source.refetch} />
+      ) : !source.data ? (
+        <Loading />
+      ) : !allowed ? (
+        <p>Select between one and twelve stores.</p>
+      ) : result.error ? (
+        <Failure error={result.error} retry={result.refetch} />
+      ) : !result.data ? (
+        <Loading />
+      ) : (
+        <Quotes data={result.data} />
+      )}
+    </section>
+  )
+}
+export function Basket({ path }: { path: string }) {
+  const [open, show] = useState(false)
+  return (
+    <>
+      <Button className="soft" aria-expanded={open} onClick={() => show(!open)}>
+        {open ? "Hide basket" : "Compare basket"}
+      </Button>
+      {open && <Estimate path={path} />}
+    </>
+  )
+}
