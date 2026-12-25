@@ -2,6 +2,8 @@
 
 class Api::V1::Users::FavoriteRecipesController < Api::V1::Users::PrivateController
   def membership
+    return memberships if params.key?(:recipe_ids)
+
     recipe = Recipe.visible_to(Current.user).find(food_id(:recipe_id))
     id = Current.user.favorite_recipes.where(recipe: recipe).pick(:id)
     render json: { code: Api::ResponseCodes::OK, favorite_id: id }
@@ -27,6 +29,11 @@ class Api::V1::Users::FavoriteRecipesController < Api::V1::Users::PrivateControl
   end
 
   private
+
+  def memberships
+    matches = Current.user.favorite_recipes.joins(:recipe).merge(Recipe.visible_to(Current.user)).where(recipe_id: food_ids(:recipe_ids))
+    render json: { code: Api::ResponseCodes::OK, memberships: matches.pluck(:recipe_id, :id).to_h }
+  end
 
   def serialize(favorite)
     { id: favorite.id, recipe: Users::Recipes::Serialize.for(recipe: favorite.recipe) }

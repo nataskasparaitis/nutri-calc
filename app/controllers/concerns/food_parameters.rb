@@ -3,6 +3,14 @@
 module FoodParameters
   private
 
+  # Resolve the current page with a single bounded membership query.
+  def food_ids(key)
+    ids = params.expect(key).to_s
+    raise ActionController::ParameterMissing, key unless ids.match?(/\A[1-9]\d{0,18}(?:,[1-9]\d{0,18}){0,99}\z/)
+
+    ids.split(",")
+  end
+
   def calendar_date(key)
     value = params.expect(key).to_s
     raise ActionController::ParameterMissing, key unless value.match?(/\A[1-9]\d{3}-\d{2}-\d{2}\z/)

@@ -1,0 +1,22 @@
+meta {
+  name: Check favorites for visible recipes
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_recipes/membership?recipe_ids={{recipeId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  recipe_ids: {{recipeId}}
+}
+
+tests {
+  test("Find the saved membership by recipe ID", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().memberships[bru.getVar("recipeId")]).to.equal(Number(bru.getVar("favoriteRecipeId")));
+  });
+}

@@ -21,6 +21,7 @@ import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
 const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
+const Popular = lazy(() => import("./recipes/Popular").then((m) => ({ default: m.Popular })))
 const PublicRecipe = lazy(() =>
   import("./recipes/PublicRecipe").then((m) => ({ default: m.PublicRecipe })),
 )
@@ -141,6 +142,14 @@ function Site() {
             element={
               <Suspense fallback={<Loading />}>
                 <PublicRecipe />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/recipes/popular"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Popular />
               </Suspense>
             }
           />
