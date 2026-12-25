@@ -17,6 +17,13 @@ export function attributes(input: FormData) {
     errors.image_url = "Use an HTTP or HTTPS address."
   const invalid = fields.barcode && barcodeError(String(fields.barcode))
   if (invalid) errors.barcode = invalid
+  if (input.has("package_weight_grams")) {
+    const raw = read("package_weight_grams")
+    const weight = Number(raw.replace(",", "."))
+    if (raw && (!/^\d{1,7}([.,]\d{1,2})?$/.test(raw) || weight <= 0))
+      errors.package_weight_grams = "Enter a positive weight with up to two decimals."
+    fields.package_weight_grams = raw ? weight : null
+  }
   if (read("serving_name") || read("serving_grams")) {
     fields.serving_name = read("serving_name")
     fields.serving_grams = positive(read("serving_grams"))
