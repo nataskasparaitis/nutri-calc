@@ -2,7 +2,7 @@ import { Basket } from "./Basket"
 import { LinkGrocery, type Line as Item } from "./LinkGrocery"
 import { Comments } from "./Comments"
 import { LineEditor, RemovedLine } from "./LineEditor"
-import { MessageCircle, Pencil } from "lucide-react"
+import { MessageCircle, Pencil, Plus } from "lucide-react"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, useWrite, type Page, type ApiError } from "../api/client"
@@ -104,7 +104,7 @@ export function GroceryItems({ listPath, revision }: { listPath: string; revisio
           onChange={(e) => set(e.target.value)}
           disabled={add.isPending}
         />
-        <Button type="submit" disabled={!valid}>
+        <Button icon={Plus} type="submit" disabled={!valid}>
           Add to list
         </Button>
       </form>

@@ -1,3 +1,4 @@
+import { ChartLine } from "lucide-react"
 import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { useRead } from "../api/client"
@@ -110,7 +111,7 @@ export function History({
   const [open, show] = useState(false)
   return (
     <>
-      <Button className="plain" onClick={() => show(true)}>
+      <Button icon={ChartLine} className="plain" onClick={() => show(true)}>
         Price history
       </Button>
       {open && (

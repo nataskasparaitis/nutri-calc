@@ -1,3 +1,4 @@
+import { Calculator, Store as StoreIcon } from "lucide-react"
 import { useState } from "react"
 import { useRead } from "../api/client"
 import { useAccount } from "../auth/session"
@@ -114,7 +115,12 @@ function Cost({ id, grams }: { id: number; grams?: number }) {
       <MarketSettings />
       <div className="row spread wrap">
         <small>{terms}</small>
-        <Button className="soft" aria-pressed={multiple} onClick={() => compare(!multiple)}>
+        <Button
+          icon={StoreIcon}
+          className="soft"
+          aria-pressed={multiple}
+          onClick={() => compare(!multiple)}
+        >
           {multiple ? "One store" : "Compare stores"}
         </Button>
       </div>
@@ -158,7 +164,7 @@ export function RecipeCost(props: { id: number; grams?: number }) {
   const [open, show] = useState(false)
   return (
     <>
-      <Button className="soft" aria-expanded={open} onClick={() => show(!open)}>
+      <Button icon={Calculator} className="soft" aria-expanded={open} onClick={() => show(!open)}>
         {open ? "Hide cost" : "Estimate cost"}
       </Button>
       {open && <Cost {...props} />}

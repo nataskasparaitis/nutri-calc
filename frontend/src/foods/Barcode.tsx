@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { ScanBarcode } from "lucide-react"
+import { ScanBarcode, Camera as CameraIcon, Search, Globe, ArrowLeft } from "lucide-react"
 import { useNavigate, useLocation } from "react-router-dom"
 import { api, type ApiError } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -122,7 +122,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
             hint="Enter all 8, 12, 13 or 14 digits, including any leading zeros."
             onChange={(e) => change(e.target.value)}
           />
-          <Button type="submit" disabled={lookup.isPending}>
+          <Button icon={Search} type="submit" disabled={lookup.isPending}>
             {lookup.isPending ? "Looking up…" : "Find in catalog"}
           </Button>
         </form>
@@ -150,7 +150,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                 Use the camera to read a package barcode on this device. No images are saved or
                 sent.
               </small>
-              <Button className="soft" onClick={() => scan(true)}>
+              <Button icon={CameraIcon} className="soft" onClick={() => scan(true)}>
                 Scan with camera
               </Button>
             </div>
@@ -165,7 +165,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                   No local match. You can send just this barcode to Open Food Facts to check their
                   public database.
                 </p>
-                <Button className="soft" onClick={() => check(true)}>
+                <Button icon={Globe} className="soft" onClick={() => check(true)}>
                   Check Open Food Facts
                 </Button>
               </>
@@ -210,7 +210,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
             {user.admin && <Button onClick={draft}>Review food draft</Button>}
           </>
         )}
-        <Button className="plain" onClick={close}>
+        <Button icon={ArrowLeft} className="plain" onClick={close}>
           Back to search
         </Button>
       </div>

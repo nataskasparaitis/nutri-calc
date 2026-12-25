@@ -1,3 +1,4 @@
+import { Trash2, ArrowLeftRight, ArrowLeft } from "lucide-react"
 import { CopyAction } from "./CopyAction"
 import { useRef, useState } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
@@ -25,7 +26,10 @@ export function Edit() {
   return (
     <div className="narrow stack">
       <h1>Edit portion</h1>
-      <Link to={"/?date=" + day}>Back to diary</Link>
+      <Link className="icon-link" to={"/?date=" + day}>
+        <ArrowLeft aria-hidden="true" size={18} />
+        Back to diary
+      </Link>
       {!valid ? (
         <p>Invalid entry.</p>
       ) : entry.error ? (
@@ -103,7 +107,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
               </Button>
             </>
           ) : (
-            <Button className="soft" onClick={() => setPicking(true)}>
+            <Button icon={ArrowLeftRight} className="soft" onClick={() => setPicking(true)}>
               Replace food
             </Button>
           )}
@@ -114,7 +118,12 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <Button type="submit" disabled={!dirty || locked || !body}>
             Save changes
           </Button>
-          <Button className="plain" disabled={locked} onClick={() => setConfirm(true)}>
+          <Button
+            icon={Trash2}
+            className="plain"
+            disabled={locked}
+            onClick={() => setConfirm(true)}
+          >
             Remove entry
           </Button>
         </div>

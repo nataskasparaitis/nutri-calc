@@ -1,7 +1,7 @@
 import { NutritionFilters, limits } from "./NutritionFilters"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { X } from "lucide-react"
+import { X, Search, Plus, FilterX } from "lucide-react"
 import { cache, useRead } from "../api/client"
 import { useAccount } from "../auth/session"
 import { SearchList } from "../foods/FoodPicker"
@@ -51,8 +51,15 @@ export function RecipeFilters() {
           maxLength={191}
           onChange={(e) => set(e.target.value)}
         />
-        <Button type="submit">Search</Button>
-        <Button className="soft" onClick={() => setPicker(true)} disabled={ids.length >= 50}>
+        <Button icon={Search} type="submit">
+          Search
+        </Button>
+        <Button
+          icon={Plus}
+          className="soft"
+          onClick={() => setPicker(true)}
+          disabled={ids.length >= 50}
+        >
           Add ingredient
         </Button>
       </form>
@@ -70,6 +77,7 @@ export function RecipeFilters() {
       {recipeQuery(params).size > 0 && (
         <div>
           <Button
+            icon={FilterX}
             className="plain"
             onClick={() => {
               set("")

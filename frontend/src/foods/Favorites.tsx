@@ -1,4 +1,4 @@
-import { Heart } from "lucide-react"
+import { Clock3, Heart, LayoutGrid, Repeat2 } from "lucide-react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
 import { useAccount } from "../auth/session"
@@ -6,12 +6,15 @@ import { Button } from "../ui/controls"
 import type { Food } from "./food"
 import { views, type View } from "./filters"
 
+const viewIcons = { all: LayoutGrid, favorites: Heart, recent: Clock3, frequent: Repeat2 }
+
 export function FoodViews({ view, choose }: { view: View; choose: (next: View) => void }) {
   return (
     <div role="group" aria-label="Food lists" className="food-views">
       {(Object.keys(views) as View[]).map((v) => (
         <Button
           key={v}
+          icon={viewIcons[v]}
           className={v === view ? "soft" : "plain"}
           aria-pressed={v === view}
           onClick={() => choose(v)}

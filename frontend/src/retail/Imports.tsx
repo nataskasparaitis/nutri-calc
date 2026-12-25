@@ -1,3 +1,4 @@
+import { ArrowLeft, LayoutDashboard, Eye } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
@@ -134,6 +135,7 @@ function Start() {
           </label>
           {!create.error?.field("url") && <Failure error={create.error} />}
           <Button
+            icon={Eye}
             type="submit"
             disabled={!url.trim() || create.isPending || create.error?.uncertain}
           >
@@ -196,7 +198,10 @@ function JobStatus({ id }: { id: number }) {
             </Button>
           )}
         <Failure error={retry.error} />
-        <Link to="/imports">All previews</Link>
+        <Link className="icon-link" to="/imports">
+          <ArrowLeft aria-hidden="true" size={18} />
+          All previews
+        </Link>
       </div>
       <Review review={review} rows={rows} ready={job.state === "ready"} />
       <Pager page={pagination} select={(n) => select({ page: String(n) })} />
@@ -209,8 +214,14 @@ export function Imports() {
   return (
     <div className="narrow stack">
       <div className="row wrap spread">
-        <Link to="/prices">Stores &amp; offers</Link>
-        <Link to="/catalog">Catalog dashboard</Link>
+        <Link className="icon-link" to="/prices">
+          <ArrowLeft aria-hidden="true" size={18} />
+          Stores &amp; offers
+        </Link>
+        <Link className="icon-link" to="/catalog">
+          <LayoutDashboard aria-hidden="true" size={18} />
+          Catalog dashboard
+        </Link>
       </div>
       <h1>Import preview</h1>
       <p>Previews leave the catalog and prices unchanged until you confirm.</p>

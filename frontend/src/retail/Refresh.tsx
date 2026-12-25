@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { cache, useRead, type Page } from "../api/client"
@@ -157,7 +158,10 @@ export function Refresh() {
   const store = all.find((s) => String(s.id) === current)
   return (
     <div className="narrow stack">
-      <Link to="/prices">Stores &amp; offers</Link>
+      <Link className="icon-link" to="/prices">
+        <ArrowLeft aria-hidden="true" size={18} />
+        Stores &amp; offers
+      </Link>
       <h1>Price checks</h1>
       {source.error ? (
         <Failure error={source.error} retry={source.refetch} />

@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowLeftRight } from "lucide-react"
 import { WatchButton } from "./WatchForm"
 import { Alternatives } from "./Alternatives"
 import { Button } from "../ui/controls"
@@ -44,7 +45,10 @@ export function ProductPrices() {
     .map((s) => s.id)
   return (
     <div className="stack">
-      <Link to={"/foods/" + id + search}>Back to food</Link>
+      <Link className="icon-link" to={"/foods/" + id + search}>
+        <ArrowLeft aria-hidden="true" size={18} />
+        Back to food
+      </Link>
       <div>
         <h1>{food.name}</h1>
         <p>
@@ -53,7 +57,12 @@ export function ProductPrices() {
       </div>
       <div className="row wrap">
         {!similar && <WatchButton target={food} />}
-        <Button className="soft" aria-pressed={similar} onClick={() => switchMode(!similar)}>
+        <Button
+          icon={ArrowLeftRight}
+          className="soft"
+          aria-pressed={similar}
+          onClick={() => switchMode(!similar)}
+        >
           {similar ? "Show exact product" : "Compare alternatives"}
         </Button>
       </div>

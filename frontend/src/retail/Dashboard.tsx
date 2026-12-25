@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { useState } from "react"
-import { ArrowLeft, ArrowUpRight, CopyCheck, ListChecks } from "lucide-react"
+import { ArrowLeft, Link2, CopyCheck, ListChecks } from "lucide-react"
 import { useRead } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
@@ -29,10 +29,10 @@ export function Dashboard() {
         <h1>Catalog dashboard</h1>
         <div className="row wrap catalog-links">
           <Link to="/imports">
-            Preview a link <ArrowUpRight size={16} />
+            <Link2 size={18} aria-hidden="true" /> Preview a link
           </Link>
           <Link to="/price-checks">
-            Price checks <ArrowUpRight size={16} />
+            <ListChecks size={18} aria-hidden="true" /> Price checks
           </Link>
         </div>
       </div>

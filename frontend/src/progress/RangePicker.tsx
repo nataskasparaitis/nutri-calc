@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react"
 import { useState } from "react"
 import { Button, Field } from "../ui/controls"
 import { last, valid, type Range } from "./range"
@@ -24,7 +25,12 @@ export function RangePicker({ value, choose }: { value: Range; choose: (r: Range
             </Button>
           )
         })}
-        <Button className="plain" aria-expanded={!!draft} onClick={() => set(draft ? null : value)}>
+        <Button
+          icon={CalendarDays}
+          className="plain"
+          aria-expanded={!!draft}
+          onClick={() => set(draft ? null : value)}
+        >
           Custom
         </Button>
       </div>

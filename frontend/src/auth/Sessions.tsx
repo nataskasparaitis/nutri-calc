@@ -1,3 +1,4 @@
+import { MonitorSmartphone } from "lucide-react"
 import { useState } from "react"
 import { useRead, useWrite, cache, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -60,7 +61,12 @@ export function Sessions({ exit }: { exit: () => void }) {
     <section className="card stack">
       <div className="row spread wrap">
         <h2>Signed-in devices</h2>
-        <Button className="soft" aria-expanded={open} onClick={() => show(!open)}>
+        <Button
+          icon={MonitorSmartphone}
+          className="soft"
+          aria-expanded={open}
+          onClick={() => show(!open)}
+        >
           {open ? "Hide sessions" : "Manage sessions"}
         </Button>
       </div>

@@ -1,3 +1,4 @@
+import { Pencil, Copy, Archive, ArrowLeft, Settings2 } from "lucide-react"
 import { SharedLink } from "./Sharing"
 import { Ingredients } from "./Ingredients"
 import { Batch } from "./Batch"
@@ -21,7 +22,10 @@ export function RecipeDetails() {
   const result = useRead<{ recipe: Recipe }>(user.id, path, valid, 0)
   return (
     <div className="stack narrow">
-      <Link to={"/recipes" + search}>Back to recipes</Link>
+      <Link className="icon-link" to={"/recipes" + search}>
+        <ArrowLeft aria-hidden="true" size={18} />
+        Back to recipes
+      </Link>
       {!valid || result.error?.status === 404 ? (
         <Empty title="Recipe unavailable" />
       ) : result.error ? (
@@ -52,6 +56,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
         <h1>{recipe.name}</h1>
         <Batch recipe={recipe} path={path} />
         <Link
+          className="icon-link"
           to={
             "/recipes/" +
             recipe.id +
@@ -59,6 +64,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
             new URLSearchParams([...new URLSearchParams(search)].filter(([k]) => k !== "log"))
           }
         >
+          <Settings2 aria-hidden="true" size={18} />
           Manage recipe
         </Link>
       </>
@@ -76,13 +82,13 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}
         <SharedLink recipe={recipe} />
         <div className="row wrap">
-          <Button className="soft" onClick={() => show("edit")}>
+          <Button icon={Pencil} className="soft" onClick={() => show("edit")}>
             Edit recipe
           </Button>
-          <Button className="plain" onClick={() => show("copy")}>
+          <Button icon={Copy} className="plain" onClick={() => show("copy")}>
             Duplicate
           </Button>
-          <Button className="plain" onClick={() => show("retire")}>
+          <Button icon={Archive} className="plain" onClick={() => show("retire")}>
             Retire
           </Button>
         </div>

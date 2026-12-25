@@ -1,3 +1,4 @@
+import { Link2 } from "lucide-react"
 import { useState, useRef } from "react"
 import { Button } from "../ui/controls"
 import type { Recipe } from "./model"
@@ -24,7 +25,7 @@ export function SharedLink({ recipe }: { recipe: Recipe }) {
         Public link
         <input readOnly ref={ref} value={url} onFocus={(e) => e.target.select()} />
       </label>
-      <Button className="soft" onClick={() => void copy()}>
+      <Button icon={Link2} className="soft" onClick={() => void copy()}>
         Copy link
       </Button>
       <small role="status">{status}</small>

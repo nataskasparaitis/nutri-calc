@@ -1,3 +1,4 @@
+import { Download, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { api, ApiError, downloadFile, useWrite } from "../api/client"
 import { Button, Confirm } from "../ui/controls"
@@ -44,7 +45,12 @@ function ExportData() {
       <small>
         This JSON file includes personal information and diary records. Store it somewhere private.
       </small>
-      <Button className="soft" disabled={state === "fetching"} onClick={() => void download()}>
+      <Button
+        icon={Download}
+        className="soft"
+        disabled={state === "fetching"}
+        onClick={() => void download()}
+      >
         {state === "fetching" ? "Preparing download…" : "Download my data"}
       </Button>
       {state === "sent" && <p role="status">Download requested. Check your downloads.</p>}
@@ -82,7 +88,7 @@ export function AccountData({ exit }: { exit: () => void }) {
       <h2>Personal data</h2>
       <ExportData />
       <div>
-        <Button className="plain" onClick={() => show(true)}>
+        <Button icon={Trash2} className="plain" onClick={() => show(true)}>
           Delete account
         </Button>
       </div>

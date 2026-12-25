@@ -1,3 +1,4 @@
+import { Scale } from "lucide-react"
 import { useState } from "react"
 import { useRead, cache, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -59,7 +60,9 @@ export function Weight() {
     <section className="card stack narrow weight">
       <div className="row wrap spread">
         <h2>{recent ? "Latest weight · " + recent.kilograms + " kg" : "Weight history"}</h2>
-        <Button onClick={() => edit(null)}>Record weight</Button>
+        <Button icon={Scale} onClick={() => edit(null)}>
+          Record weight
+        </Button>
       </div>
       {error ? (
         <Failure error={error} retry={refresh} />

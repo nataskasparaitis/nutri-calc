@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useAccount } from "../auth/session"
@@ -71,6 +72,7 @@ export function Inbox() {
   return (
     <details onToggle={(e) => show(e.currentTarget.open)} className="card">
       <summary>
+        <Bell aria-hidden="true" size={18} />
         Price alerts{" "}
         <span aria-live="polite">{unread ? "· " + unread + " unread on this page" : ""}</span>
       </summary>

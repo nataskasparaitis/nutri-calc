@@ -1,3 +1,4 @@
+import { Scale, Plus } from "lucide-react"
 import { RecipeCost } from "./RecipeCost"
 import { missing } from "../diary/model"
 import { useState } from "react"
@@ -110,7 +111,7 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
       {!logging && (
         <div className="row wrap spread">
           <h2>Batch nutrition</h2>
-          <Button className="soft" onClick={() => show(true)}>
+          <Button icon={Scale} className="soft" onClick={() => show(true)}>
             Batch and serving
           </Button>
         </div>
@@ -132,6 +133,7 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
           </p>
           {!logging && (
             <Link className="btn" to={pathname + "?" + params}>
+              <Plus aria-hidden="true" size={18} />
               Log portion
             </Link>
           )}

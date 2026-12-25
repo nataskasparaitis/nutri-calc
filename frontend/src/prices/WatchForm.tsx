@@ -1,3 +1,4 @@
+import { BellPlus } from "lucide-react"
 import { useState } from "react"
 import { cache, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -170,6 +171,7 @@ export function WatchButton({ target, watch }: { target: Target; watch?: Watch }
   return (
     <>
       <Button
+        icon={BellPlus}
         className="soft"
         onClick={() => {
           set(false)
