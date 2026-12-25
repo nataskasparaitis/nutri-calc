@@ -139,6 +139,10 @@
   }
 }
 
+.pair.label-nutrients {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 45%)), 1fr));
+  gap: 0.8rem;
+}
 .pair {
   display: grid;
   align-items: start;

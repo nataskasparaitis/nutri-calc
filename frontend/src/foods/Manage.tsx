@@ -2,7 +2,7 @@ import { Pencil, Archive, Tags } from "lucide-react"
 import { StoreEditor } from "../prices/StoreEditor"
 import { useLocation } from "react-router-dom"
 import { useAccount } from "../auth/session"
-import { useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useRef, useState, type SubmitEvent } from "react"
 import { cache, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
 import { Button, Field, Confirm, Unsaved } from "../ui/controls"
@@ -20,6 +20,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
   const saved = useRef(false)
+  const form = useRef<HTMLFormElement>(null)
   const request = useWrite<{ item: Food }>(
     food ? "items/" + food.id : "items",
     food ? "PATCH" : "POST",
@@ -29,9 +30,13 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
       go("/" + item.id + "/manage")
     },
   )
+  useEffect(() => {
+    if (Object.keys(errors).length || request.error)
+      form.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]:enabled')?.focus()
+  }, [errors, request.error])
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (request.isPending) return
+    if (request.isPending || request.error?.uncertain) return
     const { errors, fields } = attributes(new FormData(e.currentTarget))
     setErrors(errors)
     if (!Object.keys(errors).length) request.mutate(fields)
@@ -44,31 +49,56 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     }
   }
   return (
-    <form className="card stack" onSubmit={submit} onChange={() => setDirty(true)}>
+    <form ref={form} className="card stack" onSubmit={submit} onChange={() => setDirty(true)}>
       <Unsaved dirty={dirty} bypass={saved} />
       <h1>{food ? "Edit food" : "Create food"}</h1>
       {draft && <p>Verify the package details and all amounts per 100 g before saving.</p>}
       <Field label="Food name" required maxLength={191} {...props("name")} />
-      <Field
-        label="Image URL (optional)"
-        type="url"
-        maxLength={2048}
-        {...props("image_url")}
-        hint="Only HTTPS images can be displayed."
-      />
-      <Field
-        label="Net weight (g)"
-        hint="The entire pack without packaging. Leave blank if unknown."
-        inputMode="decimal"
-        {...props("package_weight_grams")}
-      />
-      <Field label="Barcode (optional)" inputMode="numeric" maxLength={14} {...props("barcode")} />
+      <div className="pair">
+        <Field
+          label="Net weight (g)"
+          hint="The entire pack without packaging. Leave blank if unknown."
+          inputMode="decimal"
+          {...props("package_weight_grams")}
+        />
+        <Field
+          label="Barcode (optional)"
+          inputMode="numeric"
+          maxLength={14}
+          {...props("barcode")}
+        />
+      </div>
+      <h2>Nutrition per 100 g</h2>
+      <p className="small muted">
+        Use the amounts for 100 g even if your serving weighs more or less. Leave a field blank if
+        the label does not list it. Enter 0 only for a known zero. Clearing a value marks it
+        unknown.
+      </p>
+      <div className="pair label-nutrients">
+        {keys.map((k) => (
+          <Field
+            key={k}
+            placeholder="Unknown"
+            label={names[k] + (k === "calories" ? " (kcal)" : " (g)")}
+            inputMode="decimal"
+            {...props(`${k}_per_100g`)}
+          />
+        ))}
+      </div>
       <div>
-        <h3>Serving size{!hasServing && " (optional)"}</h3>
-        <p className="muted small">
-          A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2 slices
-          adds 80 g to your diary.
-        </p>
+        <h2>Serving size{!hasServing && " (optional)"}</h2>
+        {hasServing ? (
+          <p className="small">
+            <strong>
+              Saved serving · {food?.serving_name} · {food?.serving_grams} g
+            </strong>
+          </p>
+        ) : (
+          <p className="muted small">
+            A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2
+            slices adds 80 g to your diary.
+          </p>
+        )}
         <p className="muted small">
           {hasServing
             ? "Keep both fields filled in or remove the serving to log by grams only."
@@ -107,23 +137,13 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
           {...props("serving_grams")}
         />
       </div>
-      <h3>Nutrition per 100 g</h3>
-      <p className="small muted">
-        Use the amounts for 100 g even if your serving weighs more or less. Leave a field blank if
-        the label does not list it. Enter 0 only for a known zero. Clearing a value marks it
-        unknown.
-      </p>
-      <div className="pair">
-        {keys.map((k) => (
-          <Field
-            key={k}
-            placeholder="Unknown"
-            label={names[k] + (k === "calories" ? " (kcal)" : " (g)")}
-            inputMode="decimal"
-            {...props(`${k}_per_100g`)}
-          />
-        ))}
-      </div>
+      <Field
+        label="Image URL (optional)"
+        type="url"
+        maxLength={2048}
+        {...props("image_url")}
+        hint="Only HTTPS images can be displayed."
+      />
       {Object.keys(errors).length > 0 && (
         <p role="alert" className="error">
           Correct the marked fields before saving.
