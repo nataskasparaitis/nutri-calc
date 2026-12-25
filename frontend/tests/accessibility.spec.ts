@@ -195,6 +195,7 @@ const screens = [
   ["/recipes/popular", "Popular recipes"],
   ["/prices", "Stores & offers"],
   ["/imports", "Import preview"],
+  ["/catalog", "Catalog dashboard"],
   ["/price-checks", "Price checks"],
   ["/foods/new", "Create food"],
 ] as const

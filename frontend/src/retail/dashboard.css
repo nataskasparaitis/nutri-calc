@@ -1,0 +1,145 @@
+.catalog-dashboard {
+  gap: 1.55rem;
+}
+.catalog-dashboard .catalog-back,
+.catalog-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  min-height: 32px;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.3fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: start;
+}
+.catalog-dashboard small,
+.catalog-note,
+.catalog-idle {
+  color: var(--muted);
+}
+.catalog-dashboard select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.catalog-note {
+  font-size: 0.93rem;
+}
+.catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.catalog-actions .btn {
+  flex: 1 1 auto;
+}
+.catalog-run {
+  gap: 0.65rem;
+}
+.catalog-run .row {
+  gap: 0.4rem;
+}
+.catalog-run h3 {
+  font-size: 1.22rem;
+}
+.catalog-run > small {
+  margin-top: -0.45rem;
+}
+.catalog-state {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: var(--green-dark);
+  background: var(--mint);
+  padding: 0.32rem 0.72rem;
+  border-radius: 20px;
+}
+.catalog-state.running,
+.catalog-state.queued {
+  background: #e8f1ff;
+  color: #214e85;
+}
+.catalog-warning,
+.catalog-state.paused {
+  background: #fff1d9;
+  color: #744809;
+}
+.catalog-warning {
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.94rem;
+}
+.catalog-state.cancelled {
+  color: var(--muted);
+  background: var(--paper);
+}
+.catalog-meter {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-meter progress {
+  display: block;
+  width: 100%;
+  height: 0.65rem;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--mint);
+  accent-color: var(--green);
+}
+.catalog-meter progress::-webkit-progress-bar {
+  background: var(--mint);
+}
+.catalog-meter progress::-webkit-progress-value {
+  background: var(--green);
+  border-radius: 1rem;
+}
+.catalog-summary {
+  font-weight: 600;
+}
+.catalog-idle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.catalog-history h2:not(:first-child) {
+  margin-top: 0.65rem;
+}
+.catalog-group {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.catalog-group p + p {
+  margin-top: 0.5rem;
+}
+.catalog-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  justify-content: space-between;
+}
+.catalog-entry small {
+  flex-shrink: 0;
+}
+@media (width < 52rem) {
+  .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-dashboard {
+    gap: 1rem;
+  }
+  .catalog-links {
+    font-size: 0.92rem;
+  }
+  .catalog-form {
+    gap: 0.75rem;
+  }
+  .catalog-run .btn.plain {
+    padding-inline: 0.25rem;
+  }
+}

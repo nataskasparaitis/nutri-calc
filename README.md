@@ -85,6 +85,10 @@ Run `ruby bin/rails db:seed` after migrating to create the six store directory e
 - Bruno folders 01–07 set up a catalog item, two listings and price observations. They cover exact comparisons, alternative foods, promotion sources and an admin import preview. Folder 08 contains individual requests that skip automatic collection runs.
 ### Repeatable catalog runs
 
+As an administrator, open **Stores & offers → Catalog dashboard** (`/catalog`). Choose a store and task, then use **Preview** to check the results safely. **Apply changes** starts a separate run after confirmation. Use **View listings** to inspect individual outcomes. The duplicate report only suggests matches. It never merges foods.
+
+The dashboard tracks runs started here or with the Rails commands below. Development runs dashboard jobs inside the Rails server. Keep that server running while jobs are active. Production needs a Solid Queue worker.
+
 Run `bin/rails catalog:status` for recent checkpoints and `bin/rails catalog:duplicates` to review possible duplicates. Both commands are read-only.
 
 Set `ADMIN_EMAIL` in your shell to the address of an existing administrator. Run `bin/rails "catalog:import[rimi]"` to preview one source or `bin/rails catalog:import` for all enabled national sources. Valid sources are `rimi`, `barbora`, `lastmile` (IKI online), `maxima`, `iki` and `lidl`. The latter three cover individual promotions only.

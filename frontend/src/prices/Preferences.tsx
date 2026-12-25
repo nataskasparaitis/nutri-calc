@@ -179,6 +179,9 @@ export function Prices() {
       <div className="market-grid">
         {useAccount().admin && (
           <>
+            <Link className="btn soft" to="/catalog">
+              Catalog dashboard
+            </Link>
             <Link className="btn soft" to="/price-checks">
               Price checks
             </Link>
