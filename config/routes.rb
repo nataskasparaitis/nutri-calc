@@ -19,6 +19,12 @@ Rails.application.routes.draw do
         post :refresh, on: :member
         resources :prices, only: %i[index create]
       end
+      resources :catalog_runs, only: %i[index create show] do
+        get :duplicates, on: :collection
+        post :pause, on: :member
+        post :resume, on: :member
+        post :cancel, on: :member
+      end
       post "retail/validate", to: "retail#validate_link"
       post "retail/matches", to: "retail#matches"
       resources :retail_imports, only: %i[index create show] do

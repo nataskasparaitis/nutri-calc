@@ -1,0 +1,26 @@
+meta {
+  name: Resume catalog run
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs/{{pausedRunId}}/resume
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("fixtureMode") !== "enabled") bru.runner.skipRequest();
+}
+
+tests {
+  test("Resume catalog run", function () {
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getBody().run.dry_run).to.equal(true);
+  });
+}

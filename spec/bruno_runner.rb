@@ -59,6 +59,9 @@ class BrunoRunner
   end
 
   def environment
+    pending = CatalogRun.reserve!(store: Store.find_by!(source: "lidl", area: ""), user: @admin, operation: "refresh_prices")
+    paused = CatalogRun.reserve!(store: Store.find_by!(source: "iki", area: ""), user: @admin, operation: "refresh_prices")
+    paused.pause!
     listing = approved_listing
     watch = PriceWatch.create!(user: @admin, item: listing.item, unit: "pack", target_cents: 500)
     listing.item_prices.create!(price_cents: 399, checked_at: Time.current)
@@ -68,6 +71,8 @@ class BrunoRunner
       vars {
         baseUrl: http://127.0.0.1:#{@server.connected_ports.first}
         fixtureMode: enabled
+        pendingRunId: #{pending.id}
+        pausedRunId: #{paused.id}
         adminEmail: {{process.env.BRUNO_ADMIN_EMAIL}}
         adminPassword: {{process.env.BRUNO_ADMIN_PASSWORD}}
         password: {{process.env.BRUNO_TEST_PASSWORD}}

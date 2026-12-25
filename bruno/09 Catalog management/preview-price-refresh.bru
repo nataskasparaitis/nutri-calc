@@ -1,0 +1,24 @@
+meta {
+  name: Preview price refresh
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs
+  body: json
+  auth: none
+}
+
+body:json {
+  {"operation":"refresh_prices","source":"rimi","dry_run":true}
+}
+
+tests {
+  test("Preview price refresh", function () {
+    expect(res.getStatus()).to.equal(202);
+    const first = res.getBody().runs[0];
+    expect(first.dry_run).to.equal(true);
+    bru.setVar("catalogRunId", first.id);
+  });
+}

@@ -10,6 +10,7 @@ class Catalog::Runner
 
   def call
     @token = @run.claim!
+    @run.checkpoint!(@token) { }
     Retail::Client.with_session do
       discover unless @run.discovered
       @run.entries.where(outcome: "pending").find_each(batch_size: 100) { |entry| process(entry) }
