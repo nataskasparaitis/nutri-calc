@@ -210,7 +210,6 @@ function JobStatus({ id }: { id: number }) {
 }
 export function Imports() {
   const { id } = useParams()
-  if (!useAccount().admin) return <Empty title="Page not found" />
   return (
     <div className="narrow stack">
       <div className="row wrap spread">

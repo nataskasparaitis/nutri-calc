@@ -87,10 +87,11 @@ export function AccountData({ exit }: { exit: () => void }) {
     <section className="card stack">
       <h2>Personal data</h2>
       <ExportData />
-      <div>
+      <div className="account-removal">
         <Button icon={Trash2} className="plain" onClick={() => show(true)}>
           Delete account
         </Button>
+        <p className="small muted">Permanently removes your account and personal records.</p>
       </div>
       {confirm && (
         <Confirm

@@ -7,9 +7,9 @@ import { Failure } from "../api/Failure"
 import { useAccount, type User } from "../auth/session"
 import { Button, Field, Dialog, Confirm, Unsaved, Problem } from "../ui/controls"
 
-type Actions = { exit: () => void; update: (user: User) => void }
+type Actions = { refresh: () => void; exit: () => void; update: (user: User) => void }
 
-export function Profile({ exit, update }: Actions) {
+export function Profile({ exit, update, refresh }: Actions) {
   const user = useAccount()
   const [editing, edit] = useState(false)
   const [notice, setNotice] = useState("")
@@ -27,7 +27,6 @@ export function Profile({ exit, update }: Actions) {
         <div className="row wrap">
           <Button
             icon={Pencil}
-            className="soft"
             onClick={() => {
               setNotice("")
               edit(true)
@@ -50,6 +49,7 @@ export function Profile({ exit, update }: Actions) {
       <AccountData exit={exit} />
       {editing && (
         <EditProfile
+          refresh={refresh}
           close={() => edit(false)}
           done={(next) => {
             edit(false)
@@ -62,7 +62,15 @@ export function Profile({ exit, update }: Actions) {
   )
 }
 
-function EditProfile({ done, close }: { done: (next: User) => void; close: () => void }) {
+function EditProfile({
+  done,
+  close,
+  refresh,
+}: {
+  refresh: () => void
+  done: (next: User) => void
+  close: () => void
+}) {
   const user = useAccount()
   const [nickname, setNickname] = useState(user.nickname)
   const [email, setEmail] = useState(user.email)
@@ -86,7 +94,7 @@ function EditProfile({ done, close }: { done: (next: User) => void; close: () =>
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!dirty || save.isPending) return
+            if (!dirty || save.isPending || save.error?.uncertain) return
             const fields = new FormData(e.currentTarget)
             save.mutate({
               ...(changedName && { nickname: nickname.trim() }),
@@ -141,7 +149,12 @@ function EditProfile({ done, close }: { done: (next: User) => void; close: () =>
           ) : (
             <Failure error={save.error} />
           )}
-          <Button type="submit" disabled={!dirty || save.isPending}>
+          {save.error?.uncertain && (
+            <Button className="soft" onClick={refresh}>
+              Reload profile and discard draft
+            </Button>
+          )}
+          <Button type="submit" disabled={!dirty || save.isPending || save.error?.uncertain}>
             Save profile
           </Button>
         </form>

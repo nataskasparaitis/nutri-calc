@@ -9,7 +9,13 @@ import type { User } from "./session"
 import bowl from "./bowl.svg"
 import "./access.css"
 
-export function Access({ onLogin }: { onLogin: (user: User) => void }) {
+export function Access({
+  onLogin,
+  refresh,
+}: {
+  onLogin: (user: User) => void
+  refresh: () => void
+}) {
   const [recover, setRecover] = useState(false)
   const [register, setRegister] = useState(false)
   return (
@@ -24,19 +30,14 @@ export function Access({ onLogin }: { onLogin: (user: User) => void }) {
         {recover ? (
           <Recovery back={() => setRecover(false)} />
         ) : (
-          <>
-            <LoginForm
-              key={String(register)}
-              register={register}
-              toggle={() => setRegister(!register)}
-              onLogin={onLogin}
-            />
-            {!register && (
-              <Button className="plain" onClick={() => setRecover(true)}>
-                Forgot password?
-              </Button>
-            )}
-          </>
+          <LoginForm
+            key={String(register)}
+            register={register}
+            toggle={() => setRegister(!register)}
+            onLogin={onLogin}
+            refresh={refresh}
+            recover={() => setRecover(true)}
+          />
         )}
       </div>
     </main>
@@ -44,10 +45,14 @@ export function Access({ onLogin }: { onLogin: (user: User) => void }) {
 }
 
 function LoginForm({
+  refresh,
+  recover,
   register,
   toggle,
   onLogin,
 }: {
+  refresh: () => void
+  recover: () => void
   register: boolean
   toggle: () => void
   onLogin: (user: User) => void
@@ -60,7 +65,7 @@ function LoginForm({
   )
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!isPending) mutate(Object.fromEntries(new FormData(e.currentTarget)))
+    if (!isPending && !error?.uncertain) mutate(Object.fromEntries(new FormData(e.currentTarget)))
   }
   return (
     <form onSubmit={submit} className="stack">
@@ -113,6 +118,11 @@ function LoginForm({
           {show ? <EyeOff size={20} /> : <Eye size={20} />}
         </Button>
       </div>
+      {!register && (
+        <Button className="plain password-help" disabled={isPending} onClick={recover}>
+          Forgot password?
+        </Button>
+      )}
       {error?.status === 401 ? (
         <Problem>Incorrect email or password.</Problem>
       ) : error?.status === 403 ? (
@@ -122,10 +132,14 @@ function LoginForm({
       ) : (
         <Failure error={error} />
       )}
-      <Button type="submit" disabled={isPending}>
-        {isPending ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
-        <ArrowRight size={19} />
-      </Button>
+      {error?.uncertain ? (
+        <Button onClick={refresh}>Check sign-in status</Button>
+      ) : (
+        <Button type="submit" disabled={isPending}>
+          {isPending ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
+          <ArrowRight size={19} />
+        </Button>
+      )}
       <div className="switch muted">
         {register ? "Already registered?" : "New to NutriCalc?"}{" "}
         <Button disabled={isPending} className="plain" onClick={toggle}>

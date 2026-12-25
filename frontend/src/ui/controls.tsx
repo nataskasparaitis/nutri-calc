@@ -56,7 +56,7 @@ export function Loading({ children = "Loading…" }: { children?: ReactNode }) {
 }
 export function Problem({ children, retry }: { children: ReactNode; retry?: () => void }) {
   return (
-    <div className="error">
+    <div className="error request-problem">
       <p role="alert">{children}</p>
       {retry && (
         <Button className="soft" onClick={retry}>
