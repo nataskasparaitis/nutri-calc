@@ -6,6 +6,13 @@ namespace :catalog do
     Catalog::Command.start("import", args[:source])
   end
 
+  %w[refresh_prices refresh_products].each do |operation|
+    desc "Run #{operation} for one store or all. Set ADMIN_EMAIL and use APPLY=1 to publish"
+    task operation, [ :source ] => :environment do |_, args|
+      Catalog::Command.start(operation, args[:source])
+    end
+  end
+
   desc "Pause at the last committed checkpoint"
   task :pause, [ :id ] => :environment do |_, args|
     CatalogRun.find(args.fetch(:id)).pause!

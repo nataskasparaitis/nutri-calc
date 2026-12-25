@@ -35,6 +35,7 @@ class RefreshPricesJob < ApplicationJob
     store.with_lock do
       now = Time.current.in_time_zone("Vilnius")
       return false unless Retail::Sources.for(store)
+      return false if CatalogRun.exists?(store: store, state: %w[queued running])
       return false if store.next_check_at && store.next_check_at > now
 
       # A crashed worker releases its reservation after the bounded I/O budget.

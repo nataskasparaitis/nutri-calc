@@ -13,7 +13,8 @@ class Catalog::Launch
 
   def self.perform(id)
     run = CatalogRun.find(id)
-    Catalog::Runner.new(run, Catalog::Importer.new(run)).call
+    operation = run.operation == "import" ? Catalog::Importer : Catalog::Refresh
+    Catalog::Runner.new(run, operation.new(run)).call
     run.reload.details
   end
 end

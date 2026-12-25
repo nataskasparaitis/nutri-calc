@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_153500) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -54,6 +54,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_153000) do
     t.index ["store_id", "state"], name: "index_catalog_runs_on_store_id_and_state"
     t.index ["store_id"], name: "index_catalog_runs_on_store_id"
     t.index ["user_id"], name: "index_catalog_runs_on_user_id"
+  end
+
+  create_table "catalog_snapshots", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "item_id", null: false
+    t.bigint "store_item_id", null: false
+    t.json "recorded", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["item_id"], name: "index_catalog_snapshots_on_item_id", unique: true
+    t.index ["store_item_id"], name: "index_catalog_snapshots_on_store_item_id"
   end
 
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -366,6 +376,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_153000) do
   add_foreign_key "catalog_entries", "catalog_runs"
   add_foreign_key "catalog_runs", "stores"
   add_foreign_key "catalog_runs", "users", on_delete: :nullify
+  add_foreign_key "catalog_snapshots", "items", on_delete: :cascade
+  add_foreign_key "catalog_snapshots", "store_items", on_delete: :cascade
   add_foreign_key "favorite_items", "items", name: "fk_favorite_items_item_id", on_delete: :cascade
   add_foreign_key "favorite_items", "users", name: "fk_favorite_items_user_id", on_delete: :cascade
   add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade
