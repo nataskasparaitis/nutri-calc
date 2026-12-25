@@ -13,7 +13,7 @@ import { Preview } from "../foods/Preview"
 import type { Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
-import { type Entry, type Entries, entryName, amount, entriesPath } from "./model"
+import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
 import { PortionFields } from "./PortionFields"
 import { asMeal, portion, type Draft } from "./portion"
 
@@ -31,7 +31,7 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
         </p>
       ))}
       {!result.data.food_log_entries.length && <p>No entries found</p>}
-      <Link className="icon-link" to={"/?date=" + date}>
+      <Link className="btn" to={"/?date=" + date}>
         <BookOpen aria-hidden="true" size={18} />
         View diary
       </Link>
@@ -109,7 +109,9 @@ export function Log({ food, batch }: Source) {
       </fieldset>
       {result ? (
         <>
-          <h2 aria-live="polite">Your portion · {result.grams} g</h2>
+          <h2 aria-live="polite">
+            Your portion · {result.grams} g{draft.meal && " · " + mealName(draft.meal)}
+          </h2>
           {batch ? (
             <>
               <Estimate batch={batch} grams={result.grams} />
@@ -152,7 +154,7 @@ export function Receipt({ day }: { day: string }) {
         to={"/foods?date=" + day + (entry.meal ? "&meal=" + entry.meal : "")}
       >
         <Plus aria-hidden="true" size={18} />
-        Add another food
+        Add another food{entry.meal && " to " + mealName(entry.meal)}
       </Link>
     </div>
   )

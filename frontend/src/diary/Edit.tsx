@@ -9,7 +9,7 @@ import { Button, Confirm, Dialog, Loading, Unsaved } from "../ui/controls"
 import { SearchList } from "../foods/FoodPicker"
 import { LabelValues, Preview } from "../foods/Preview"
 import { positive, type Food } from "../foods/food"
-import { type Entry, entryName } from "./model"
+import { type Entry, entryName, amount } from "./model"
 import { changes } from "./change"
 import type { Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
@@ -24,7 +24,7 @@ export function Edit() {
   const path = "users/" + user.id + "/food_log_entries/" + id
   const entry = useRead<{ food_log_entry: Entry }>(user.id, path, valid)
   return (
-    <div className="narrow stack">
+    <div className="narrow stack portion-editor">
       <h1>Edit portion</h1>
       <Link className="icon-link" to={"/?date=" + day}>
         <ArrowLeft aria-hidden="true" size={18} />
@@ -56,6 +56,12 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const navigate = useNavigate()
   const saved = useRef(false)
   const body = changes(entry, draft, food)
+  const grams = positive(draft.quantity)
+  const calories = entry.nutrition?.calories
+  const estimate =
+    calories != null && grams && entry.grams > 0
+      ? Number(((calories * grams) / entry.grams).toFixed(2))
+      : null
   const dirty = !body || !!Object.keys(body).length
   function finish(date: string) {
     saved.current = true
@@ -72,28 +78,16 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   return (
     <section className="card stack">
       <Unsaved dirty={dirty || busy} bypass={saved} />
-      <div className="row wrap spread">
-        <h2>{entryName(entry)}</h2>
-        <CopyAction entry={entry} day={entry.eaten_on} disabled={dirty || locked} />
-      </div>
-      <p className="muted">
-        {entry.grams} g · {entry.eaten_on} · {entry.recipe ? "Recipe" : "Food"} ·{" "}
-        {entry.meal ?? "Unassigned"}
-      </p>
-      <LabelValues values={entry.nutrition} />
-      <p className="small muted">
-        Changing the weight keeps the original nutrition per gram. Replacing the food uses its
-        current label.
-      </p>
+      <h2>{entryName(entry)}</h2>
       <form
-        className="stack"
+        className="stack portion-form"
         onSubmit={(e) => {
           e.preventDefault()
           if (!locked && dirty && body) patch.mutate(body)
         }}
       >
         <fieldset disabled={locked} className="stack">
-          <legend>Update portion</legend>
+          <legend className="sr">Update portion</legend>
           <PortionFields draft={draft} update={update} />
           {!body && (
             <p role="status">Enter a valid day and a positive weight with up to two decimals.</p>
@@ -107,9 +101,21 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
               </Button>
             </>
           ) : (
-            <Button icon={ArrowLeftRight} className="soft" onClick={() => setPicking(true)}>
-              Replace food
-            </Button>
+            grams && (
+              <div aria-live="polite">
+                <small>
+                  Saved · {entry.grams} g · {amount(calories, "kcal")}
+                </small>
+                {grams !== entry.grams && (
+                  <p>
+                    <strong>
+                      New · {grams} g · {amount(estimate, "kcal")}
+                    </strong>{" "}
+                    (estimate)
+                  </p>
+                )}
+              </div>
+            )
           )}
         </fieldset>
         <Failure error={patch.error} />
@@ -118,16 +124,35 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <Button type="submit" disabled={!dirty || locked || !body}>
             Save changes
           </Button>
-          <Button
-            icon={Trash2}
-            className="plain"
-            disabled={locked}
-            onClick={() => setConfirm(true)}
-          >
-            Remove entry
-          </Button>
         </div>
       </form>
+      <div className="row wrap">
+        {!food && (
+          <Button
+            icon={ArrowLeftRight}
+            className="soft"
+            disabled={locked}
+            onClick={() => setPicking(true)}
+          >
+            Replace food
+          </Button>
+        )}
+        <CopyAction entry={entry} day={entry.eaten_on} disabled={dirty || locked} />
+        <Button icon={Trash2} className="plain" disabled={locked} onClick={() => setConfirm(true)}>
+          Remove entry
+        </Button>
+      </div>
+      <details className="saved-nutrition">
+        <summary>Original portion and nutrition</summary>
+        <p>
+          {entry.grams} g · {entry.eaten_on} · {entry.meal ?? "Unassigned"}
+        </p>
+        <LabelValues values={entry.nutrition} />
+        <p className="small muted">
+          Changing the weight keeps the original nutrition per gram. Replacing the food uses its
+          current label.
+        </p>
+      </details>
       {missing && <Button onClick={() => finish(entry.eaten_on)}>Refresh diary</Button>}
       {confirm && (
         <Confirm
