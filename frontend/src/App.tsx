@@ -21,6 +21,7 @@ import { Account, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
+const Imports = lazy(() => import("./retail/Imports").then((m) => ({ default: m.Imports })))
 const ProductPrices = lazy(() =>
   import("./prices/ProductPrices").then((m) => ({ default: m.ProductPrices })),
 )
@@ -133,6 +134,14 @@ function Site() {
               element={
                 <Suspense fallback={<Loading />}>
                   <Groceries />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/imports/:id?"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Imports />
                 </Suspense>
               }
             />

@@ -1,3 +1,4 @@
+import { useAccount } from "../auth/session"
 import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
@@ -114,6 +115,11 @@ export function Prices() {
       <Link to="/foods">Back to foods</Link>
       <div className="row spread wrap">
         <h1>Stores &amp; offers</h1>
+        {useAccount().admin && (
+          <Link className="btn soft" to="/imports">
+            Import products
+          </Link>
+        )}
         <ManageGroups />
       </div>
       <Inbox />
