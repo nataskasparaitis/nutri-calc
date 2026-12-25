@@ -1,4 +1,4 @@
-import { diaryQuery } from "../diary/portion"
+import { asMeal, diaryQuery } from "../diary/portion"
 import { displayName, foodCount } from "./displayName"
 import { pack } from "../prices/format"
 import { Barcode } from "./Barcode"
@@ -18,7 +18,7 @@ import { useFoodFilters } from "./filters"
 import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
 import { Log } from "../diary/Log"
-import { amount } from "../diary/model"
+import { amount, mealName } from "../diary/model"
 import { Button, Loading, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { type Food, perHundred } from "./food"
@@ -55,6 +55,7 @@ export function SearchList({
   gallery?: boolean
 }) {
   const user = useAccount()
+  const { search } = useLocation()
   const { text, page, change, submit, select, waiting, view } = useFoodFilters(gallery)
   const source =
     view === "all"
@@ -87,34 +88,46 @@ export function SearchList({
   }, [active])
   return (
     <div hidden={!active}>
-      <FoodViews view={view} choose={(next) => select(1, next)} />
-      {view === "all" && (
-        <div className="food-query">
-          <div className="search">
-            <Search size={20} />
-            <input
-              aria-label="Search foods"
-              type="text"
-              placeholder="Food name or barcode"
-              enterKeyHint="search"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  submit()
-                }
-              }}
-              value={text}
-              onChange={(e) => change(e.target.value)}
-            />
-            {text && (
-              <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
-                <X size={20} />
-              </Button>
-            )}
-          </div>
-          {gallery && <Barcode text={text} />}
+      <div className="food-query">
+        <div className="search">
+          <Search size={20} />
+          <input
+            aria-label="Search foods"
+            type="text"
+            placeholder={view === "all" ? "Food or barcode" : "Search all foods"}
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                submit()
+              }
+            }}
+            value={text}
+            onChange={(e) => change(e.target.value)}
+          />
+          {text && (
+            <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
+              <X size={20} />
+            </Button>
+          )}
         </div>
-      )}
+        {gallery && <Barcode text={text} />}
+      </div>
+      <div className="collections row spread wrap">
+        <FoodViews view={view} choose={(next) => select(1, next)} />
+        {gallery && (
+          <div className="row wrap catalog-shortcuts">
+            <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
+              <ChefHat aria-hidden="true" size={18} />
+              Log a recipe
+            </Link>
+            <Link className="btn plain" to={"/prices" + diaryQuery(search)}>
+              <Store aria-hidden="true" size={18} />
+              Stores &amp; offers
+            </Link>
+          </div>
+        )}
+      </div>
       {waiting || results.isPending ? (
         <Loading>Finding foods…</Loading>
       ) : results.error ? (
@@ -149,6 +162,11 @@ export function SearchList({
                       ? "Tap the heart on a food to save it here."
                       : "Foods you log will appear here."}
                 </p>
+              )}
+              {view !== "all" && (
+                <Button className="soft" onClick={() => select(1, "all")}>
+                  Search all foods
+                </Button>
               )}
             </Empty>
           )}
@@ -242,6 +260,7 @@ export function FoodPicker() {
   const user = useAccount()
   const navigate = useNavigate()
   const { search } = useLocation()
+  const meal = asMeal(new URLSearchParams(search).get("meal"))
   const part = useParams()["*"] ?? ""
   function go(value: string) {
     void navigate("/foods" + value + search)
@@ -275,22 +294,12 @@ export function FoodPicker() {
         </div>
       ) : (
         <div className="row wrap spread catalog-actions">
-          <h1>Foods</h1>
+          <h1>{meal ? "Add to " + mealName(meal) : "Foods"}</h1>
           {user.admin && (
             <Button icon={Plus} className="soft create-food" onClick={() => go("/new")}>
               Create food
             </Button>
           )}
-          <div className="row wrap catalog-shortcuts">
-            <Link className="btn plain" to={"/prices" + diaryQuery(search)}>
-              <Store aria-hidden="true" size={18} />
-              Stores &amp; offers
-            </Link>
-            <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
-              <ChefHat aria-hidden="true" size={18} />
-              Log a recipe
-            </Link>
-          </div>
         </div>
       )}
       <SearchList active={!part} gallery choose={(id) => go("/" + id)} />

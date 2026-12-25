@@ -308,6 +308,52 @@ main.container:has(> .food-screen) {
   }
 }
 
+.food-name strong {
+  text-wrap: pretty;
+}
+@media (min-width: 23rem) and (max-width: 32rem) {
+  .catalog .food-views {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .catalog .food-views .btn {
+    flex-direction: column;
+    padding: 0.45rem 0;
+    gap: 0.2rem;
+    font-size: 0.86rem;
+  }
+}
+.collections {
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+.collections .food-views {
+  margin: 0;
+}
+.food-views .btn[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--green);
+}
+.food-query .search {
+  margin-bottom: 0.55rem;
+}
+.food-query .search input {
+  padding-inline-end: 0.65rem;
+}
+.food-query input:not(:placeholder-shown) {
+  padding-inline-end: 3rem;
+}
+@media (max-width: 32rem) {
+  .collections .food-views {
+    width: 100%;
+  }
+}
+@media (max-width: 23rem) {
+  .food-query .search input {
+    padding-left: 0.6rem;
+  }
+  .food-query .search > svg {
+    display: none;
+  }
+}
 .food-query {
   display: flex;
   align-items: flex-start;
