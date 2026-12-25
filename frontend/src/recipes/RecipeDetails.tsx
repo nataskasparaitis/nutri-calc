@@ -29,6 +29,9 @@ export function RecipeDetails({ shared = false }: { shared?: boolean }) {
         <div className="card stack">
           <RecipePhoto recipe={result.data.recipe} small />
           <h1>{result.data.recipe.name}</h1>
+          {result.data.recipe.description && (
+            <p className="recipe-description">{result.data.recipe.description}</p>
+          )}
           <RecipeFavorite id={result.data.recipe.id} />
         </div>
       ) : (
@@ -58,6 +61,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           </div>
           <RecipeFavorite id={recipe.id} />
         </div>
+        {recipe.description && <p className="recipe-description">{recipe.description}</p>}
         <div className="row wrap">
           <Button className="soft" onClick={() => show("edit")}>
             Edit recipe

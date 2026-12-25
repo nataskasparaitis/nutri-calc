@@ -10,6 +10,8 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
   const user = useAccount()
   const start = recipe?.name ?? ""
   const [name, set] = useState(copy ? "" : start)
+  const [description, describe] = useState(recipe?.description ?? "")
+  const changed = !copy && description.trim() !== (recipe?.description ?? "")
   const edit = recipe && !copy
   const path = recipesPath(user.id) + (recipe ? "/" + recipe.id : "") + (copy ? "/duplicate" : "")
   const request = useWrite<{ recipe: Recipe }>(path, edit ? "PATCH" : "POST", ({ recipe }) => {
@@ -27,7 +29,11 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!request.isPending && name.trim()) request.mutate({ name: name.trim() })
+          if (!request.isPending && name.trim())
+            request.mutate({
+              name: name.trim(),
+              ...(changed && { description: description.trim() || null }),
+            })
         }}
       >
         {copy && (
@@ -45,8 +51,23 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
           disabled={request.isPending}
           error={request.error?.field("name")}
         />
+        {!copy && (
+          <label className="field">
+            Description (optional)
+            <textarea
+              rows={4}
+              maxLength={5000}
+              value={description}
+              disabled={request.isPending}
+              onChange={(e) => describe(e.target.value)}
+            />
+          </label>
+        )}
         <Failure error={request.error} />
-        <Button type="submit" disabled={!name.trim() || name.trim() === start || request.isPending}>
+        <Button
+          type="submit"
+          disabled={!name.trim() || (name.trim() === start && !changed) || request.isPending}
+        >
           {copy ? "Create copy" : edit ? "Save recipe" : "Create recipe"}
         </Button>
       </form>
