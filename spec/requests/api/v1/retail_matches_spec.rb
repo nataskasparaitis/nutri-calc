@@ -20,6 +20,16 @@ RSpec.describe "Listing identity" do
     expect(match(barcode: bread.barcode, package_weight_grams: 400)["conflicts"]).to eq([ "package_weight_grams" ])
   end
 
+  it "ranks the matching package ahead of different sizes without trusting a name alone" do
+    31.times do |index|
+      create(:item, name: "VILVI varškė #{index}, 250 g", package_weight_grams: 250)
+    end
+    same = create(:item, name: "Varškė VILVI, 500g", package_weight_grams: 500)
+    result = match(name: "VILVI varškė, 0,5 kg")
+    expect(result["candidates"].first["id"]).to eq(same.id)
+    expect(result["matched_id"]).to be_nil
+  end
+
   it "reopens decisions after identity changes" do
     create(:store_item, item: bread, store: store, original_name: data[:name], external_id: "1")
     expect(match["matched_id"]).to eq(bread.id)

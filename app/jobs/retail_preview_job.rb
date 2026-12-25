@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class RetailPreviewJob < ApplicationJob
+  around_perform { |_job, work| Retail::Client.with_session(&work) }
+
   def perform(id)
     @heartbeat = Time.current.floor(6)
     return unless RetailImport.where(id: id, state: "queued").update_all(state: "running", updated_at: @heartbeat) == 1
