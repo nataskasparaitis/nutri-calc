@@ -8,7 +8,7 @@ import {
 import { canEdit } from "./attributes"
 import { lazy, Suspense, useEffect, useRef } from "react"
 import { ArrowLeft, Search, Plus, X } from "lucide-react"
-import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
 import { useFoodFilters } from "./filters"
@@ -243,6 +243,18 @@ export function FoodPicker() {
       ) : (
         <div className="row wrap spread">
           <h1>Foods</h1>
+          <Link
+            className="btn plain"
+            to={
+              "/recipes?" +
+              new URLSearchParams(
+                [...new URLSearchParams(search)].filter(([k]) => k === "date" || k === "meal"),
+              ) +
+              "&log=1"
+            }
+          >
+            Log a recipe
+          </Link>
           {user.admin === true && (
             <Button className="soft" onClick={() => go("/new")}>
               <Plus size={19} />

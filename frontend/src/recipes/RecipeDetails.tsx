@@ -1,3 +1,5 @@
+import { Ingredients } from "./Ingredients"
+import { Batch } from "./Batch"
 import { useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
@@ -45,12 +47,30 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
   const user = useAccount()
   const navigate = useNavigate()
   const { search } = useLocation()
+  const logging = new URLSearchParams(search).get("log") === "1"
   const [action, show] = useState<"edit" | "copy" | "retire">()
   const retire = useWrite(path, "DELETE", () => {
     void cache.invalidateQueries({ queryKey: [user.id], refetchType: "none" })
     void navigate("/recipes" + search, { replace: true })
   })
   if (user.id !== recipe.user_id) return <Empty title="Recipe unavailable" />
+  if (logging)
+    return (
+      <>
+        <h1>{recipe.name}</h1>
+        <Batch recipe={recipe} path={path} />
+        <Link
+          to={
+            "/recipes/" +
+            recipe.id +
+            "?" +
+            new URLSearchParams([...new URLSearchParams(search)].filter(([k]) => k !== "log"))
+          }
+        >
+          Manage recipe
+        </Link>
+      </>
+    )
   return (
     <>
       <div className="card stack">
@@ -74,6 +94,8 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           </Button>
         </div>
       </div>
+      <Ingredients path={path} />
+      <Batch recipe={recipe} path={path} />
       {action === "retire" ? (
         <Confirm
           title="Retire recipe?"

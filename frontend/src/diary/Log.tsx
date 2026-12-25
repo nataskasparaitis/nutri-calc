@@ -1,3 +1,7 @@
+import type { BatchData } from "../recipes/Batch"
+import type { Recipe } from "../recipes/model"
+import { LabelValues } from "../foods/Preview"
+import { keys, type Nutrition } from "./model"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
@@ -32,7 +36,24 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
     </div>
   )
 }
-export function Log({ food }: { food: Food }) {
+function Estimate({ batch, grams }: { batch: BatchData; grams: number }) {
+  const nutrition = Object.fromEntries(
+    keys.map((k) => [
+      k,
+      batch.total[k] === null
+        ? null
+        : Number(((batch.total[k] * grams) / batch.weight_grams).toFixed(2)),
+    ]),
+  ) as Nutrition
+  return (
+    <>
+      <LabelValues values={nutrition} />
+      <small>Estimate based on the batch totals. The diary uses unrounded values.</small>
+    </>
+  )
+}
+type Source = { food: Food; batch?: never } | { food: Recipe; batch: BatchData }
+export function Log({ food, batch }: Source) {
   const user = useAccount()
   const [params] = useSearchParams()
   const day = useDay()
@@ -45,7 +66,7 @@ export function Log({ food }: { food: Food }) {
   })
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
-  const result = portion(draft, food)
+  const result = portion(draft, food, batch ? "recipe_id" : "item_id")
   const request = useWrite<{ food_log_entry: Entry }>(
     "users/" + user.id + "/food_log_entries",
     "POST",
@@ -81,7 +102,11 @@ export function Log({ food }: { food: Food }) {
       {result ? (
         <>
           <h2 aria-live="polite">Your portion · {result.grams} g</h2>
-          <Preview food={food} grams={result.grams} />
+          {batch ? (
+            <Estimate batch={batch} grams={result.grams} />
+          ) : (
+            <Preview food={food} grams={result.grams} />
+          )}
         </>
       ) : (
         <p role="status">
@@ -92,7 +117,7 @@ export function Log({ food }: { food: Food }) {
       <Failure error={request.error} />
       {request.error?.uncertain && <CheckSave date={draft.date} reset={request.reset} />}
       <Button type="submit" disabled={locked || !result}>
-        {request.isPending ? "Saving…" : "Log food"}
+        {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
     </form>
   )
