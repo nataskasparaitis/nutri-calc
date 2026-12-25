@@ -1,0 +1,22 @@
+.grocery-form {
+  align-items: flex-end;
+}
+.grocery-form > .field {
+  flex: 1 1 11rem;
+}
+.grocery-line {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+.grocery-check {
+  min-height: 44px;
+  cursor: pointer;
+  flex: 1;
+}
+.grocery-check input:checked + span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.grocery-group h2 {
+  margin-bottom: 0.65rem;
+}
