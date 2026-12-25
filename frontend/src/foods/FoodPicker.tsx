@@ -9,7 +9,7 @@ import {
   type Favorite,
 } from "./Favorites"
 import { lazy, Suspense, useEffect, useRef } from "react"
-import { ArrowLeft, Search, Plus, X } from "lucide-react"
+import { ArrowLeft, Search, Plus, X, Ellipsis } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
@@ -199,9 +199,9 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           )}
         </div>
         <DetailFavorite food={food} />
-        {canManage && (
-          <Button className="plain" onClick={() => go("/" + id + (managing ? "" : "/manage"))}>
-            {managing ? "Log food" : "Manage"}
+        {managing && (
+          <Button className="plain" onClick={() => go("/" + id)}>
+            Log food
           </Button>
         )}
       </div>
@@ -242,28 +242,45 @@ export function FoodPicker() {
   return (
     <div className={part ? "narrow stack food-screen" : "stack catalog"}>
       {part ? (
-        <div className="row spread">
+        <div className="row wrap spread portion-actions">
           <Button className="plain" onClick={() => go("")}>
             <ArrowLeft size={18} />
             Back to foods
           </Button>
           {/^\d+$/.test(part) && (
-            <Link className="btn plain" to={"/prices/" + part + search}>
-              Prices
-            </Link>
+            <div className="row">
+              <Link className="btn plain" to={"/prices/" + part + search}>
+                Prices
+              </Link>
+              {user.admin && (
+                <Button
+                  className="plain"
+                  title="Manage food"
+                  aria-label="Manage"
+                  onClick={() => go("/" + part + "/manage")}
+                >
+                  <Ellipsis size={22} />
+                </Button>
+              )}
+            </div>
           )}
         </div>
       ) : (
-        <div className="row wrap spread">
+        <div className="row wrap spread catalog-actions">
           <h1>Foods</h1>
           <Link to={"/prices" + diaryQuery(search)}>Stores &amp; offers</Link>
           <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
             Log a recipe
           </Link>
           {user.admin === true && (
-            <Button className="soft" onClick={() => go("/new")}>
+            <Button
+              className="soft create-food"
+              title="Create food"
+              aria-label="Create food"
+              onClick={() => go("/new")}
+            >
               <Plus size={19} />
-              Create food
+              <span>Create food</span>
             </Button>
           )}
         </div>

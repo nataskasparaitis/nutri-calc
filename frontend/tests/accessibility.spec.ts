@@ -131,27 +131,43 @@ test("loading reserves an announced status and no private diary", async ({ page 
   await expect(page.getByLabel("Email")).toBeVisible()
 })
 
-test("logging a portion fits above the navigation on phones and desktops", async ({ page }) => {
-  await page.goto("/foods")
-  await register(page)
-  await bread(page)
-  const log = page.getByRole("button", { name: "Log food", exact: true })
-  await expect(log).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [
-    [320, 568],
-    [375, 667],
-    [390, 844],
-    [1440, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height })
-    await fits(page)
-    const button = await log.boundingBox()
-    const nav = await page.getByRole("navigation").boundingBox()
-    if (!button || !nav) throw new Error("Missing logging controls")
-    expect(button.y + button.height).toBeLessThanOrEqual(width < 992 ? nav.y : height)
-  }
-})
+for (const admin of [false, true])
+  test(
+    "logging a portion fits above navigation for " + (admin ? "admins" : "members"),
+    async ({ page }) => {
+      await page.goto("/foods")
+      if (admin) await login(page)
+      else await register(page)
+      await bread(page)
+      const log = page.getByRole("button", { name: "Log food", exact: true })
+      await expect(log).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      for (const [width, height] of [
+        [320, 568],
+        [375, 667],
+        [390, 844],
+        [1440, 900],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await fits(page)
+        await page.evaluate(() => window.scrollTo(0, 0))
+        const button = await log.boundingBox()
+        const nav = await page.getByRole("navigation").boundingBox()
+        if (!button || !nav) throw new Error("Missing logging controls")
+        expect(button.y + button.height).toBeLessThanOrEqual(width < 992 ? nav.y : height)
+      }
+      await expect(page.getByRole("button", { name: "Manage", exact: true })).toHaveCount(
+        admin ? 1 : 0,
+      )
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%"
+      })
+      await fits(page)
+      await log.scrollIntoViewIfNeeded()
+      await expect(log).toBeInViewport()
+    },
+  )
 
 test("recipe gallery and photo editor fit small screens and support keyboard dismissal", async ({
   page,

@@ -8,7 +8,7 @@ test("register, log servings, move, remove, isolate and sign out", async ({ page
   await expect(page.getByLabel("Diary date")).toHaveValue("2026-03-29")
   await page.reload()
   await page.getByRole("link", { name: "Add food to Lunch" }).click()
-  await expect(page.getByText("Create food")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Create food" })).toHaveCount(0)
   await bread(page)
   await page.getByLabel("Measure").selectOption("servings")
   await page.getByLabel("Number of servings").fill("2")
@@ -59,7 +59,7 @@ test("independent daily totals, permissions and literal search", async ({ page }
   await expect(page.getByText("2 of 7")).toBeVisible()
   await expect(page.getByText("27500", { exact: true })).toBeVisible()
   await page.getByRole("link", { name: "Foods" }).click()
-  await expect(page.getByText("Create food")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Create food" })).toBeVisible()
   await bread(page)
   await page.getByRole("button", { name: "Manage", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Per 100 g" })).toBeVisible()
@@ -103,7 +103,7 @@ test("foreign origin cannot end the signed-in session", async ({ page, context }
 test("admin creates a zero, clears a value, then retires the food", async ({ page }, project) => {
   await page.goto("/foods")
   await login(page)
-  await page.getByText("Create food").click()
+  await page.getByRole("button", { name: "Create food" }).click()
   const name = "Bandomasis " + project.project.name
   await page.getByLabel("Food name").fill(name)
   await page.getByLabel("Energy (kcal)").fill("207,5")

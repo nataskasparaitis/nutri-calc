@@ -322,3 +322,30 @@ dialog video {
   border-radius: 0.9rem;
   object-fit: contain;
 }
+
+@media (max-width: 36rem) {
+  .catalog-actions,
+  .portion-actions,
+  .portion-actions > .row {
+    gap: 0.25rem;
+  }
+  .catalog-actions .btn,
+  .portion-actions .btn {
+    padding-inline: 0.25rem;
+    min-width: 44px;
+  }
+  .catalog-actions .create-food span {
+    display: none;
+  }
+}
+@media (max-width: 23rem) {
+  .catalog-actions h1 {
+    font-size: 1.35rem;
+  }
+  .catalog-actions a {
+    font-size: 0.875rem;
+  }
+  .catalog-actions a.btn {
+    padding-inline: 0;
+  }
+}
