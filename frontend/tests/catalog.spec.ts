@@ -147,9 +147,7 @@ test("page and search links survive refresh, history and opening a portion", asy
   await expect(page).toHaveURL("/foods?date=2026-03-29&meal=lunch")
 })
 
-test("submitting a search resets pagination and preserves the meal", async ({
-  page,
-}) => {
+test("submitting a search resets pagination and preserves the meal", async ({ page }) => {
   await isolated(page)
   await page.goto("/foods?page=2&meal=lunch")
   await register(page)
