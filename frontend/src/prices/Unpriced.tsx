@@ -1,3 +1,4 @@
+import { History } from "./History"
 import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { Failure } from "../api/Failure"
@@ -53,7 +54,12 @@ export function Unpriced({ id, missing }: { id: number; missing: number[] }) {
               <strong>{label(s)}</strong>
               <br />
               {matches.length ? (
-                matches.map((l) => <Last key={l.id} listing={l} />)
+                matches.map((l) => (
+                  <div key={l.id}>
+                    <Last listing={l} />
+                    <History listing={l} store={s} />
+                  </div>
+                ))
               ) : (
                 <small>No listing tracked</small>
               )}

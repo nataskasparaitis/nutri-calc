@@ -157,3 +157,32 @@ test("combined alternative filters accept commas, empty results and clearing", a
   await expect(page.getByText(/Sorted by price/)).toBeVisible()
   await expect(page.getByText("Lowest price")).toHaveCount(0)
 })
+
+test("history shows the previous low and gaps for one listing without changing quantity", async ({
+  page,
+}) => {
+  await setup(page)
+  const trend = {
+    current: offers[0]!.quote,
+    history: [111, 179, 179, 129, 129, 111, 179].map((total_cents, i) => ({
+      total_cents,
+      same_pack: true,
+      date: "2026-03-" + (16 - i),
+      price: { ...price, id: i + 1, loyalty: i === 3 ? "rimi" : null },
+    })),
+    sparse: false,
+    previous_low_cents: 111,
+    missing_dates: ["2026-03-09", "2026-03-08"],
+  }
+  await page.route("**/store_items/1/trend?*", (r) => r.fulfill({ json: trend }))
+  await page.goto("/prices/1")
+  await register(page)
+  await page.getByText("Price history").first().click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText("Matches the previous low")).toBeVisible()
+  await expect(dialog.getByRole("row")).toHaveCount(8)
+  await dialog.getByText(/Days without observations/).click()
+  await expect(dialog.getByText(/2026-03-09/)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByLabel("Number of packs")).toHaveValue("1")
+})

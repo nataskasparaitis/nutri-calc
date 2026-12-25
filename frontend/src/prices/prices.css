@@ -91,3 +91,32 @@ summary {
     padding: 0 1.4rem;
   }
 }
+
+.trend {
+  display: flex;
+  height: 88px;
+  gap: 3px;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+}
+.trend span {
+  background: var(--green);
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+.readings {
+  text-align: left;
+  font-size: 0.92rem;
+}
+.readings td {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.readings td:first-child {
+  width: 7rem;
+}
+.readings small {
+  display: block;
+  overflow-wrap: anywhere;
+}
