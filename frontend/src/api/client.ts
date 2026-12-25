@@ -76,7 +76,13 @@ export async function api<T>(
       if (response.status === 401 && path !== "session") window.dispatchEvent(new Event(expired))
       throw new ApiError(response.status, fields, write && response.status >= 500)
     }
-    if (download) return (await response.blob()) as T
+    if (download) {
+      const blob = await response.blob()
+      const filename = response.headers
+        .get("Content-Disposition")
+        ?.match(/filename="?([A-Za-z0-9_-]+\.json)"?(?:;|$)/i)?.[1]
+      return (filename ? new File([blob], filename, { type: blob.type }) : blob) as T
+    }
     if (response.status === 204) return undefined as T
     const text = await response.text()
     if (!text && response.status === 202) return undefined as T

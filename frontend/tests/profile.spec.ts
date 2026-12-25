@@ -81,3 +81,39 @@ test("devices distinguish another session and signing out everywhere across tabs
     await other.close()
   }
 })
+
+test("account export and deletion only affect the disposable account after confirmation", async ({
+  page,
+}) => {
+  await isolated(page)
+  await page.goto("/account")
+  const account = await register(page)
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  const exported = page.waitForEvent("download")
+  await btn("Download my data").click()
+  const file = await exported
+  expect(file.suggestedFilename()).toBe("nutri-calc.json")
+  const stream = await file.createReadStream()
+  let text = ""
+  for await (const part of stream) text += part
+  expect(JSON.parse(text).export.profile.email).toBe(account.email)
+  expect(/password|session_id/.test(text)).toBe(false)
+  await file.delete()
+  await btn("Delete account").click()
+  await btn("Cancel").click()
+  await btn("Delete account").click()
+  await page.route(
+    "**/users/*",
+    (route) => (route.request().method() === "DELETE" ? route.abort() : route.continue()),
+    { times: 1 },
+  )
+  await btn("Permanently delete").click()
+  await btn("Check account status").click()
+  await expect(page.getByText(/still active/)).toBeVisible()
+  await btn("Permanently delete").click()
+  await expect(btn("Sign in")).toBeVisible()
+  await page.goBack()
+  await page.goto("/account")
+  await expect(btn("Sign in")).toBeVisible()
+  await expect(page.getByText(account.email)).toHaveCount(0)
+})

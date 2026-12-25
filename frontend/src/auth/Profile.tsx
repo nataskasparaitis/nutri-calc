@@ -1,3 +1,4 @@
+import { AccountData } from "./AccountData"
 import { Sessions } from "./Sessions"
 import { useState } from "react"
 import { useWrite } from "../api/client"
@@ -43,6 +44,7 @@ export function Profile({ exit, update }: Actions) {
         <Failure error={logout.error} />
       </section>
       <Sessions exit={exit} />
+      <AccountData exit={exit} />
       {editing && (
         <EditProfile
           close={() => edit(false)}
