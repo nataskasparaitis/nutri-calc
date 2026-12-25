@@ -90,3 +90,46 @@ test("recipe publishing is opt-in and failed changes preserve saved privacy", as
   await expect(page.getByText(/Private · Only you/)).toBeVisible()
   await expect(link).toHaveCount(0)
 })
+
+test("public favorites return after sign in, survive failed removal and disappear when private", async ({
+  page,
+  browser,
+}) => {
+  await isolated(page)
+  await page.goto("/recipes")
+  await register(page)
+  const id = (await (await page.request.get("/api/v1/session")).json()).user.id
+  const url = "/api/v1/users/" + id + "/recipes"
+  const headers = { "X-Nutri-Client": "web", Origin: new URL(page.url()).origin }
+  const { recipe } = await (
+    await page.request.post(url, { headers, data: { name: "Popular toast", visibility: "public" } })
+  ).json()
+  const guest = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    await isolated(guest)
+    await guest.goto(new URL("/public/recipes/" + recipe.id, page.url()).href)
+    await guest.getByText("Sign in to favorite").click()
+    await register(guest)
+    const btn = (name: string) => guest.getByRole("button", { name, exact: true })
+    await btn("Favorite").click()
+    await expect(btn("Remove favorite")).toBeEnabled()
+    await guest.getByText("Back to recipes").click()
+    await btn("Favorites").click()
+    await guest.getByRole("link", { name: "Popular toast" }).click()
+    await guest.route("**/favorite_recipes/*", (route) =>
+      route.request().method() === "DELETE" ? route.fulfill({ status: 500 }) : route.continue(),
+    )
+    await btn("Remove favorite").click()
+    await expect(guest.getByRole("alert")).toBeVisible()
+    await expect(btn("Remove favorite")).toBeEnabled()
+    await guest.unroute("**/favorite_recipes/*")
+    await btn("Remove favorite").click()
+    await btn("Favorite").click()
+    await expect(btn("Remove favorite")).toBeEnabled()
+    await page.request.patch(url + "/" + recipe.id, { headers, data: { visibility: "private" } })
+    await guest.reload()
+    await expect(guest.getByText("Recipe unavailable")).toBeVisible()
+  } finally {
+    await guest.close()
+  }
+})

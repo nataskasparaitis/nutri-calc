@@ -38,7 +38,7 @@ export function PublicRecipe() {
           <section className="card stack">
             <div className="row wrap spread">
               <h1>{recipe.name}</h1>
-              {user && <RecipeFavorite id={recipe.id} />}
+              <RecipeFavorite id={recipe.id} />
             </div>
             {(recipe.image_url || !!recipe.ingredient_image_urls?.length) && (
               <div className="shared-cover">

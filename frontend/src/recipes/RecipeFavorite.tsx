@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom"
+import { useContext } from "react"
+import { Account } from "../auth/session"
 import { Heart } from "lucide-react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
@@ -5,6 +8,16 @@ import { Button } from "../ui/controls"
 import { useAccount } from "../auth/session"
 
 export function RecipeFavorite({ id }: { id: number }) {
+  const user = useContext(Account)
+  if (!user)
+    return (
+      <Link className="btn soft" to={"/public/recipes/" + id + "?signin=1"}>
+        Sign in to favorite
+      </Link>
+    )
+  return <SavedRecipe key={id} id={id} />
+}
+function SavedRecipe({ id }: { id: number }) {
   const user = useAccount()
   const path = "users/" + user.id + "/favorite_recipes"
   const check = useRead<{ favorite_id: number | null }>(
@@ -21,7 +34,9 @@ export function RecipeFavorite({ id }: { id: number }) {
       cache.invalidateQueries({
         predicate: (q) =>
           q.queryKey[0] === user.id &&
-          (String(q.queryKey[1]).startsWith(path) || error?.status === 404),
+          (String(q.queryKey[1]).startsWith(path) ||
+            String(q.queryKey[1]).startsWith("public_recipes?") ||
+            error?.status === 404),
       }),
   })
   if (check.error)
