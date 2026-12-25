@@ -36,9 +36,10 @@ function Calendar({ day, select }: { day: string; select: (value: string) => voi
   const today = localDay()
   return (
     <div className="row wrap spread">
-      <div>
+      <div className="row">
         <h1>Food diary</h1>
-        <p className="muted" aria-live="polite">
+        {day === today && <b className="today-label">Today</b>}
+        <p className="sr" aria-live="polite">
           {day === today ? "Today, " : ""}
           {new Date(day + "T12:00:00").toLocaleDateString("en-GB", {
             weekday: day === today ? undefined : "long",
@@ -127,7 +128,7 @@ function MealList({
                 aria-label={"Add food to " + mealName(meal)}
                 to={"/foods?date=" + day + (meal ? "&meal=" + meal : "")}
               >
-                <Plus size={19} />
+                <Plus size={19} /> Add
               </Link>
             </div>
             {entries.map((entry) => (
