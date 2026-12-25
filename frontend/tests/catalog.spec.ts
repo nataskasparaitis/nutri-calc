@@ -146,3 +146,24 @@ test("page and search links survive refresh, history and opening a portion", asy
   await page.getByRole("button", { name: "Clear search" }).click()
   await expect(page).toHaveURL("/foods?date=2026-03-29&meal=lunch")
 })
+
+test("submitting a search resets pagination and preserves the meal", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/foods?page=2&meal=lunch")
+  await register(page)
+  const input = page.getByLabel("Search foods")
+  await input.waitFor()
+  const queries: string[] = []
+  page.on("request", (r) => {
+    const u = new URL(r.url())
+    if (u.pathname === "/api/v1/items" && u.searchParams.get("search"))
+      queries.push(u.searchParams.get("search")!)
+  })
+  await input.fill("rugine")
+  await input.press("Enter")
+  await expect(page.getByRole("button", { name: /Ruginė/ })).toBeVisible()
+  expect(queries).toEqual(["rugine"])
+  await expect(page).toHaveURL(/foods\?meal=lunch&search=rugine$/)
+  await page.getByLabel("Clear search").click()
+  await expect(page).toHaveURL(/foods\?meal=lunch$/)
+})
