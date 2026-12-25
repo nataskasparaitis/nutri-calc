@@ -155,7 +155,8 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # Leave room for cold browser and system package downloads on hosted runners.
+    timeout-minutes: 18
     permissions:
       contents: read
     env:
