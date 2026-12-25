@@ -22,3 +22,10 @@
   display: block;
   color: #734208;
 }
+
+.preview-link {
+  overflow-wrap: anywhere;
+  gap: 0.25rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}

@@ -13,6 +13,35 @@ RSpec.describe "Reviewed publication" do
     batch.import_rows.create!(state: "preview", url: product_url, proposal: data.merge(changes))
   end
 
+  it "lists recent previews for their owner only and keeps admin checks" do
+    first = preview(store)
+    second = preview(store)
+    get "/api/v1/retail_imports"
+    expect(json["imports"].pluck("id")).to eq([ second.retail_import_id, first.retail_import_id ])
+    sign_in_as(create(:user, admin: true))
+    get "/api/v1/retail_imports"
+    expect(json["imports"]).to be_empty
+    sign_in_as(create(:user))
+    get "/api/v1/retail_imports"
+    expect(response).to have_http_status(:forbidden)
+  end
+
+  it "batches new decisions and reuses an existing review without duplicating it" do
+    row = preview(store)
+    second = row.retail_import.import_rows.create!(state: "preview", url: product_url,
+      proposal: row.proposal.merge("external_id" => "2", "name" => "Bread"))
+    item = create(:item)
+    saved = Retail::Review.new(row, admin).record("link", item, nil)
+    path = "/api/v1/retail_imports/#{row.retail_import_id}/confirm"
+    post path, params: { rows: [ { id: row.id, decision: "separate" }, { id: second.id, decision: "unknown" },
+                                 { id: second.id, decision: "link", item_id: "1oops" } ] }, as: :json
+    expect(json["counts"]).to eq("failed" => 3)
+    rows = [ { id: row.id, revision: saved.id, decision: "link", item_id: item.id },
+             { id: second.id, decision: "separate" } ]
+    expect { post path, params: { rows: rows }, as: :json }.to change(ListingReview, :count).by(1)
+    expect(json["results"].pluck("status")).to eq(%w[linked created])
+  end
+
   it "returns review revisions and current linked identities on the preview page" do
     row = preview(store)
     path = "/api/v1/retail_imports/#{row.retail_import_id}"

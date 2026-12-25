@@ -68,6 +68,8 @@ test("preview validates store links, resumes interrupted work and is reloadable"
     r.fulfill({ json: { supported: r.request().postDataJSON().store_id === 5 } }),
   )
   await page.route("**/api/v1/retail_imports", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({ json: { imports: [{ ...job, created_at: "2026-03-16T08:30:00Z" }] } })
     expect(r.request().postDataJSON()).toEqual({ store_id: 5, url, max_products: 5 })
     return r.fulfill({ json: { import: job } })
   })
@@ -83,6 +85,7 @@ test("preview validates store links, resumes interrupted work and is reloadable"
   await page.goto("/prices")
   await login(page)
   await page.getByText("Import products").click()
+  await expect(page.getByRole("link", { name: /#1/ })).toHaveAttribute("href", "/imports/1")
   await page.getByLabel("Import from").selectOption("1")
   await page.getByLabel("Store link").fill(url)
   await page.getByText("Start preview").click()
@@ -121,12 +124,13 @@ test("review selections persist across import pages and failed rows can be retri
       },
     })
   })
-  await page.route("**/listing_reviews", (r) => r.fulfill({ json: { revision: 7 } }))
+  await page.route("**/listing_reviews", (r) => r.abort())
   let count = 0
   await page.route("**/retail_imports/1/confirm", (r) => {
     count++
     const input = r.request().postDataJSON().rows
     expect(input).toHaveLength(count === 1 ? 2 : 1)
+    expect(input[0].decision).toBe("separate")
     expect(input[0].corrections.protein_per_100g).toEqual(9.5)
     return r.fulfill({
       json: {
