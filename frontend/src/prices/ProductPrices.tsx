@@ -19,7 +19,7 @@ import { Unpriced } from "./Unpriced"
 type Comparison = { offers: Offer[]; missing_store_ids: number[] }
 export function ProductPrices() {
   const id = Number(useParams().id)
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const { id: user } = useAccount()
   const valid = Number.isSafeInteger(id) && id > 0
   const product = useRead<{ item: Food }>(user, "items/" + id, valid)
@@ -44,10 +44,13 @@ export function ProductPrices() {
     .filter((s) => result.data?.missing_store_ids.includes(s.id))
     .map((s) => s.id)
   return (
-    <div className="stack">
-      <Link className="icon-link" to={"/foods/" + id + search}>
+    <div className="stack product-prices">
+      <Link
+        className="icon-link"
+        to={state?.fromStores ? "/prices" + search : "/foods/" + id + search}
+      >
         <ArrowLeft aria-hidden="true" size={18} />
-        Back to food
+        {state?.fromStores ? "Back to stores" : "Back to food"}
       </Link>
       <div>
         <h1>{food.name}</h1>
@@ -55,46 +58,52 @@ export function ProductPrices() {
           {pack(food)} · {terms}
         </p>
       </div>
-      <div className="row wrap">
-        {!similar && <WatchButton target={food} />}
-        <Button
-          icon={ArrowLeftRight}
-          className="soft"
-          aria-pressed={similar}
-          onClick={() => switchMode(!similar)}
-        >
-          {similar ? "Show exact product" : "Compare alternatives"}
-        </Button>
+      <div className="offer-layout">
+        <div className="stack offer-controls">
+          <div className="row wrap price-tools">
+            {!similar && <WatchButton target={food} />}
+            <Button
+              icon={ArrowLeftRight}
+              className={similar ? "soft" : "plain"}
+              aria-pressed={similar}
+              onClick={() => switchMode(!similar)}
+            >
+              {similar ? "Show exact product" : "Compare alternatives"}
+            </Button>
+          </div>
+          <div className="market-grid">
+            <Field
+              label="Number of packs"
+              inputMode="numeric"
+              value={packs}
+              onChange={(e) => set(e.target.value)}
+              error={!correct ? "Enter 1 to 9999 whole packs." : undefined}
+            />
+            <MarketSettings />
+          </div>
+        </div>
+        <div className="stack offer-results">
+          {!correct ? null : source.error ? (
+            <Failure error={source.error} retry={source.refetch} />
+          ) : !source.data ? (
+            <Loading />
+          ) : !selected.length ? (
+            <p>Select a store to see prices.</p>
+          ) : similar ? (
+            <Alternatives key={id} id={id} packs={packs} />
+          ) : result.error ? (
+            <Failure error={result.error} retry={result.refetch} />
+          ) : !result.data ? (
+            <Loading />
+          ) : (
+            <>
+              {!offers.length && <p role="status">No current prices for these choices.</p>}
+              <Ranked offers={offers} />
+              {!!missing.length && <Unpriced id={id} missing={missing} />}
+            </>
+          )}
+        </div>
       </div>
-      <div className="market-grid">
-        <MarketSettings />
-        <Field
-          label="Number of packs"
-          inputMode="numeric"
-          value={packs}
-          onChange={(e) => set(e.target.value)}
-          error={!correct ? "Enter 1 to 9999 whole packs." : undefined}
-        />
-      </div>
-      {!correct ? null : source.error ? (
-        <Failure error={source.error} retry={source.refetch} />
-      ) : !source.data ? (
-        <Loading />
-      ) : !selected.length ? (
-        <p>Select a store to see prices.</p>
-      ) : similar ? (
-        <Alternatives key={id} id={id} packs={packs} />
-      ) : result.error ? (
-        <Failure error={result.error} retry={result.refetch} />
-      ) : !result.data ? (
-        <Loading />
-      ) : (
-        <>
-          {!offers.length && <p role="status">No current prices for these choices.</p>}
-          <Ranked offers={offers} />
-          {!!missing.length && <Unpriced id={id} missing={missing} />}
-        </>
-      )}
     </div>
   )
 }
