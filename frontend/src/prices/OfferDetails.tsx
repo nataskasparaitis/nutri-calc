@@ -28,6 +28,14 @@ export function OfferDetails({
       <div role="cell" className="offer-main">
         {winner && <b className="lowest">{winner}</b>}
         <strong>{label(row.store)}</strong>
+        {row.brand && (
+          <span>
+            {row.brand} ·{" "}
+            {row.protein_per_100g == null
+              ? "Protein unknown"
+              : row.protein_per_100g + " g protein / 100 g"}
+          </span>
+        )}
         <span>
           {listing.original_name}
           {!listing.original_name.includes(pack(listing)) && " · " + pack(listing)}

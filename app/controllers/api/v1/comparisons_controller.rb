@@ -21,6 +21,7 @@ class Api::V1::ComparisonsController < Api::V1::CatalogController
   def market
     stores = Store.where(enabled: true)
     stores = stores.where(id: food_id(:store_id)) if params.key?(:store_id)
+    stores = stores.where(id: food_ids(:store_ids)) if params.key?(:store_ids)
     stores = stores.where(area: params.expect(:area)) if params.key?(:area)
     if params.key?(:channel)
       channel = params.expect(:channel)
