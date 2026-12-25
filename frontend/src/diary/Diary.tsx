@@ -1,3 +1,4 @@
+import { CopyAction } from "./CopyAction"
 import { RecipePhoto } from "../recipes/RecipePhoto"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import { Receipt } from "./Log"
@@ -161,8 +162,9 @@ export function Diary() {
           {totals.data && <NutritionSummary data={totals.data} />}
         </div>
         <section className="card meals">
-          <div className="row spread">
+          <div className="row wrap spread">
             <h2>Meals</h2>
+            <CopyAction key={day} day={day} />
             {entries.data && <small>{entries.data.pagination.total_entries} logged</small>}
           </div>
           {entries.isPending && <Loading>Loading meals…</Loading>}
