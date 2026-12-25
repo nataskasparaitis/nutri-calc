@@ -1,5 +1,5 @@
 import { pageNumber, withPage } from "../ui/pageParams"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useLocation, useSearchParams } from "react-router-dom"
 
 export const views = {
@@ -37,18 +37,23 @@ export function useFoodFilters(gallery: boolean) {
   const [draft, setDraft] = useState<{ text: string; key: string } | null>(null)
   if (draft && draft.key !== key) setDraft(null)
 
-  useEffect(() => {
-    if (!draft) return
-    const timer = window.setTimeout(() => {
-      const next = { text: draft.text, page: 1 }
+  const search = useCallback(
+    (text: string) => {
+      const next = { text, page: 1 }
       if (gallery) void setParams(foodParams(params, next), { replace: true })
       else {
-        setLocal(next)
         setDraft(null)
+        setLocal(next)
       }
-    }, 250)
+    },
+    [gallery, params, setParams],
+  )
+
+  useEffect(() => {
+    if (!draft) return
+    const timer = window.setTimeout(() => search(draft.text), 150)
     return () => window.clearTimeout(timer)
-  }, [draft, gallery, params, setParams])
+  }, [draft, search])
 
   function select(page: number, view?: View) {
     setDraft(null)
@@ -61,7 +66,10 @@ export function useFoodFilters(gallery: boolean) {
     view: filters.view ?? "all",
     text: draft?.text ?? filters.text,
     waiting: !!draft,
-    change: (text: string) => setDraft({ text, key }),
+    change: (text: string) => (text ? setDraft({ text, key }) : search("")),
+    submit: () => {
+      if (draft) search(draft.text)
+    },
     select,
   }
 }

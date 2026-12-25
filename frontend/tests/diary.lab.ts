@@ -61,7 +61,17 @@ test("production diary performance", async ({ page, context }, info) => {
         requests = 0
         const start = Date.now()
         await input.pressSequentially("Rugin")
-        await page.getByRole("button", { name: /Ruginė/ }).waitFor()
+        // Sample each frame so Playwright's retry backoff doesn't dominate a short search.
+        await page.waitForFunction(() => {
+          const names = Array.from(
+            document.querySelectorAll(".food-tile strong"),
+            (el) => el.textContent,
+          )
+          return (
+            names.some((name) => name?.includes("Ruginė")) &&
+            !names.some((name) => name?.includes("Avižiniai"))
+          )
+        })
         await expect(page.getByRole("button", { name: /Avižiniai/ })).toHaveCount(0)
         ;(runs.search ??= []).push([Date.now() - start, requests])
       }

@@ -55,7 +55,7 @@ export function SearchList({
   gallery?: boolean
 }) {
   const user = useAccount()
-  const { text, page, change, select, waiting, view } = useFoodFilters(gallery)
+  const { text, page, change, submit, select, waiting, view } = useFoodFilters(gallery)
   const source =
     view === "all"
       ? "items"
@@ -96,6 +96,13 @@ export function SearchList({
               aria-label="Search foods"
               type="text"
               placeholder="Food name or barcode"
+              enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  submit()
+                }
+              }}
               value={text}
               onChange={(e) => change(e.target.value)}
             />
