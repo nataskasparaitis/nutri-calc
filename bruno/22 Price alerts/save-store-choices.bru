@@ -1,0 +1,21 @@
+meta {
+  name: Save store choices
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/store_preferences
+  body: json
+  auth: none
+}
+
+body:json {
+  { "area": "", "channel": "", "cards": ["rimi"], "stores": [] }
+}
+
+tests {
+  test("Save store choices", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

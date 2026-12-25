@@ -35,9 +35,17 @@ export type Choices = {
   coupons: string
 }
 export const defaults: Choices = { area: "", channel: "", stores: [], cards: [], coupons: "" }
-export const Market = createContext<[Choices, Dispatch<SetStateAction<Choices>>] | null>(null)
+export type StoredChoices = Omit<Choices, "coupons">
+type MarketState = {
+  choice: Choices
+  change: Dispatch<SetStateAction<Choices>>
+  saved: StoredChoices | undefined
+  remember: Dispatch<SetStateAction<StoredChoices | undefined>>
+}
+export const Market = createContext<MarketState | null>(null)
 export function useMarket() {
-  const [choice, change] = useContext(Market)!
+  const market = useContext(Market)!
+  const { choice } = market
   const source = useRead<{ stores: Store[] }>(useAccount().id, "stores")
   const all = source.data?.stores ?? []
   const { area, channel, cards, coupons, stores } = choice
@@ -53,5 +61,5 @@ export function useMarket() {
     .filter(Boolean)
   if (codes.length) eligibility.set("coupons", codes.join(","))
   const terms = [...cards.map((c) => programs[c]), ...codes].join(", ") || "No card or coupon"
-  return { choice, change, source, available, all, selected, includes, terms, eligibility }
+  return { ...market, source, available, all, selected, includes, terms, eligibility }
 }

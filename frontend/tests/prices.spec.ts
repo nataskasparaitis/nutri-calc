@@ -48,3 +48,42 @@ test("store choices distinguish channels, cover areas and reset between accounts
   await expect(page.getByLabel("Lidl Plus")).not.toBeChecked()
   await expect(page.getByText("5 stores included")).toBeVisible()
 })
+
+test("saved choices follow only their account and never include temporary coupons", async ({
+  page,
+}) => {
+  await setup(page)
+  const card = page.getByLabel("Lidl Plus")
+  const coupons = page.getByLabel("Coupon labels")
+  await card.check()
+  await page.reload()
+  await expect(card).not.toBeChecked()
+  await card.check()
+  await coupons.fill("this week")
+  const save = page.getByRole("button", { name: "Save choices", exact: true })
+  const request = page.waitForRequest((r) => r.url().endsWith("/store_preferences"))
+  await save.click()
+  expect((await request).postDataJSON()).toEqual({
+    area: "",
+    channel: "",
+    stores: [],
+    cards: ["lidl_plus"],
+  })
+  await expect(save).toBeDisabled()
+  await expect(page.getByText(/Choices saved to your account/)).toBeVisible()
+  await page.reload()
+  await expect(card).toBeChecked()
+  await expect(coupons).toHaveValue("")
+  await page.getByRole("button", { name: "Forget saved choices" }).click()
+  await expect(save).toBeEnabled()
+  await page.reload()
+  await expect(card).not.toBeChecked()
+  await card.check()
+  await save.click()
+  await expect(page.getByText(/Choices saved to your account/)).toBeVisible()
+  await logout(page)
+  await register(page)
+  await page.goto("/prices")
+  await expect(card).not.toBeChecked()
+  await expect(page.getByText("Forget saved choices")).toHaveCount(0)
+})

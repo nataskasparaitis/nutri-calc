@@ -1,0 +1,17 @@
+meta {
+  name: Forget store choices
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/store_preferences
+  body: none
+  auth: none
+}
+
+tests {
+  test("Forget store choices", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
