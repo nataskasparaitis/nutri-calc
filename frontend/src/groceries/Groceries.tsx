@@ -146,7 +146,7 @@ function Owner({ list }: { list: List }) {
 function Details({ id }: { id: string }) {
   const user = useAccount()
   const valid = /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))
-  const result = useRead<{ list: List }>(user.id, path + "/" + id, valid, 0, 6000)
+  const result = useRead<{ list: List; revision: string }>(user.id, path + "/" + id, valid, 0, 5000)
   const list = result.data?.list
   return (
     <>
@@ -166,7 +166,8 @@ function Details({ id }: { id: string }) {
             {list.user_id === user.id && <Owner list={list} />}
             <Members path={path + "/" + id} owner={list.user_id === user.id} />
           </div>
-          <GroceryItems listPath={path + "/" + id} />
+          {result.error && <Failure error={result.error} retry={result.refetch} />}
+          <GroceryItems listPath={path + "/" + id} revision={result.data?.revision} />
         </>
       )}
     </>

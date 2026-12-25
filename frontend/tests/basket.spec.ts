@@ -100,3 +100,26 @@ test("split plan shows stop savings without checking anything off", async ({ pag
   await page.getByText("Single store only").click()
   await expect(page.getByText("Shopping plan · €6.70")).toHaveCount(0)
 })
+
+test("idle list revisions keep the basket cached until a shared update", async ({ page }) => {
+  let calls = 0
+  page.on("request", (r) => {
+    if (r.url().includes("/basket?")) calls++
+  })
+  await page.clock.install()
+  await setup(page)
+  await expect(page.getByText(/€7.00 · Lowest complete/)).toBeVisible()
+  const poll = page.waitForResponse("**/api/v1/grocery_lists/1")
+  await page.clock.fastForward(12000)
+  await poll
+  expect(calls).toBe(1)
+  await page.route("**/api/v1/grocery_lists/1", (r) =>
+    r.fulfill({
+      json: { list: { id: 1, name: "Weekend shopping", user_id: 1 }, revision: "changed" },
+    }),
+  )
+  const update = page.waitForRequest("**/api/v1/grocery_lists/1/basket?*")
+  await page.clock.fastForward(6000)
+  await update
+  expect(calls).toBe(2)
+})

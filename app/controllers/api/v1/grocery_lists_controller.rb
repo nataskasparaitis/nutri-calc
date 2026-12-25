@@ -27,7 +27,7 @@ class Api::V1::GroceryListsController < Api::V1::GroceryController
   end
 
   def show
-    respond({ list: list })
+    respond({ list: list, revision: list.updated_at.utc.iso8601(6) })
   end
 
   def update
