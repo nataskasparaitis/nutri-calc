@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ScanBarcode } from "lucide-react"
@@ -11,6 +12,7 @@ import { LabelValues } from "./Preview"
 import type { Food } from "./food"
 import { barcodeError } from "./barcodeCheck"
 
+const Camera = lazy(() => import("./Camera").then((m) => ({ default: m.Camera })))
 type Suggestion = {
   name?: string
   brands?: string
@@ -56,27 +58,33 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
   const user = useAccount()
   const navigate = useNavigate()
   const { search } = useLocation()
+  const [scanning, scan] = useState(false)
   const [code, setCode] = useState(initial)
   const [checked, verify] = useState(false)
   const [attempted, attempt] = useState(false)
-  const lookup = useMutation<Result, ApiError, boolean>({
-    mutationFn: (external) =>
-      api("items/barcode_lookup?barcode=" + code + (external ? "&external=true" : "")),
+  const lookup = useMutation<Result, ApiError, { external: boolean; barcode: string }>({
+    mutationFn: ({ external, barcode }) =>
+      api("items/barcode_lookup?barcode=" + barcode + (external ? "&external=true" : "")),
   })
   const error = barcodeError(code)
-  function check(external = false) {
+  function check(external = false, barcode = code) {
     attempt(true)
-    if (error || lookup.isPending) return
-    lookup.mutate(external, {
-      onSuccess: (result) => {
-        if (result.status === "local") {
-          close()
-          void navigate("/foods/" + result.item.id + search)
-        }
+    if (barcodeError(barcode) || lookup.isPending) return
+    scan(false)
+    lookup.mutate(
+      { external, barcode },
+      {
+        onSuccess: (result) => {
+          if (result.status === "local") {
+            close()
+            void navigate("/foods/" + result.item.id + search)
+          }
+        },
       },
-    })
+    )
   }
   function change(value: string) {
+    scan(false)
     setCode(value.trim())
     lookup.reset()
     attempt(false)
@@ -118,10 +126,40 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
             {lookup.isPending ? "Looking up…" : "Find in catalog"}
           </Button>
         </form>
+        {scanning ? (
+          <Suspense
+            fallback={
+              <Button className="plain" onClick={() => scan(false)}>
+                Cancel scan
+              </Button>
+            }
+          >
+            <Camera
+              found={(value) => {
+                change(value)
+                check(false, value)
+              }}
+              cancel={() => scan(false)}
+            />
+          </Suspense>
+        ) : (
+          !result &&
+          !lookup.isPending && (
+            <div className="stack">
+              <small>
+                Use the camera to read a package barcode on this device. No images are saved or
+                sent.
+              </small>
+              <Button className="soft" onClick={() => scan(true)}>
+                Scan with camera
+              </Button>
+            </div>
+          )
+        )}
         <Failure error={lookup.error} />
         {result && result.status !== "local" && (
           <>
-            {result.status === "not_found" && !lookup.variables && (
+            {result.status === "not_found" && !lookup.variables?.external && (
               <>
                 <p>
                   No local match. You can send just this barcode to Open Food Facts to check their
@@ -132,7 +170,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                 </Button>
               </>
             )}
-            {result.status === "not_found" && lookup.variables && (
+            {result.status === "not_found" && lookup.variables?.external && (
               <p>No match in Open Food Facts.</p>
             )}
             {result.status === "unavailable" && (
