@@ -1,0 +1,24 @@
+import type { Pack } from "../prices/format"
+
+// Only remove a size when the card's pack line represents the same quantity.
+export function displayName(name: string, pack: Pack) {
+  const match = /^(.*?)[,\s]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|vnt|pcs)\.?\s*$/iu.exec(name)
+  if (!match) return name
+  const prefix = match[1]?.trim()
+  if (!prefix || /(?:[×x*]|\/|\d\s*[-–])$/i.test(prefix)) return name
+  const value = Number(match[2]?.replace(",", "."))
+  const unit = match[3]?.toLowerCase()
+  const expected =
+    unit === "g" || unit === "kg"
+      ? pack.package_weight_grams
+      : unit === "ml" || unit === "l"
+        ? pack.package_volume_ml
+        : pack.package_count
+  const scale = unit === "kg" || unit === "l" ? 1000 : 1
+  return expected && Math.abs(value * scale - expected) < 1e-8 ? prefix : name
+}
+
+const counts = new Intl.NumberFormat("en-GB")
+export function foodCount(count: number) {
+  return counts.format(count) + (count === 1 ? " food" : " foods")
+}

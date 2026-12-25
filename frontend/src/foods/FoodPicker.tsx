@@ -1,4 +1,5 @@
 import { diaryQuery } from "../diary/portion"
+import { displayName, foodCount } from "./displayName"
 import { pack } from "../prices/format"
 import { Barcode } from "./Barcode"
 import {
@@ -31,12 +32,11 @@ function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
     <span className={"food-name food-name-" + size}>
       <FoodPhoto source={food.image_url} size={size} />
       <span>
-        <strong>{food.name}</strong>
-        {food.package_weight_grams || food.package_count || food.package_volume_ml ? (
-          <small> · {pack(food)}</small>
-        ) : null}
-        <br />
+        <strong>{displayName(food.name, food)}</strong>
         <small>
+          {food.package_weight_grams || food.package_count || food.package_volume_ml
+            ? pack(food) + " · "
+            : null}
           {amount(food.calories_per_100g, "kcal")} per 100 g
           {food.serving_name && " · " + food.serving_name + " (" + food.serving_grams + " g)"}
         </small>
@@ -122,7 +122,7 @@ export function SearchList({
       ) : (
         <>
           <p role="status" className="small muted">
-            {results.data.pagination.total_entries} foods
+            {foodCount(results.data.pagination.total_entries)}
           </p>
           {check.error && !favorites && (
             <Button className="plain" onClick={() => void check.refetch()}>

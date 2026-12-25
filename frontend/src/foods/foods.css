@@ -40,6 +40,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.food-name > span:not(.food-photo) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
 .food-name strong {
   font-size: 1.05rem;
 }
@@ -58,7 +63,17 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.6rem clamp(0.8rem, 1.8vw, 1.4rem);
   margin: 0.85rem 0 2rem;
-  align-items: start;
+  align-items: stretch;
+}
+.food-tile.food-row,
+.food-name-catalog {
+  height: 100%;
+}
+.food-name-catalog {
+  grid-template-rows: auto 1fr;
+}
+.food-name-catalog small {
+  margin-top: auto;
 }
 @media (min-width: 36rem) {
   .food-grid {
