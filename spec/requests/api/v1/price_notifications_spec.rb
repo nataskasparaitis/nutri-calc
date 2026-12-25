@@ -69,4 +69,25 @@ RSpec.describe "Watch transitions" do
     expect { observe(150, buy: 3, pay: 2) }.to change(PriceNotification, :count).by(2)
     expect(PriceNotification.last.offer.dig("quote", "packs")).to eq(3)
   end
+  it "rechecks the original terms in bulk, including legacy alerts and changed stock" do
+    sign_in_as(owner)
+    watch = PriceWatch.create!(user: owner, item: listing.item, unit: "pack", cards: "rimi", coupons: "weekly")
+    observe(200, discount_price_cents: 150, loyalty: "rimi", coupon: "weekly")
+    watch.update!(cards: "", coupons: "")
+    get path
+    expect(json["notifications"].sole["status"]).to eq("current")
+    notification = PriceNotification.sole
+    notification.update!(offer: notification.offer.except("cards", "coupons"))
+    get path
+    expect(json["notifications"].sole["status"]).to eq("current")
+    observe(200)
+    get path
+    expect(json["notifications"].sole["status"]).to eq("changed")
+    observe(200, available: false)
+    get path
+    expect(json["notifications"].sole["status"]).to eq("unavailable")
+    listing.item.update!(deleted_at: Time.current)
+    get path
+    expect(json["notifications"].sole["status"]).to eq("unavailable")
+  end
 end

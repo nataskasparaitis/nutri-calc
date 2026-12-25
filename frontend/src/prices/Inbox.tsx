@@ -10,28 +10,26 @@ import { label } from "./market"
 import { refreshWatches } from "./WatchForm"
 import { conditions, euro, when, type Offer } from "./format"
 
-type Message = { id: number; read_at: string | null; offer: Offer & { name: string } }
+type Message = {
+  status: "current" | "unavailable" | "changed"
+  id: number
+  read_at: string | null
+  offer: Offer & { name: string }
+}
 function Match({ message }: { message: Message }) {
   const { listing, quote: q, name, store } = message.offer
   const read = useWrite("price_notifications/" + message.id, "PATCH", refreshWatches)
   const expired = !!q.valid_until && Date.parse(q.valid_until) <= Date.now()
   const old = Date.parse(q.checked_at) <= Date.now() - 48 * 3600000
-  const verify = useRead<{ quote: { total_cents: number } | null }>(
-    useAccount().id,
-    "store_items/" + listing.id + "/quote?packs=" + q.packs,
-    !expired && !old,
-  )
   const state = expired
     ? "Expired"
     : old
       ? "Last checked over 48 hours ago"
-      : verify.error?.status === 404
+      : message.status === "unavailable"
         ? "Unavailable"
-        : verify.data?.quote === null
-          ? "Check eligibility and availability"
-          : verify.data?.quote?.total_cents === q.total_cents
-            ? "Current price"
-            : "Check current terms"
+        : message.status === "current"
+          ? "Current price"
+          : "Check current terms"
   return (
     <article className="card stack">
       <h3>{name}</h3>

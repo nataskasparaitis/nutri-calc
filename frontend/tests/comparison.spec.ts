@@ -255,6 +255,7 @@ test("private price inbox marks expired matches read and distinguishes unavailab
       json: {
         notifications: offers.map((o, i) => ({
           id: i + 1,
+          status: "unavailable",
           read_at: !i && read ? "2026-03-16" : null,
           offer: {
             ...o,
@@ -274,12 +275,16 @@ test("private price inbox marks expired matches read and distinguishes unavailab
     read = true
     return r.fulfill({ json: {} })
   })
-  await page.route("**/store_items/5/quote?*", (r) => r.fulfill({ status: 404, json: {} }))
+  const quotes: string[] = []
+  page.on("request", (r) => {
+    if (r.url().includes("/quote?")) quotes.push(r.url())
+  })
   await page.goto("/prices")
   await register(page)
   await page.getByText(/2 unread/).click()
   await expect(page.getByText(/· Expired/)).toBeVisible()
   await expect(page.getByText(/· Unavailable/)).toBeVisible()
+  expect(quotes).toEqual([])
   await page.getByText("Mark as read").first().click()
   await expect(page.getByText(/1 unread/)).toBeVisible()
   await page.reload()

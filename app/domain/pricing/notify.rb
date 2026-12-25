@@ -44,6 +44,7 @@ class Pricing::Notify
   def notify(quote)
     PriceNotification.create!(price_watch: @watch, offer: {
       store: @listing.store.details, listing: @listing.details, name: @listing.item.name,
+      cards: @watch.cards.split(","), coupons: @watch.coupons.split(","),
       quote: quote, eur_per: Pricing::UnitPrice.for(@listing, quote)
     })
   end
