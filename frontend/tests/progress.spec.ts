@@ -8,7 +8,7 @@ test("nutrition trends keep dates and show partial values without averaging miss
   await login(page)
   await expect(page.getByRole("row", { name: /Energy/ })).toContainText("27500 kcal")
   await expect(page.getByRole("row", { name: /Fiber/ })).toContainText("Unknown")
-  await page.getByRole("button", { name: /2025-03-29/ }).click()
+  await page.getByRole("button", { name: /29 Mar 2025/ }).click()
   await page.getByText("Open diary").click()
   await expect(page.getByText("0 logged")).toBeVisible()
   await page.goBack()

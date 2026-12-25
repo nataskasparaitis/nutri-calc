@@ -7,12 +7,12 @@ async function audit(page: Page) {
   const report = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze()
-  expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+  expect.soft(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
   await fits(page)
 }
 async function fits(page: Page) {
   const excess = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(excess).toBeLessThanOrEqual(1)
+  expect.soft(excess, page.url().split("?")[0]).toBeLessThanOrEqual(1)
 }
 test.beforeEach(async ({ page }) => {
   await isolated(page)
@@ -170,4 +170,62 @@ test("recipe gallery and photo editor fit small screens and support keyboard dis
   await audit(page)
   await page.keyboard.press("Escape")
   await expect(button).toBeFocused()
+})
+
+const screens = [
+  ["/progress?from=2025-03-29&to=2025-03-30", "Progress"],
+  ["/account", "Account"],
+  ["/groceries", "Grocery lists"],
+  ["/recipes/popular", "Popular recipes"],
+  ["/prices", "Stores & offers"],
+  ["/imports", "Import preview"],
+  ["/price-checks", "Price checks"],
+  ["/foods/new", "Create food"],
+] as const
+test("release screens reflow with large text, labels and accessible charts", async ({
+  page,
+}, info) => {
+  test.setTimeout(150000)
+  await page.goto("/")
+  await login(page)
+  for (const [path, name] of screens) {
+    await test.step(name, async () => {
+      await page.goto(path)
+      await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor()
+      if (name === "Progress") await page.getByRole("row", { name: /Energy/ }).waitFor()
+      await audit(page)
+      for (const w of info.project.name === "phone"
+        ? [320, 390, 768]
+        : [320, 390, 768, 1024, 1440]) {
+        for (const h of [Math.round(w * 1.25), Math.round(w * 0.65)]) {
+          await page.setViewportSize({ width: w, height: h })
+          await fits(page)
+        }
+      }
+      await page.setViewportSize({ width: 720, height: 450 })
+      await page.addStyleTag({ content: "html{font-size:200% !important}" })
+      await fits(page)
+      await page.setViewportSize(info.project.use.viewport!)
+    })
+  }
+})
+test("trend chart reflows, keeps days readable and offers a keyboard table", async ({ page }) => {
+  await page.goto("/progress?from=2025-03-29&to=2025-03-30")
+  await login(page)
+  const chart = page.locator(".bars")
+  const day = page.getByRole("button", { name: /29 Mar 2025/ })
+  await day.waitFor()
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    const size = await day.boundingBox()
+    expect(size?.width).toBeGreaterThanOrEqual(44)
+    const box = await chart.boundingBox()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+  }
+  await day.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("Open diary")).toBeVisible()
+  await page.getByText("Show table").press("Enter")
+  await expect(page.getByRole("link", { name: "2025-03-30" })).toBeVisible()
+  await audit(page)
 })
