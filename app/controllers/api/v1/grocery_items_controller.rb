@@ -3,7 +3,8 @@
 class Api::V1::GroceryItemsController < Api::V1::GroceryController
   def index
     page = records(list.grocery_items.includes(:item, :alternative_group).order(:id))
-    respond({ items: page[:records].map(&:details), pagination: page[:pagination] })
+    respond({ items: page[:records].map(&:details), pagination: page[:pagination],
+              remaining: list.grocery_items.where(purchased: false).count })
   end
 
   def create

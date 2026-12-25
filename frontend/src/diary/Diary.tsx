@@ -98,6 +98,12 @@ function MealList({
 }) {
   return (
     <>
+      {data.pagination.total_pages > 1 && (
+        <small>
+          Showing {data.food_log_entries.length} entries on this page. Nutrition totals cover the
+          whole day.
+        </small>
+      )}
       {[...meals, null].map((meal) => {
         const Icon = icons[meal ?? "other"]
         const entries = data.food_log_entries.filter((entry) => entry.meal === meal)
