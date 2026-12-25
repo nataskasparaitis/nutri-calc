@@ -18,7 +18,7 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Empty, Loading, Problem } from "./ui/controls"
 import { Shell } from "./ui/Shell"
-import { Account, useSession } from "./auth/session"
+import { Account, useAccount, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
@@ -29,7 +29,10 @@ const ProductPrices = lazy(() =>
 )
 const Prices = lazy(() => import("./prices/Preferences").then((m) => ({ default: m.Prices })))
 function Shopping({ children }: { children: React.ReactNode }) {
-  return <Market.Provider value={useState(defaults)}>{children}</Market.Provider>
+  const initial = useAccount().store_preferences
+  const [choice, change] = useState(() => ({ ...defaults, ...initial }))
+  const [saved, remember] = useState(initial)
+  return <Market.Provider value={{ choice, change, saved, remember }}>{children}</Market.Provider>
 }
 const Groceries = lazy(() =>
   import("./groceries/Groceries").then((m) => ({ default: m.Groceries })),

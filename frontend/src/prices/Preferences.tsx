@@ -1,4 +1,6 @@
 import { useAccount } from "../auth/session"
+import { useMutation } from "@tanstack/react-query"
+import { api } from "../api/client"
 import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
@@ -6,14 +8,67 @@ import { diaryQuery } from "../diary/portion"
 import { Link, useLocation } from "react-router-dom"
 import { Button, Field, Loading } from "../ui/controls"
 import { Failure } from "../api/Failure"
-import { defaults, label, programs, toggle, useMarket } from "./market"
+import { defaults, label, programs, toggle, useMarket, type StoredChoices } from "./market"
 import "./prices.css"
 
+function SaveChoices({ available }: { available: boolean }) {
+  const { choice, saved, remember } = useMarket()
+  const path = "users/" + useAccount().id + "/store_preferences"
+  const { area, channel, stores, cards } = choice
+  const same =
+    saved &&
+    saved.area === area &&
+    saved.channel === channel &&
+    stores.length === saved.stores.length &&
+    stores.every((id) => saved.stores.includes(id)) &&
+    cards.length === saved.cards.length &&
+    cards.every((card) => saved.cards.includes(card))
+  const write = useMutation({
+    mutationFn: (next: StoredChoices | undefined) =>
+      next ? api<void>(path, { method: "PUT", body: next }) : api<void>(path, { method: "DELETE" }),
+    onSuccess: (_, next) => remember(next),
+  })
+  return (
+    <div className="stack">
+      <small aria-live="polite">
+        {same ? "Choices saved to your account." : "Unsaved choices reset on reload."} Coupon labels
+        stay temporary.
+      </small>
+      <div className="row wrap">
+        <Button
+          disabled={!available || same || write.isPending}
+          onClick={() => write.mutate({ area, channel, stores, cards })}
+        >
+          Save choices
+        </Button>
+        {saved && (
+          <Button
+            className="soft"
+            disabled={write.isPending}
+            onClick={() => write.mutate(undefined)}
+          >
+            Forget saved choices
+          </Button>
+        )}
+      </div>
+      {write.error && (
+        <p role="alert">Couldn’t update your saved choices. Check the stores and try again.</p>
+      )}
+    </div>
+  )
+}
 export function Preferences() {
   const { all, available, source, choice, change, selected } = useMarket()
   if (source.error) return <Failure error={source.error} retry={source.refetch} />
   if (!source.data) return <Loading />
-  if (!all.length) return <p>No stores are available yet.</p>
+  if (!all.length)
+    return (
+      <>
+        <p>No stores are available yet.</p>
+        <SaveChoices available={false} />
+      </>
+    )
+  const unavailable = choice.stores.length > selected.length
   return (
     <div className="stack">
       <div className="market-grid">
@@ -61,6 +116,11 @@ export function Preferences() {
             </span>
           </label>
         ))}
+        {unavailable && (
+          <p role="alert">
+            Some selected stores are unavailable. Reset choices to select new stores.
+          </p>
+        )}
         {!available.length && <p>No match. Try another area or method.</p>}
       </fieldset>
       <fieldset className="market-options">
@@ -95,6 +155,7 @@ export function Preferences() {
           Reset choices
         </Button>
       </div>
+      <SaveChoices available={!unavailable && selected.length > 0} />
     </div>
   )
 }
@@ -130,7 +191,9 @@ export function Prices() {
       </div>
       <Inbox />
       <Watches />
-      <p>Choose which prices to include while you browse. Choices reset on reload or sign-out.</p>
+      <p>
+        Choose which prices to include while you browse. Save your choices to use them next time.
+      </p>
       <section className="card stack">
         <Preferences />
       </section>

@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { api, ApiError, clearPrivate, expired } from "../api/client"
-export type User = { id: number; email: string; nickname: string; admin: boolean }
+import type { StoredChoices } from "../prices/market"
+export type User = {
+  id: number
+  email: string
+  nickname: string
+  admin: boolean
+  store_preferences?: StoredChoices
+}
 export const Account = createContext<User | null>(null)
 export function useAccount() {
   const user = useContext(Account)

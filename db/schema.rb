@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_121000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_122000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -308,6 +308,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_121000) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.json "nutrition_goals"
+    t.json "store_preferences"
     t.index ["email"], name: "idx_email", unique: true
     t.index ["nickname"], name: "idx_nickname", unique: true
   end

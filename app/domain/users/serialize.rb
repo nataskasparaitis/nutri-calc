@@ -10,7 +10,8 @@ class Users::Serialize
       id: user.id,
       email: user.email,
       nickname: user.nickname,
-      admin: user.admin
-    }
+      admin: user.admin,
+      store_preferences: user.store_preferences
+    }.compact
   end
 end
