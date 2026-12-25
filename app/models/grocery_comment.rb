@@ -15,7 +15,7 @@ class GroceryComment < ApplicationRecord
       .pluck(:grocery_item_id, Arel.sql("COUNT(*)"), Arel.sql("MAX(id)"))
     bodies = where(id: groups.map(&:last)).pluck(:id, :body).to_h
     groups.to_h do |item_id, count, latest_id|
-      [ item_id, { count: count, preview: bodies[latest_id]&.squish&.truncate(100) } ]
+      [ item_id, { count: count, preview: bodies[latest_id].to_s.squish.truncate(100) } ]
     end
   end
 
