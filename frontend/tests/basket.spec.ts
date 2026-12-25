@@ -70,12 +70,16 @@ async function setup(page: Page) {
 }
 test("basket ranks only complete stores and shows whole packs and gaps", async ({ page }) => {
   await setup(page)
+  await expect(page.getByRole("dialog", { name: "Compare basket" })).toBeVisible()
+  await expect(page.getByText("Full coverage · 1 of 2 stores")).toBeVisible()
   await page.getByText(/€7.00 · Lowest complete/).click()
   await expect(page.getByText(/2 × Chicken breast/)).toBeVisible()
   await expect(page.getByText(/600 grams/).first()).toBeVisible()
   await page.getByText(/Vilnius · Incomplete/).click()
   await expect(page.getByText("Partial subtotal · €0.70")).toBeVisible()
   await expect(page.getByText(/Missing · Chicken/)).toBeVisible()
+  await page.getByText("Back to checklist").click()
+  await expect(page.getByRole("button", { name: "Compare basket" })).toBeFocused()
   await expect(page.getByRole("checkbox", { name: "Chicken" })).not.toBeChecked()
 })
 
@@ -96,9 +100,10 @@ test("split plan shows stop savings without checking anything off", async ({ pag
   await page.getByText("Compare split plan").click()
   await expect(page.getByText("Shopping plan · €6.70")).toBeVisible()
   await expect(page.getByText(/2 stops · Save €0.30/)).toBeVisible()
-  await expect(page.getByRole("checkbox", { name: "Chicken" })).not.toBeChecked()
   await page.getByText("Single store only").click()
   await expect(page.getByText("Shopping plan · €6.70")).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("checkbox", { name: "Chicken" })).not.toBeChecked()
 })
 
 test("idle list revisions keep the basket cached until a shared update", async ({ page }) => {

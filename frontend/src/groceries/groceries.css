@@ -1,3 +1,13 @@
+.basket-options {
+  margin: 1rem 0;
+}
+.basket-best {
+  background: var(--mint);
+  border-color: var(--green);
+}
+dialog:has(.basket-options) {
+  width: min(43rem, 95vw);
+}
 .grocery-form {
   align-items: flex-end;
 }
