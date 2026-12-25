@@ -1,3 +1,4 @@
+import { WatchButton } from "./WatchForm"
 import { useState } from "react"
 import { useRead, type Page } from "../api/client"
 import { useAccount } from "../auth/session"
@@ -141,6 +142,11 @@ export function Alternatives({ id, packs }: { id: number; packs: string }) {
   const [group, select] = useState<Group>()
   return (
     <>
+      {group && (
+        <div>
+          <WatchButton target={group} />
+        </div>
+      )}
       <GroupPicker current={group} choose={select} itemId={id} />
       {group && <Comparison key={group.id} group={group} packs={packs} />}
     </>

@@ -12,6 +12,10 @@ RSpec.describe "Private price watches" do
     post path, params: { favorite_item_id: favorite.id, unit: "kg", store_id: create(:store).id, target_cents: 500, cards: "iki" }
     url = "#{path}/#{json.dig("watch", "id")}"
     expect(json.dig("watch", "item_id")).to eq(food.id)
+    get path
+    expect(json.dig("watches", 0, "target", "name")).to eq(food.name)
+    patch url, params: { store_id: nil }, as: :json
+    expect(json.dig("watch", "store_id")).to be_nil
     patch url, params: { target_cents: 450, paused: true }, as: :json
     expect(json["watch"]).to include("paused" => true, "target_cents" => 450)
     patch url, params: { paused: "sometimes" }
