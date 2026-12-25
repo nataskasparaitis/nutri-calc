@@ -388,3 +388,13 @@ html {
     max-width: 100%;
   }
 }
+
+.asset-notice {
+  margin: 1rem auto;
+  width: min(92%, 65rem);
+  border-color: #875414;
+  background: #fff5e3;
+}
+.asset-notice span {
+  flex: 1 1 17rem;
+}

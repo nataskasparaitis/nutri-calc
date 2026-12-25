@@ -1,6 +1,7 @@
 require_relative "boot"
 
 require "rails"
+require_relative "../lib/nutri_calc/client_site"
 # Pick the frameworks you want:
 require "active_model/railtie"
 require "active_job/railtie"
@@ -39,5 +40,8 @@ module NutriCalc
     config.api_only = true
 
     config.middleware.use ActionDispatch::Cookies
+    if Rails.env.production? || (Rails.env.test? && ENV["BROWSER_TEST"] == "1")
+      config.middleware.use NutriCalc::ClientSite, File.expand_path("../frontend/dist", __dir__)
+    end
   end
 end

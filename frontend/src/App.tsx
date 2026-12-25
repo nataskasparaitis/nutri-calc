@@ -1,3 +1,4 @@
+import { AssetNotice } from "./AssetNotice"
 import { Market, defaults } from "./prices/market"
 import { useState } from "react"
 import { lazy, Suspense } from "react"
@@ -235,10 +236,23 @@ function Site() {
     </Account.Provider>
   )
 }
-const router = createBrowserRouter([{ path: "*", element: <Site /> }])
+const router = createBrowserRouter([
+  {
+    path: "*",
+    element: <Site />,
+    errorElement: (
+      <main className="container">
+        <h1>This page couldn’t load</h1>
+        <p>Check your connection or reload the page to try again.</p>
+        <a href="/">Return to diary</a>
+      </main>
+    ),
+  },
+])
 export function App() {
   return (
     <QueryClientProvider client={cache}>
+      <AssetNotice />
       <RouterProvider router={router} />
     </QueryClientProvider>
   )
