@@ -1,0 +1,50 @@
+import { test, expect, type Page } from "@playwright/test"
+import { isolated, register, logout } from "./helpers"
+const stores = [
+  ["Barbora", "Vilnius"],
+  ["Lidl", "Vilnius"],
+  ["Maxima", "Vilnius"],
+  ["Rimi", "Kaunas"],
+  ["Rimi", "Vilnius"],
+].map(([retailer = "", area = ""], i) => {
+  const deals = ["Maxima", "Lidl"].includes(retailer)
+  return {
+    id: i + 1,
+    source: retailer.toLowerCase(),
+    retailer,
+    area,
+    channel: deals ? "in_store" : "online",
+    coverage: deals ? "promotions" : "catalog",
+    imports_available: true,
+  }
+})
+async function setup(page: Page) {
+  await isolated(page)
+  await page.route("**/api/v1/stores", (r) => r.fulfill({ json: { stores } }))
+  await page.goto("/foods")
+  await register(page)
+  await page.getByText("Stores & offers", { exact: true }).click()
+}
+test("store choices distinguish channels, cover areas and reset between accounts", async ({
+  page,
+}) => {
+  await setup(page)
+  await expect(page.getByText("5 stores included")).toBeVisible()
+  await page.getByRole("combobox", { name: "Area" }).selectOption("Vilnius")
+  await expect(page.getByText("Barbora · online · Vilnius")).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByLabel("Shopping method").selectOption("in_store")
+  await expect(page.getByText(/Barbora/)).toHaveCount(0)
+  await expect(page.getByText(/Maxima · in store · Vilnius · Deals only/)).toBeVisible()
+  await page.getByLabel(/Lidl · in store/).check()
+  await expect(page.getByText("1 store included")).toBeVisible()
+  await page.getByLabel("Lidl Plus").check()
+  await page.getByText("Back to foods").click()
+  await page.getByText("Stores & offers", { exact: true }).click()
+  await expect(page.getByLabel("Lidl Plus")).toBeChecked()
+  await logout(page)
+  await register(page)
+  await page.goto("/prices")
+  await expect(page.getByLabel("Lidl Plus")).not.toBeChecked()
+  await expect(page.getByText("5 stores included")).toBeVisible()
+})
