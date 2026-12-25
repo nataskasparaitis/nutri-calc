@@ -155,7 +155,8 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # Leave room for cold browser and system package downloads on hosted runners.
+    timeout-minutes: 18
     permissions:
       contents: read
     env:
@@ -188,3 +189,15 @@ jobs:
       - run: bin/rails db:prepare db:seed
       - run: npm ci && npx playwright install --with-deps --only-shell chromium webkit && npm run build && npm run browser
         working-directory: frontend
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the release image
+        run: docker build --tag nutri-calc:smoke .
+      - name: Check production routing and headers without a database or network
+        run: docker run --rm --network none nutri-calc:smoke bundle exec ruby spec/release_image.rb

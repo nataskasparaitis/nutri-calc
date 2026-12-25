@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "preview": "vite preview",
-    "build": "vite build && node scripts/budget.mjs",
+    "build": "vite build && node scripts/budget.mjs && node scripts/compress.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
