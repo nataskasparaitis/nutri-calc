@@ -1,4 +1,12 @@
-import { BookOpen, Carrot, ChartNoAxesCombined, ChefHat, CircleUserRound, Plus } from "lucide-react"
+import {
+  ShoppingBasket,
+  BookOpen,
+  Carrot,
+  ChartNoAxesCombined,
+  ChefHat,
+  CircleUserRound,
+  Plus,
+} from "lucide-react"
 import { Link, NavLink, useLocation } from "react-router-dom"
 import { useEffect, type ReactNode } from "react"
 export function Brand() {
@@ -18,6 +26,7 @@ const links = [
   ["/", "Diary", BookOpen],
   ["/foods", "Foods", Carrot],
   ["/recipes", "Recipes", ChefHat],
+  ["/groceries", "Lists", ShoppingBasket],
   ["/progress", "Progress", ChartNoAxesCombined],
   ["/account", "Account", CircleUserRound],
 ] as const
@@ -51,7 +60,12 @@ export function Shell({
             {links
               .filter(([path]) => sections.includes(path))
               .map(([path, label, Icon]) => (
-                <NavLink key={path} to={path + day} end={path === "/"}>
+                <NavLink
+                  aria-label={path === "/groceries" ? "Grocery lists" : undefined}
+                  key={path}
+                  to={path + day}
+                  end={path === "/"}
+                >
                   <Icon size={20} />
                   {label}
                 </NavLink>
