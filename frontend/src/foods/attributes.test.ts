@@ -17,3 +17,11 @@ it("checks serving pairs, ranges, leading zeroes and comma decimals", () => {
   form.set("barcode", "")
   expect(attributes(form).fields.barcode).toBeNull()
 })
+
+it("removes both serving fields and rejects photos the gallery cannot use", () => {
+  const form = new FormData()
+  form.set("image_url", "http://example.org/food.png")
+  form.set("remove_serving", "on")
+  expect(attributes(form).errors.image_url).toBeTruthy()
+  expect(attributes(form).fields).toMatchObject({ serving_name: null, serving_grams: null })
+})

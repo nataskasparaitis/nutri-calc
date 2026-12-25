@@ -4,7 +4,6 @@ class Item < ApplicationRecord
 
   NAME_MAX_LENGTH = 191
   IMAGE_URL_MAX_LENGTH = 2048
-  IMAGE_URL_FORMAT = /\A#{URI::DEFAULT_PARSER.make_regexp(%w[http https])}\z/
   MAX_CALORIES_PER_100G = 999.99
   GRAMS_PER_100G = %i[fat_per_100g carbohydrate_per_100g fiber_per_100g protein_per_100g salt_per_100g].freeze
 
@@ -32,13 +31,17 @@ class Item < ApplicationRecord
 
   validates :image_url,
     length: { maximum: IMAGE_URL_MAX_LENGTH },
-    format: { with: IMAGE_URL_FORMAT, message: "must be an http or https URL" },
     allow_nil: true
+  validate :usable_photo, if: :will_save_change_to_image_url?
 
   validates :calories_per_100g, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
   validates(*GRAMS_PER_100G, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
   private
+
+  def usable_photo
+    errors.add(:image_url, "must be an HTTPS URL without credentials") if image_url && !Recipes::Photos.valid_url?(image_url)
+  end
 
   def compatible_listings
     HasPackage::FIELDS.each do |field|

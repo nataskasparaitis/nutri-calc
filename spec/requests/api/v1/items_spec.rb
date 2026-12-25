@@ -127,8 +127,8 @@ RSpec.describe "Api::V1::Items" do
         "the protein is negative" => [
           { protein_per_100g: -1 }, { "protein_per_100g" => [ "must be greater than or equal to 0" ] }
         ],
-        "the image_url is not http or https" => [
-          { image_url: "ftp://example.com/apple.png" }, { "image_url" => [ "must be an http or https URL" ] }
+        "the image_url is not HTTPS" => [
+          { image_url: "ftp://example.com/apple.png" }, { "image_url" => [ "must be an HTTPS URL without credentials" ] }
         ]
       }.each do |description, (changes, errors)|
         context "when #{description}" do
@@ -315,8 +315,8 @@ RSpec.describe "Api::V1::Items" do
         "the protein is negative" => [
           { protein_per_100g: -1 }, { "protein_per_100g" => [ "must be greater than or equal to 0" ] }
         ],
-        "the image_url is not http or https" => [
-          { image_url: "ftp://example.com/apple.png" }, { "image_url" => [ "must be an http or https URL" ] }
+        "the image_url is not HTTPS" => [
+          { image_url: "ftp://example.com/apple.png" }, { "image_url" => [ "must be an HTTPS URL without credentials" ] }
         ],
         "a valid field is sent with an invalid one" => [
           { name: "Green apple", calories_per_100g: -1 },

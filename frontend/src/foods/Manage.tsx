@@ -14,6 +14,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const user = useAccount()
   const draft: Partial<Food> | undefined =
     !food && state?.owner === user.id ? state.draft : undefined
+  const [remove, setRemove] = useState(false)
   const hasServing = Boolean(food?.serving_name)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
@@ -69,16 +70,29 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         </p>
         <p className="muted small">
           {hasServing
-            ? "Keep both fields filled in when editing this serving."
+            ? "Keep both fields filled in or remove the serving to log by grams only."
             : "Fill in both fields or leave both blank to log by grams only."}
         </p>
       </div>
+      {hasServing && (
+        <label className="row">
+          <input
+            type="checkbox"
+            className="use-label"
+            name="remove_serving"
+            checked={remove}
+            onChange={(event) => setRemove(event.target.checked)}
+          />
+          Remove serving
+        </label>
+      )}
       <div className="pair">
         <Field
           label="Serving name"
           hint="What you count, such as a slice, egg or bar."
           placeholder="e.g. Slice"
-          required={hasServing}
+          disabled={remove}
+          required={hasServing && !remove}
           maxLength={60}
           {...props("serving_name")}
         />
@@ -86,7 +100,8 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
           label="Serving weight (g)"
           hint="Grams in one serving. If the label only lists ml, weigh one serving on a scale."
           placeholder="e.g. 40"
-          required={hasServing}
+          disabled={remove}
+          required={hasServing && !remove}
           inputMode="decimal"
           {...props("serving_grams")}
         />

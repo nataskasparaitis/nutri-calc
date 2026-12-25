@@ -28,6 +28,9 @@ RSpec.describe "Api::V1::Users::Servings" do
     expect(entry.reload.grams).to eq(90)
     patch "#{path}/#{entry.id}", params: { servings: 2 }, as: :json
     expect(entry.reload.grams).to eq(110)
+    patch api_v1_item_path(item), params: { serving_name: nil, serving_grams: nil }, as: :json
+    expect(item.reload.serving_grams).to be_nil
+    expect(entry.reload.grams).to eq(110)
   end
 
   it "accepts a recipe serving" do
@@ -35,6 +38,9 @@ RSpec.describe "Api::V1::Users::Servings" do
     post "#{root}/recipes", params: { name: "Pie", serving_name: "slice", serving_grams: 70 }, as: :json
     post path, params: attributes.merge(recipe_id: user.recipes.sole.id), as: :json
     expect(response.parsed_body.dig("food_log_entry", "grams")).to eq(105)
+    recipe = user.recipes.sole
+    patch "#{root}/recipes/#{recipe.id}", params: { serving_name: nil, serving_grams: nil }, as: :json
+    expect(recipe.reload.serving_name).to be_nil
   end
 
   it "requires a defined serving, exactly one amount and a known meal" do

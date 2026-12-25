@@ -1,3 +1,4 @@
+import { externalImage } from "../api/external"
 import { barcodeError } from "./barcodeCheck"
 import { keys } from "../diary/model"
 import { positive, decimal } from "./food"
@@ -10,8 +11,8 @@ export function attributes(input: FormData) {
     image_url: read("image_url") || null,
   }
   if (!fields.name) errors.name = "Enter a name."
-  if (fields.image_url && !/^https?:\/\//i.test(String(fields.image_url)))
-    errors.image_url = "Use an HTTP or HTTPS address."
+  if (fields.image_url && !externalImage(String(fields.image_url)))
+    errors.image_url = "Use an HTTPS address without credentials."
   const invalid = fields.barcode && barcodeError(String(fields.barcode))
   if (invalid) errors.barcode = invalid
   if (input.has("package_weight_grams")) {
@@ -21,7 +22,10 @@ export function attributes(input: FormData) {
       errors.package_weight_grams = "Enter a positive weight with up to two decimals."
     fields.package_weight_grams = raw ? weight : null
   }
-  if (read("serving_name") || read("serving_grams")) {
+  if (input.has("remove_serving")) {
+    fields.serving_name = null
+    fields.serving_grams = null
+  } else if (read("serving_name") || read("serving_grams")) {
     fields.serving_name = read("serving_name")
     fields.serving_grams = positive(read("serving_grams"))
     if (!fields.serving_name) errors.serving_name = "Name this serving."
