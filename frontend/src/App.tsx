@@ -65,7 +65,7 @@ function Site() {
   const { user, change, refresh } = useSession()
   const navigate = useNavigate()
   const day = useDay()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   if (user === "loading")
     return (
       <main className="container">
@@ -78,7 +78,11 @@ function Site() {
         <Problem retry={refresh}>Unable to check your session.</Problem>
       </main>
     )
-  if (!user && /^\/public\/recipes\/[^/]+\/?$/.test(pathname))
+  if (
+    !user &&
+    !new URLSearchParams(search).has("signin") &&
+    /^\/public\/recipes\/[^/]+\/?$/.test(pathname)
+  )
     return (
       <Shell sections={[]}>
         <Suspense fallback={<Loading />}>
@@ -97,7 +101,16 @@ function Site() {
           </main>
         }
       >
-        <Access onLogin={change} />
+        <Access
+          onLogin={(account) => {
+            const params = new URLSearchParams(search)
+            if (params.has("signin")) {
+              params.delete("signin")
+              void navigate({ pathname, search: params.toString() }, { replace: true })
+            }
+            change(account)
+          }}
+        />
       </Suspense>
     )
   return (
