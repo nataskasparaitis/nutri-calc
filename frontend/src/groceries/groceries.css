@@ -20,3 +20,17 @@
 .grocery-group h2 {
   margin-bottom: 0.65rem;
 }
+
+.comment p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment time {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.grocery-line .grocery-check {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
