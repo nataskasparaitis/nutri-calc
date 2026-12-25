@@ -1,3 +1,4 @@
+import { StoreEditor } from "../prices/StoreEditor"
 import { useLocation } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRef, useState, type SubmitEvent } from "react"
@@ -52,6 +53,12 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         maxLength={2048}
         {...props("image_url")}
         hint="Only HTTPS images can be displayed."
+      />
+      <Field
+        label="Net weight (g)"
+        hint="The entire pack without packaging. Leave blank if unknown."
+        inputMode="decimal"
+        {...props("package_weight_grams")}
       />
       <Field label="Barcode (optional)" inputMode="numeric" maxLength={14} {...props("barcode")} />
       <div>
@@ -114,6 +121,8 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   )
 }
 export function Manage({ food, go }: { food: Food; go: Go }) {
+  const account = useAccount()
+  const [prices, show] = useState(false)
   const [confirm, set] = useState(false)
   const request = useWrite<void>("items/" + food.id, "DELETE", () => {
     void cache.invalidateQueries()
@@ -127,6 +136,12 @@ export function Manage({ food, go }: { food: Food; go: Go }) {
       <Button className="plain" onClick={() => set(true)}>
         Retire food
       </Button>
+      {account.admin && (
+        <Button className="soft" onClick={() => show(true)}>
+          Store prices
+        </Button>
+      )}
+      {account.admin && prices && <StoreEditor id={food.id} close={() => show(false)} />}
       {confirm && (
         <Confirm
           title={"Retire " + food.name + "?"}
