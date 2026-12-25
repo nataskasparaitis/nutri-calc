@@ -13,7 +13,11 @@ class Pricing::Market
       packs = block_given? ? yield(listing) : @options.fetch(:packs)
       next unless packs
 
-      quote = Pricing::Quote.for(price: prices[listing.id], **@options.merge(packs: packs))
+      price = prices[listing.id]
+      next unless price
+
+      price.store_item = listing
+      quote = Pricing::Quote.for(price: price, **@options.merge(packs: packs))
       next unless quote
 
       {
