@@ -1,0 +1,116 @@
+import { test, expect, type Page } from "@playwright/test"
+import { isolated, login } from "./helpers"
+const stores = [
+  ["Barbora", "Vilnius"],
+  ["Lidl", "Vilnius"],
+  ["Maxima", "Vilnius"],
+  ["Rimi", "Kaunas"],
+  ["Rimi", "Vilnius"],
+].map(([retailer = "", area = ""], i) => {
+  const deals = ["Maxima", "Lidl"].includes(retailer)
+  return {
+    id: i + 1,
+    source: retailer.toLowerCase(),
+    retailer,
+    area,
+    channel: deals ? "in_store" : "online",
+    coverage: deals ? "promotions" : "catalog",
+    imports_available: true,
+  }
+})
+const cost = {
+  store: stores[0],
+  total_cents: 600,
+  subtotal_cents: 600,
+  complete: true,
+  missing_item_ids: [],
+  ingredients: [
+    {
+      listing: { id: 1, original_name: "Viščiukų filė" },
+      grams: 300,
+      cost_cents: 500,
+      quote: { packs: 1, total_cents: 833, promotion: true },
+    },
+    {
+      listing: { id: 2, original_name: "Ruginė duona" },
+      grams: 100,
+      cost_cents: 100,
+      quote: { packs: 1, total_cents: 500 },
+    },
+  ],
+  portion_costs: {
+    weight_grams: 400,
+    requested_grams: 100,
+    cents: { per_100g: 150, requested: 150, serving: 300 },
+  },
+}
+const partial = {
+  ...cost,
+  store: stores[1],
+  complete: false,
+  subtotal_cents: 100,
+  total_cents: null,
+  missing_item_ids: [1],
+  ingredients: cost.ingredients.slice(1),
+}
+async function setup(page: Page) {
+  await isolated(page)
+  await page.route("**/api/v1/stores", (r) => r.fulfill({ json: { stores } }))
+  await page.route("**/recipes/1", (r) =>
+    r.fulfill({
+      json: {
+        recipe: {
+          id: 1,
+          user_id: Number(r.request().url().split("/users/")[1]!.split("/")[0]),
+          name: "Chicken toast",
+          visibility: "private",
+          ingredient_image_urls: [],
+          cooked_weight_grams: 400,
+        },
+      },
+    }),
+  )
+  await page.route("**/recipes/1/nutrition", (r) =>
+    r.fulfill({
+      json: {
+        weight_grams: 400,
+        per_100g: { calories: 150 },
+        total: { calories: 600, protein: 24, carbohydrate: 9, fat: 6, fiber: 0, salt: 1 },
+      },
+    }),
+  )
+  await page.route("**/items/1", (r) => r.fulfill({ json: { item: { name: "Chicken" } } }))
+  await page.route("**/recipes/1/cost?*", (r) => {
+    const args = new URL(r.request().url()).searchParams
+    const grams = Number(args.get("grams"))
+    return r.fulfill({
+      json:
+        args.get("store_id") === "2"
+          ? partial
+          : {
+              ...cost,
+              portion_costs: {
+                ...cost.portion_costs,
+                requested_grams: grams,
+                cents: { ...cost.portion_costs.cents, requested: grams * 1.5 },
+              },
+            },
+    })
+  })
+  await page.goto("/recipes/1?log=1")
+  await login(page)
+  await page.getByText("Estimate cost").click()
+}
+test("recipe price follows the weighed portion and separates incomplete totals", async ({
+  page,
+}) => {
+  await setup(page)
+  await expect(page.getByText("Your 100 g · €1.50")).toBeVisible()
+  await expect(page.getByText("Batch · 400 g · €6.00")).toBeVisible()
+  await page.getByLabel("Weight (g)", { exact: true }).fill("200")
+  await expect(page.getByText("Your 200 g · €3.00")).toBeVisible()
+  await page.getByLabel("Estimate at").selectOption("2")
+  await expect(page.getByText("Incomplete subtotal · €1.00")).toBeVisible()
+  await expect(page.getByText(/Chicken · Price or package weight/)).toBeVisible()
+  await expect(page.getByText("Your 200 g · €3.00")).toHaveCount(0)
+})

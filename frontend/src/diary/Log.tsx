@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
 import { LabelValues } from "../foods/Preview"
@@ -36,6 +37,9 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
     </div>
   )
 }
+const RecipeCost = lazy(() =>
+  import("../recipes/RecipeCost").then((m) => ({ default: m.RecipeCost })),
+)
 function Estimate({ batch, grams }: { batch: BatchData; grams: number }) {
   const nutrition = Object.fromEntries(
     keys.map((k) => [
@@ -103,7 +107,12 @@ export function Log({ food, batch }: Source) {
         <>
           <h2 aria-live="polite">Your portion · {result.grams} g</h2>
           {batch ? (
-            <Estimate batch={batch} grams={result.grams} />
+            <>
+              <Estimate batch={batch} grams={result.grams} />
+              <Suspense fallback={<Loading />}>
+                <RecipeCost id={food.id} grams={result.grams} />
+              </Suspense>
+            </>
           ) : (
             <Preview food={food} grams={result.grams} />
           )}
