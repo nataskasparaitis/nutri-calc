@@ -7,6 +7,30 @@ RSpec.describe "Independent grocery checkboxes" do
   let!(:share) { list.grocery_members.create!(user: member) }
   let(:path) { "/api/v1/grocery_lists/#{list.id}/grocery_items" }
 
+  it "renames, removes and restores a shared line without losing its discussion or product" do
+    item = list.grocery_items.create!(name: "Loaff", item: create(:item), unit: "packs", quantity: 1)
+    item.grocery_comments.create!(user: owner, body: "Wholegrain")
+    url = "#{path}/#{item.id}"
+    sign_in_as(member)
+    patch url, params: { name: "Loaf" }
+    expect(response).to have_http_status(:conflict)
+    patch url, params: { name: "Loaf", revision: item.revision }
+    expect(json["item"]).to include("name" => "Loaf", "item_id" => item.item_id)
+    patch url, params: { removed: true, revision: item.revision }, as: :json
+    expect(response).to have_http_status(:conflict)
+    patch url, params: { removed: true, revision: item.reload.revision }, as: :json
+    expect(list.grocery_items.count).to eq(0)
+    get "#{url}/comments"
+    expect(response).to have_http_status(:not_found)
+    undo = { removed: false, revision: item.reload.revision }
+    share.destroy!
+    patch url, params: undo, as: :json
+    expect(response).to have_http_status(:not_found)
+    sign_in_as(owner)
+    patch url, params: undo, as: :json
+    expect(list.grocery_items.sole.grocery_comments.sole.body).to eq("Wholegrain")
+  end
+
   it "counts outstanding groceries across page boundaries" do
     sign_in_as(member)
     list.grocery_items.insert_all!(101.times.map { |i| { name: "Product #{i}", purchased: i < 100 } })

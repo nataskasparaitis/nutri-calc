@@ -13,28 +13,41 @@ class Api::V1::GroceryItemsController < Api::V1::GroceryController
   end
 
   def link
-    item = list.grocery_items.find(food_id(:id))
-    item.with_lock do
-      if params.key?(:revision) && params[:revision] != item.revision
-        next head :conflict
-      end
-
-      item.update!(link_attributes)
-    end
-    return if performed?
-
-    respond({ item: item.details })
+    change_line(list.grocery_items, link_attributes)
   end
 
   def update
-    item = list.grocery_items.find(food_id(:id))
-    value = params[:purchased]
-    raise ActionController::ParameterMissing, :purchased unless [ true, false ].include?(value)
-
-    item.update!(purchased: value)
-    respond({ item: item.details })
+    if params.key?(:removed)
+      removing = boolean(:removed)
+      scope = removing ? list.grocery_items : GroceryItem.where(grocery_list: list).where.not(removed_at: nil)
+      change_line(scope, { removed_at: removing ? Time.current : nil }, revision_required: true)
+    elsif params.key?(:name)
+      change_line(list.grocery_items, { name: params.expect(:name) }, revision_required: true)
+    else
+      change_line(list.grocery_items, { purchased: boolean(:purchased) })
+    end
   end
+
   private
+
+  def boolean(key)
+    value = params[key]
+    raise ActionController::ParameterMissing, key unless [ true, false ].include?(value)
+
+    value
+  end
+
+  def change_line(scope, attributes, revision_required: false)
+    GroceryItem.transaction do
+      item = scope.lock.find(food_id(:id))
+      if (revision_required || params.key?(:revision)) && params[:revision] != item.revision
+        next head :conflict
+      end
+
+      item.update!(attributes)
+      respond({ item: item.details })
+    end
+  end
 
   def link_attributes
     if params[:unlink] == true

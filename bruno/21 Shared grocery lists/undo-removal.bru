@@ -1,0 +1,24 @@
+meta {
+  name: Undo removal
+  type: http
+  seq: 27
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"removed":false,"revision":"{{lineRevision}}"}
+}
+
+tests {
+  test("Undo removal", function () {
+    expect(res.getStatus()).to.equal(200);
+    const item = res.getBody().item;
+    expect(item.removed_at).to.equal(null);
+    bru.setVar("lineRevision", item.revision);
+  });
+}

@@ -17,6 +17,7 @@ body:json {
 tests {
   test("Unlink without removing the line", function () {
     expect(res.getStatus()).to.equal(200);
+    bru.setVar("lineRevision", res.getBody().item.revision);
     expect(res.getBody().item.item_id).to.equal(null);
     expect(res.getBody().item.needs_review).to.equal(true);
   });

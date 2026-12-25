@@ -1,7 +1,8 @@
 import { Basket } from "./Basket"
 import { LinkGrocery, type Line as Item } from "./LinkGrocery"
 import { Comments } from "./Comments"
-import { MessageCircle } from "lucide-react"
+import { LineEditor, RemovedLine } from "./LineEditor"
+import { MessageCircle, Pencil } from "lucide-react"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, useWrite, type Page, type ApiError } from "../api/client"
@@ -17,7 +18,9 @@ function Row({
   item,
   refresh,
   comment,
+  edit,
 }: {
+  edit: () => void
   comment: () => void
   path: string
   item: Item
@@ -44,6 +47,9 @@ function Row({
           />
           <span>{item.name}</span>
         </label>
+        <Button className="plain" aria-label={"Edit " + item.name} onClick={edit}>
+          <Pencil size={18} />
+        </Button>
         <Button aria-label={"Comments on " + item.name} className="plain" onClick={comment}>
           <MessageCircle size={19} />
         </Button>
@@ -62,6 +68,8 @@ function Row({
 }
 
 export function GroceryItems({ listPath }: { listPath: string }) {
+  const [editing, edit] = useState<Item>()
+  const [removed, remember] = useState<Item[]>([])
   const [comment, setComment] = useState<Item>()
   const { id } = useAccount()
   const path = listPath + "/grocery_items"
@@ -100,6 +108,17 @@ export function GroceryItems({ listPath }: { listPath: string }) {
           Add to list
         </Button>
       </form>
+      {removed.map((item) => (
+        <RemovedLine
+          key={item.id}
+          path={path}
+          item={item}
+          done={() => {
+            remember((lines) => lines.filter((line) => line.id !== item.id))
+            void refresh()
+          }}
+        />
+      ))}
       <Basket path={listPath} />
       <Failure error={add.error} />
       {result.isPending && <Loading />}
@@ -131,6 +150,7 @@ export function GroceryItems({ listPath }: { listPath: string }) {
                 )}
                 {items.map((item) => (
                   <Row
+                    edit={() => edit(item)}
                     comment={() => setComment(item)}
                     key={item.id}
                     path={path}
@@ -143,6 +163,24 @@ export function GroceryItems({ listPath }: { listPath: string }) {
           })}
           <Pager page={result.data.pagination} select={select} />
         </>
+      )}
+      {editing && (
+        <LineEditor
+          item={editing}
+          path={path}
+          close={() => {
+            edit(undefined)
+            void refresh()
+          }}
+          done={(line) => {
+            if (line.removed_at) {
+              remember((lines) => [line, ...lines])
+              if (page > 1 && result.data?.items.length === 1) select(page - 1)
+            }
+            edit(undefined)
+            void refresh()
+          }}
+        />
       )}
       {comment && (
         <Comments
