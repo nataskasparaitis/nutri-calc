@@ -14,6 +14,7 @@ export type Line = {
   revision: string
   package?: Pack
   group_unit?: Group["unit"]
+  removed_at?: string | null
   linked_name: string | null
   item_id: number | null
   alternative_group_id: number | null

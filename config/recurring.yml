@@ -10,6 +10,9 @@
 #     schedule: at 5am every day
 
 production:
+  clear_removed_groceries:
+    command: "GroceryItem.where(removed_at: ...24.hours.ago).delete_all"
+    schedule: every hour at minute 42
   retail_checks:
     class: SchedulePricesJob
     schedule: every 15 minutes

@@ -3,7 +3,7 @@
 class GroceryList < ApplicationRecord
   belongs_to :user
   has_many :grocery_members
-  has_many :grocery_items
+  has_many :grocery_items, -> { where(removed_at: nil) }
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
   validates :name, presence: true, length: { maximum: 120 }

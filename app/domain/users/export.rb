@@ -35,7 +35,7 @@ class Users::Export
   end
 
   def comments
-    visible_items = GroceryItem.where(grocery_list: GroceryList.accessible(user))
+    visible_items = GroceryItem.where(removed_at: nil, grocery_list: GroceryList.accessible(user))
     GroceryComment.where(user: user, grocery_item: visible_items).order(:id).as_json(except: :user_id)
   end
 

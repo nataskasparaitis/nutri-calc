@@ -1,0 +1,24 @@
+meta {
+  name: Remove line
+  type: http
+  seq: 26
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"removed":true,"revision":"{{lineRevision}}"}
+}
+
+tests {
+  test("Remove line", function () {
+    expect(res.getStatus()).to.equal(200);
+    const item = res.getBody().item;
+    expect(item.removed_at).to.be.a("string");
+    bru.setVar("lineRevision", item.revision);
+  });
+}

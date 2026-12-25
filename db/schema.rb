@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -90,9 +90,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_233000) do
     t.bigint "alternative_group_id"
     t.decimal "quantity", precision: 9, scale: 2
     t.string "unit"
+    t.datetime "removed_at"
     t.index ["alternative_group_id"], name: "index_grocery_items_on_alternative_group_id"
     t.index ["grocery_list_id"], name: "index_grocery_items_on_grocery_list_id"
     t.index ["item_id"], name: "index_grocery_items_on_item_id"
+    t.index ["removed_at"], name: "index_grocery_items_on_removed_at"
   end
 
   create_table "grocery_lists", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

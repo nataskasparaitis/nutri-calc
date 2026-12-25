@@ -1,0 +1,24 @@
+meta {
+  name: Rename line
+  type: http
+  seq: 25
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items/{{lineId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name":"Fresh apples","revision":"{{lineRevision}}"}
+}
+
+tests {
+  test("Rename line", function () {
+    expect(res.getStatus()).to.equal(200);
+    const item = res.getBody().item;
+    expect(item.name).to.equal("Fresh apples");
+    bru.setVar("lineRevision", item.revision);
+  });
+}
