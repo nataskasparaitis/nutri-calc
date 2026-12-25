@@ -83,3 +83,10 @@
     aspect-ratio: 1;
   }
 }
+
+.filter-form {
+  align-items: flex-end;
+}
+.filter-form > .field {
+  flex: 1 1 17rem;
+}
