@@ -152,3 +152,42 @@ test("review selections persist across import pages and failed rows can be retri
   await expect(page.getByText("created · 1", { exact: true })).toBeVisible()
   expect(count).toEqual(2)
 })
+
+test("identity review catches barcode conflicts and refuses stale corrections", async ({
+  page,
+}) => {
+  await mock(page)
+  const row = {
+    ...rows[0],
+    state: "published",
+    linked_item_id: 7,
+    revision: 12,
+    proposal: { ...rows[0]!.proposal, barcode: "01234565" },
+  }
+  await page.route("**/retail_imports/1?*", (r) =>
+    r.fulfill({ json: { import: job, rows: [row], pagination } }),
+  )
+  await page.route("**/items/7", (r) =>
+    r.fulfill({ json: { item: { id: 7, name: "TOSTE", barcode: "5901234123457" } } }),
+  )
+  let conflict = true
+  await page.route("**/listing_reviews", (r) => {
+    expect(r.request().postDataJSON()).toEqual({ row_id: 1, revision: 12, decision: "separate" })
+    if (conflict) {
+      conflict = false
+      return r.fulfill({ status: 400, json: { errors: { revision: "Reload" } } })
+    }
+    return r.fulfill({ json: { revision: 13 } })
+  })
+  await page.goto("/imports/1")
+  await login(page)
+  for (let i = 0; i < 2; i++) {
+    await page.getByText("Correct match").click()
+    await expect(page.getByText(/Barcodes conflict/)).toBeVisible()
+    await expect(page.locator('option[value="link"]')).toBeDisabled()
+    await page.getByLabel("Decision").selectOption("separate")
+    await page.getByText("Apply correction").click()
+    if (i === 0) await page.getByText("Reload decision").click()
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})

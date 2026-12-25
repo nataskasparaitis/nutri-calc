@@ -58,7 +58,12 @@ export function EditRow({
         Action
         <select required value={action} onChange={(e) => choose(e.target.value)}>
           <option value="">Choose how to import</option>
-          {!row.linked_item_id && <option value="new">Create a new food</option>}
+          {current?.item_id && !row.evidence?.candidates.some((c) => c.id === current.item_id) && (
+            <option value={current.item_id}>Link selected food #{current.item_id}</option>
+          )}
+          {(!row.linked_item_id || (current && !current.item_id)) && (
+            <option value="new">Create a new food</option>
+          )}
           {row.evidence?.candidates.map((c) => (
             <option key={c.id} value={c.id}>
               {row.linked_item_id === c.id ? "Update store price" : "Link listing"} · {c.name}
