@@ -42,7 +42,7 @@ test("barcode camera handles denial, cancellation, hidden tabs and one valid sca
   await page.goto("/foods")
   await register(page)
   const btn = (name: string) => page.getByRole("button", { name, exact: true })
-  await btn("Look up barcode").click()
+  await btn("Scan or look up barcode").click()
   const root = page.locator("html")
   await expect(root).not.toHaveAttribute("data-started", /.+/)
   await btn("Scan with camera").click()
@@ -110,7 +110,7 @@ test("camera fallback decodes a generated EAN-13 on device", async ({ page }) =>
   })
   await page.goto("/foods")
   await register(page)
-  await page.getByRole("button", { name: "Look up barcode" }).click()
+  await page.getByRole("button", { name: "Scan or look up barcode" }).click()
   await page.getByText("Scan with camera").click()
   // The underlying reader can return the equivalent 12-digit UPC-A.
   await expect(page.getByLabel("Product barcode")).toHaveValue(/^0?123456789012$/)
