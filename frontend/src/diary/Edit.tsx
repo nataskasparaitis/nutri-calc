@@ -1,3 +1,4 @@
+import { CopyAction } from "./CopyAction"
 import { useRef, useState } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
@@ -67,7 +68,10 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   return (
     <section className="card stack">
       <Unsaved dirty={dirty || busy} bypass={saved} />
-      <h2>{entryName(entry)}</h2>
+      <div className="row wrap spread">
+        <h2>{entryName(entry)}</h2>
+        <CopyAction entry={entry} day={entry.eaten_on} disabled={dirty || locked} />
+      </div>
       <p className="muted">
         {entry.grams} g · {entry.eaten_on} · {entry.recipe ? "Recipe" : "Food"} ·{" "}
         {entry.meal ?? "Unassigned"}

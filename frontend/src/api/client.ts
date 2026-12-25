@@ -6,6 +6,7 @@ type Options = {
   signal?: AbortSignal
   timeout?: number
   download?: boolean
+  idempotencyKey?: string
 }
 type Details = Record<string, string[] | string>
 
@@ -47,7 +48,7 @@ export const expired = "nutricalc:expired"
 
 export async function api<T>(
   path: string,
-  { method = "GET", body, signal, timeout = 14000, download }: Options = {},
+  { method = "GET", body, signal, timeout = 14000, download, idempotencyKey }: Options = {},
 ): Promise<T> {
   const timer = AbortSignal.timeout(timeout)
   const write = method !== "GET"
@@ -65,6 +66,7 @@ export async function api<T>(
       headers: {
         Accept: download ? "application/octet-stream" : "application/json",
         "X-Nutri-Client": "web",
+        ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
         ...(body && { "Content-Type": "application/json" }),
       },
       body: body && JSON.stringify(body),
