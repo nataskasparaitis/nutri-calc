@@ -22,7 +22,11 @@ class GroceryItem < ApplicationRecord
     item.public_send(AlternativeGroup::UNITS.fetch(expected)).nil?
   end
 
+  def revision
+    updated_at.utc.iso8601(6)
+  end
+
   def details
-    attributes.merge("needs_review" => needs_review?)
+    attributes.merge("needs_review" => needs_review?, "revision" => revision, "linked_name" => (item || alternative_group)&.name)
   end
 end

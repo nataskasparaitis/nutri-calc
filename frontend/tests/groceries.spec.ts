@@ -164,3 +164,33 @@ test("comments on purchased groceries preserve drafts, author and check state", 
     await member.close()
   }
 })
+
+test("linking groceries preserves free text and catches edits by another member", async ({
+  page,
+  browser,
+}) => {
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    await share(page, member)
+    await addItem(page, "Our loaf")
+    await member.reload()
+    for (const p of [member, page]) {
+      await p.getByRole("button", { name: "Link product to Our loaf" }).click()
+      await p.getByLabel("Search foods").fill("Ruginė duona 100%_")
+      await p.getByRole("button", { name: /Ruginė/ }).click()
+    }
+    await page.getByLabel("Quantity").fill("1,2")
+    await expect(page.getByText("Save link")).toBeDisabled()
+    await page.getByLabel("Quantity").fill("2")
+    await page.getByText("Save link").click()
+    await expect(page.getByText(/2 packs/)).toBeVisible()
+    await expect(member.getByText(/This line changed/)).toBeVisible({ timeout: 12000 })
+    await member.getByText("Reload list").click()
+    await member.getByRole("button", { name: "Change link for Our loaf" }).click()
+    await member.getByText("Remove link").click()
+    await expect(member.getByRole("button", { name: "Link product to Our loaf" })).toBeVisible()
+    await expect(member.getByRole("checkbox", { name: "Our loaf" })).not.toBeChecked()
+  } finally {
+    await member.close()
+  }
+})
