@@ -4,11 +4,15 @@ import { keys, names, amount, type Daily, type Nutrient } from "./model"
 function remaining(data: Daily, k: Nutrient) {
   const { remaining, goal } = data.nutrition[k]
   if (goal == null) return "No goal"
-  return remaining == null ? "Unknown" : amount(remaining, k === "calories" ? "kcal" : "g")
+  return data.missing_counts[k] > 0 || remaining == null
+    ? "Unknown"
+    : amount(remaining, k === "calories" ? "kcal" : "g")
 }
 export function NutritionSummary({ data }: { data: Daily }) {
   const { calories } = data.nutrition
-  const progress = calories.goal ? Math.min(100, (calories.consumed / calories.goal) * 100) : 0
+  const partial = data.missing_counts.calories > 0
+  const progress =
+    !partial && calories.goal ? Math.min(100, (calories.consumed / calories.goal) * 100) : 0
   return (
     <section className="card stack summary">
       <div className="row spread wrap">
@@ -30,16 +34,18 @@ export function NutritionSummary({ data }: { data: Daily }) {
           </svg>
           <Flame color="#ce641a" fill="#ffdf92" size={23} />
           <strong>{calories.consumed}</strong>
-          <small>kcal eaten{data.missing_counts.calories > 0 ? "*" : ""}</small>
+          <small>{partial ? "kcal known*" : "kcal eaten"}</small>
         </div>
         <div>
           <small>Daily goal</small>
           <strong>{calories.goal == null ? "No goal" : amount(calories.goal, "kcal")}</strong>
           <small>
-            {calories.remaining != null && calories.remaining < 0 ? "Over goal" : "Remaining"}
+            {!partial && calories.remaining != null && calories.remaining < 0
+              ? "Over goal"
+              : "Remaining"}
           </small>
           <strong>
-            {calories.remaining != null && calories.remaining < 0
+            {!partial && calories.remaining != null && calories.remaining < 0
               ? amount(-calories.remaining, "kcal")
               : remaining(data, "calories")}
           </strong>
@@ -71,7 +77,14 @@ export function NutritionSummary({ data }: { data: Daily }) {
         </tbody>
       </table>
       {data.unknown_entries > 0 && (
-        <small>* Partial total. One or more entries have missing nutrition.</small>
+        <small>
+          * Partial totals include known amounts only. Missing{" "}
+          {keys
+            .filter((k) => data.missing_counts[k] > 0)
+            .map((k) => names[k])
+            .join(", ")}
+          .
+        </small>
       )}
     </section>
   )

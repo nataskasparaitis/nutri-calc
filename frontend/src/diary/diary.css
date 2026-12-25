@@ -315,3 +315,10 @@ legend {
 dialog form.stack {
   margin-top: 1rem;
 }
+
+.missing {
+  display: block;
+  color: #894211;
+  font-weight: 600;
+  line-height: 1.35;
+}

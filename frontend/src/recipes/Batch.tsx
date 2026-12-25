@@ -1,3 +1,4 @@
+import { missing } from "../diary/model"
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
@@ -126,6 +127,12 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
           ) : (
             <>
               <h3>Whole recipe</h3>
+              {missing(data.total) && (
+                <p className="missing">
+                  Ingredient labels are missing {missing(data.total)}. Those values are unknown for
+                  the batch and portions.
+                </p>
+              )}
               <LabelValues values={data.total} />
               <h3>Per 100 g</h3>
               <LabelValues values={data.per_100g} />

@@ -19,7 +19,16 @@ import { useAccount } from "../auth/session"
 import { Button, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { isDay, localDay, shift, useDay } from "./date"
-import { meals, mealName, entryName, amount, entriesPath, type Daily, type Entries } from "./model"
+import {
+  missing,
+  meals,
+  mealName,
+  entryName,
+  amount,
+  entriesPath,
+  type Daily,
+  type Entries,
+} from "./model"
 import { NutritionSummary } from "./NutritionSummary"
 import "./diary.css"
 
@@ -126,6 +135,9 @@ function MealList({
                   <strong>{entryName(entry)}</strong>
                   <br />
                   <small>{entry.grams} g</small>
+                  {missing(entry.nutrition) && (
+                    <small className="missing">Missing {missing(entry.nutrition)}</small>
+                  )}
                 </div>
                 <span className="log-energy">{amount(entry.nutrition?.calories, "kcal")}</span>
               </Link>

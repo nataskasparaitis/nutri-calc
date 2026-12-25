@@ -94,3 +94,10 @@
 .weight .report td {
   padding-block: 0.12rem;
 }
+
+.bars span strong {
+  align-self: center;
+  color: #894211;
+  font-size: 1.3rem;
+  margin: auto;
+}
