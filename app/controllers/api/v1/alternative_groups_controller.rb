@@ -11,6 +11,15 @@ class Api::V1::AlternativeGroupsController < Api::V1::CatalogController
     respond({ groups: page[:records], pagination: page[:pagination] })
   end
 
+  def show
+    scope = group.alternatives.includes(:item).order(:id)
+    page = Paginate.for(scope: scope, page: params[:page], per_page: params[:per_page])
+    members = page[:records].map do |entry|
+      { brand: entry.brand, review: entry.review, item: Items::Serialize.for(item: entry.item) }
+    end
+    respond({ members: members, pagination: page[:pagination] })
+  end
+
   def create
     record = AlternativeGroup.create!(params.permit(:name, :unit))
     respond({ group: record }, status: :created)

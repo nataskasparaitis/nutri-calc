@@ -28,7 +28,7 @@ Rails.application.routes.draw do
       resources :listing_reviews, only: %i[index create]
       get "items/:id/offers", to: "comparisons#show"
       get "stores/:id/refresh_status", to: "retail#status"
-      resources :alternative_groups, only: %i[index create destroy] do
+      resources :alternative_groups, only: %i[index show create destroy] do
         post :add, on: :member
         delete "items/:item_id", action: :remove, on: :member
       end
