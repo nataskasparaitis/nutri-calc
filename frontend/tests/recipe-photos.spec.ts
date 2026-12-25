@@ -38,7 +38,7 @@ test("owners can set and clear the photo in their library and see the same resul
   await expect(images).toHaveAttribute("referrerpolicy", "no-referrer")
   await page.getByRole("link", { name: "Diary", exact: true }).click()
   await expect(entry.locator("img")).toHaveAttribute("src", cover)
-  await page.getByRole("link", { name: "Recipes" }).click()
+  await page.getByRole("link", { name: "Recipes", exact: true }).click()
   await card.getByRole("button").click()
   await page.getByRole("button", { name: "Clear URL" }).click()
   await save.click()
