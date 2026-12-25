@@ -1,3 +1,5 @@
+import { Comments } from "./Comments"
+import { MessageCircle } from "lucide-react"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, useWrite, type Page, type ApiError } from "../api/client"
@@ -9,7 +11,17 @@ import { Pager } from "../ui/Pager"
 type Item = { id: number; name: string; purchased: boolean }
 type Data = { items: Item[]; pagination: Page }
 
-function Row({ path, item, refresh }: { path: string; item: Item; refresh: () => Promise<void> }) {
+function Row({
+  path,
+  item,
+  refresh,
+  comment,
+}: {
+  comment: () => void
+  path: string
+  item: Item
+  refresh: () => Promise<void>
+}) {
   const update = useMutation<unknown, ApiError, boolean>({
     mutationFn: (purchased) => api(path + "/" + item.id, { method: "PATCH", body: { purchased } }),
     onSuccess: refresh,
@@ -20,16 +32,21 @@ function Row({ path, item, refresh }: { path: string; item: Item; refresh: () =>
   const checked = update.isPending ? update.variables : item.purchased
   return (
     <div className="grocery-line">
-      <label className="row grocery-check">
-        <input
-          type="checkbox"
-          className="use-label"
-          checked={checked}
-          disabled={update.isPending}
-          onChange={(e) => update.mutate(e.target.checked)}
-        />
-        <span>{item.name}</span>
-      </label>
+      <div className="row spread">
+        <label className="row grocery-check">
+          <input
+            type="checkbox"
+            className="use-label"
+            checked={checked}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate(e.target.checked)}
+          />
+          <span>{item.name}</span>
+        </label>
+        <Button aria-label={"Comments on " + item.name} className="plain" onClick={comment}>
+          <MessageCircle size={19} />
+        </Button>
+      </div>
       {update.error && (
         <div role="alert">
           Couldn’t update this item.{" "}
@@ -43,6 +60,7 @@ function Row({ path, item, refresh }: { path: string; item: Item; refresh: () =>
 }
 
 export function GroceryItems({ listPath }: { listPath: string }) {
+  const [comment, setComment] = useState<Item>()
   const { id } = useAccount()
   const path = listPath + "/grocery_items"
   const [page, select] = useState(1)
@@ -102,13 +120,26 @@ export function GroceryItems({ listPath }: { listPath: string }) {
                   </p>
                 )}
                 {items.map((item) => (
-                  <Row key={item.id} path={path} item={item} refresh={refresh} />
+                  <Row
+                    comment={() => setComment(item)}
+                    key={item.id}
+                    path={path}
+                    item={item}
+                    refresh={refresh}
+                  />
                 ))}
               </section>
             )
           })}
           <Pager page={result.data.pagination} select={select} />
         </>
+      )}
+      {comment && (
+        <Comments
+          path={path + "/" + comment.id + "/comments"}
+          item={comment.name}
+          close={() => setComment(undefined)}
+        />
       )}
     </section>
   )

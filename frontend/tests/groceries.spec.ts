@@ -133,3 +133,34 @@ test("shared grocery items sync without clearing drafts and recover from failed 
     await member.close()
   }
 })
+
+test("comments on purchased groceries preserve drafts, author and check state", async ({
+  page,
+  browser,
+}) => {
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    const owner = await share(page, member)
+    await addItem(page, "Milk")
+    await page.getByRole("checkbox", { name: "Milk" }).click()
+    await expect(page.getByText("Purchased · 1")).toBeVisible()
+    await member.reload()
+    for (const p of [page, member])
+      await p.getByRole("button", { name: "Comments on Milk" }).click()
+    const note = "We already have this at home."
+    const input = page.getByRole("textbox", { name: "Comment" })
+    await input.fill(note)
+    await page.route("**/comments", (route) => route.fulfill({ status: 500 }), { times: 1 })
+    const send = page.getByText("Post comment")
+    await send.click()
+    await expect(page.getByRole("alert")).toBeVisible()
+    await expect(input).toHaveValue(note)
+    await send.click()
+    await expect(member.getByText(note)).toBeVisible({ timeout: 12000 })
+    await expect(member.getByText(owner.nickname)).toBeVisible()
+    await member.getByRole("button", { name: "Close" }).click()
+    await expect(member.getByRole("checkbox", { name: "Milk" })).toBeChecked()
+  } finally {
+    await member.close()
+  }
+})
