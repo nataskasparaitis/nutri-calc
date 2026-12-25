@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { Field } from "../ui/controls"
 import { Link, useLocation, useParams } from "react-router-dom"
 import { useRead } from "../api/client"
 import { useAccount } from "../auth/session"
@@ -7,7 +9,7 @@ import type { Food } from "../foods/food"
 import { MarketSettings } from "./Preferences"
 import { useMarket } from "./market"
 import { pack, type Offer } from "./format"
-import { OfferDetails } from "./OfferDetails"
+import { Ranked } from "./Ranked"
 import { Unpriced } from "./Unpriced"
 
 type Comparison = { offers: Offer[]; missing_store_ids: number[] }
@@ -18,10 +20,13 @@ export function ProductPrices() {
   const valid = Number.isSafeInteger(id) && id > 0
   const product = useRead<{ item: Food }>(user, "items/" + id, valid)
   const { includes, selected, terms, eligibility, source } = useMarket()
+  const [packs, set] = useState("1")
+  const correct = /^[1-9]\d{0,3}$/.test(packs)
+  if (correct) eligibility.set("packs", packs)
   const result = useRead<Comparison>(
     user,
     "items/" + id + "/offers?" + eligibility,
-    valid && !!selected.length,
+    valid && correct && !!selected.length,
     0,
     60000,
   )
@@ -42,8 +47,17 @@ export function ProductPrices() {
           {pack(food)} · {terms}
         </p>
       </div>
-      <MarketSettings />
-      {source.error ? (
+      <div className="market-grid">
+        <MarketSettings />
+        <Field
+          label="Number of packs"
+          inputMode="numeric"
+          value={packs}
+          onChange={(e) => set(e.target.value)}
+          error={!correct ? "Enter 1 to 9999 whole packs." : undefined}
+        />
+      </div>
+      {!correct ? null : source.error ? (
         <Failure error={source.error} retry={source.refetch} />
       ) : !source.data ? (
         <Loading />
@@ -56,11 +70,7 @@ export function ProductPrices() {
       ) : (
         <>
           {!offers.length && <p role="status">No current prices for these choices.</p>}
-          {offers.map((o) => (
-            <article key={o.listing.id} className="card offer">
-              <OfferDetails row={o} />
-            </article>
-          ))}
+          <Ranked offers={offers} />
           {!!missing.length && <Unpriced id={id} missing={missing} />}
         </>
       )}

@@ -89,3 +89,31 @@ test("product prices distinguish conditional, missing and stale prices from elig
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test("cheapest verified price accounts for ties, quantity and selection", async ({ page }) => {
+  await setup(page)
+  await page.route("**/items/1/offers*", (r) => {
+    const packs = Number(new URL(r.request().url()).searchParams.get("packs") || 1)
+    return r.fulfill({
+      json: {
+        offers: offers.map((o) => ({
+          ...o,
+          quote: { ...o.quote, packs, total_cents: packs === 2 ? 222 : o.quote.total_cents },
+        })),
+        missing_store_ids: [],
+      },
+    })
+  })
+  await page.goto("/prices/1")
+  await register(page)
+  await expect(page.getByText("Lowest price")).toBeVisible()
+  const input = page.getByLabel("Number of packs")
+  await input.fill("0")
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await input.fill("2")
+  await expect(page.getByText("Joint lowest")).toHaveCount(2)
+  await page.locator("summary").click()
+  await page.getByLabel(/Barbora · online/).check()
+  await expect(page.getByText("Joint lowest")).toHaveCount(0)
+  await expect(page.getByText(/€2.22 for 2 packs/)).toHaveCount(1)
+})

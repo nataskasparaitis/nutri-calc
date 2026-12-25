@@ -10,20 +10,30 @@ export function Source({ url }: { url?: string }) {
     </a>
   ) : null
 }
-export function OfferDetails({ row, children }: { row: Offer; children?: ReactNode }) {
+export function OfferDetails({
+  row,
+  children,
+  winner,
+}: {
+  winner?: string
+  row: Offer
+  children?: ReactNode
+}) {
   const { quote: q, listing, eur_per } = row
   const details = conditions(q.conditions)
   const ended = q.valid_until && Date.parse(q.valid_until) <= Date.now()
   const savings = q.savings_cents
   return (
     <>
-      <div className="offer-main">
+      <div role="cell" className="offer-main">
+        {winner && <b className="lowest">{winner}</b>}
         <strong>{label(row.store)}</strong>
         <span>
-          {listing.original_name} · {pack(listing)}
+          {listing.original_name}
+          {!listing.original_name.includes(pack(listing)) && " · " + pack(listing)}
         </span>
       </div>
-      <div className="offer-cost">
+      <div role="cell" className="offer-cost">
         <strong>
           {euro(q.total_cents)} {q.packs === 1 ? "per pack" : "for " + q.packs + " packs"}
         </strong>
@@ -40,7 +50,7 @@ export function OfferDetails({ row, children }: { row: Offer; children?: ReactNo
         ))}
         {!Object.keys(eur_per).length && <small>Unit price unknown</small>}
       </div>
-      <div className="offer-info">
+      <div role="cell" className="offer-info">
         {details && !ended && (
           <span>
             {q.promotion ? "Applied" : "Offer terms"} · {details}

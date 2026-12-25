@@ -1,3 +1,4 @@
+import { pack } from "../prices/format"
 import { Barcode } from "./Barcode"
 import {
   FavoriteButton,
@@ -31,6 +32,9 @@ function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
       <FoodPhoto source={food.image_url} size={size} />
       <span>
         <strong>{food.name}</strong>
+        {food.package_weight_grams || food.package_count || food.package_volume_ml ? (
+          <small> · {pack(food)}</small>
+        ) : null}
         <br />
         <small>
           {amount(food.calories_per_100g, "kcal")} per 100 g
