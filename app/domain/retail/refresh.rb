@@ -14,6 +14,9 @@ class Retail::Refresh
     data = read(provider)
     record(data, observed_at)
   rescue Retail::Client::Failure, ActiveRecord::RecordInvalid
+    # Scheduled checks share a failed page until the next run. Catalog jobs call
+    # read directly and can retry a temporary outage before checkpointing it.
+    @flyers[flyer_url] ||= {} if provider.respond_to?(:entries)
     fail_check(:unavailable)
   end
 
@@ -31,28 +34,29 @@ class Retail::Refresh
     url = @listing.source_url
     return provider.read(url) unless provider.respond_to?(:entries)
 
-    base = url.split("#").first
-    rows = @flyers[base] ||= load_flyer(provider, base)
-    rows.fetch(url) { raise Retail::Client::Failure }
+    rows = @flyers[flyer_url] ||= load_flyer(provider, flyer_url)
+    rows.fetch(url) { raise Retail::Client::Missing }
   end
 
   def load_flyer(provider, base)
     provider.entries(base).reject { |entry| entry[:excluded] }.index_by { |entry| entry[:source_url] }
-  rescue Retail::Client::Blocked
-    raise
-  rescue Retail::Client::Failure
+  rescue Retail::Client::Missing
     {}
   end
 
   def compatible?(data)
     return false unless data[:external_id] == @listing.external_id
 
-    Retail::Match.new(@listing.store, data).call[:matched_id] == @listing.item_id
+    Retail::Match.new(@listing.store, data).call(include_suggestions: false)[:matched_id] == @listing.item_id
   end
 
   private :load_flyer
 
   private
+
+  def flyer_url
+    @listing.source_url.split("#").first
+  end
 
   def fail_check(reason)
     @listing.with_lock do

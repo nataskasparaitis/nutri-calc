@@ -3,6 +3,15 @@ require "rails_helper"
 RSpec.describe Retail::Client do
   let(:client) { described_class.new(Retail::Rimi) }
 
+  it "distinguishes withdrawn products from transient failures and shop refusals" do
+    { "404" => Net::HTTPNotFound, "410" => Net::HTTPGone }.each do |code, response|
+      allow(client).to receive(:request).and_return([ response.new("1.1", code, "Missing"), "" ])
+      expect { client.get(product_url) }.to raise_error(described_class::Missing)
+    end
+    allow(client).to receive(:request).and_return([ Net::HTTPServiceUnavailable.new("1.1", "503", "Busy"), "" ])
+    expect { client.get(product_url) }.to raise_error(an_instance_of(described_class::Failure))
+  end
+
   def connection
     socket = instance_double(Net::HTTP)
     started = false

@@ -97,7 +97,7 @@ The default preview writes progress records only. Set `APPLY=1` for the command 
 
 Use `bin/rails "catalog:pause[42]"`, `bin/rails "catalog:resume[42]"` or `bin/rails "catalog:cancel[42]"` with the run ID from status. Resume keeps the original preview or publish mode. Completed listings survive a restart. Incomplete discovery may re-read indexes. The database ignores repeated listing IDs. Paused jobs reserve their store until resumed or cancelled. A worker silent for ten minutes can be reclaimed.
 
-Use `bin/rails "catalog:refresh_prices[barbora]"` for new price observations and `bin/rails "catalog:refresh_products[rimi]"` for nutrition, images and missing package information. Omit the store to check all enabled national sources. Both accept the same `ADMIN_EMAIL` and `APPLY` settings. Product updates preserve manually entered values. Older items without an import baseline only gain missing information. Changed identities and packages require review. Existing offers stay in price history.
+Use `bin/rails "catalog:refresh_prices[barbora]"` for new price observations and `bin/rails "catalog:refresh_products[rimi]"` for nutrition, images and missing package information. Omit the store to check all enabled national sources. Both accept the same `ADMIN_EMAIL` and `APPLY` settings. Product updates preserve manually entered values. Older items without an import baseline only gain missing information. Changed identities and packages require review. Existing offers stay in price history. Removed products and offers missing from a current flyer appear as unavailable. Temporary download failures can be retried.
 
 ### Individual retailer previews
 
