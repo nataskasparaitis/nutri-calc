@@ -10,7 +10,7 @@ test("the browser can register, restore a session and sign in as an admin", asyn
   await logout(page)
   await login(page)
   await page.getByRole("link", { name: "Foods" }).click()
-  await expect(page.getByText("Create food")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Create food" })).toBeVisible()
   await logout(page)
 })
 
