@@ -106,7 +106,7 @@ test("cheapest verified price accounts for ties, quantity and selection", async 
   })
   await page.goto("/prices/1")
   await register(page)
-  await expect(page.getByText("Lowest price")).toBeVisible()
+  await expect(page.getByText("Cheapest among checked offers")).toBeVisible()
   const input = page.getByLabel("Number of packs")
   await input.fill("0")
   await expect(page.getByRole("table")).toHaveCount(0)
@@ -161,7 +161,7 @@ test("combined alternative filters accept commas, empty results and clearing", a
   await expect(page.getByText(/No matching packs/)).toBeVisible()
   await page.getByText("Clear filters").click()
   await expect(page.getByText(/Sorted by price/)).toBeVisible()
-  await expect(page.getByText("Lowest price")).toHaveCount(0)
+  await expect(page.getByText("Cheapest among checked offers")).toHaveCount(0)
 })
 
 test("history shows the previous low and gaps for one listing without changing quantity", async ({
@@ -291,5 +291,5 @@ test("private price inbox marks expired matches read and distinguishes unavailab
   await expect(page.getByText(/1 unread/)).toBeVisible()
   await page.getByText(/1 unread/).click()
   await page.getByText("Compare now").first().click()
-  await expect(page.getByText("Lowest price")).toBeVisible()
+  await expect(page.getByText("Cheapest among checked offers")).toBeVisible()
 })

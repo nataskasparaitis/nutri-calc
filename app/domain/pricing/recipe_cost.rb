@@ -3,22 +3,28 @@
 class Pricing::RecipeCost
   attr_reader :store
 
-  def initialize(recipe, store, options, portion: nil)
+  def self.compare(recipe, stores, options, portion: nil)
+    by_item = recipe.recipe_items.index_by(&:item_id)
+    offers = Pricing::Market.new(stores, options).offers(by_item.keys) do |listing|
+      size = listing.package_weight_grams
+      (by_item.fetch(listing.item_id).grams / size).ceil if size
+    end
+    by_store = offers.group_by { |row| row.dig(:store, :id) }
+    stores.map { |store| new(recipe, store, by_store.fetch(store.id, []), portion) }
+  end
+
+  def initialize(recipe, store, offers, portion)
     @portion = portion
     @recipe = recipe
     @store = store
     @ingredients = recipe.recipe_items.to_a
-    by_item = @ingredients.index_by(&:item_id)
-    offers = Pricing::Market.new([ store ], options).offers(by_item.keys) do |listing|
-      size = listing.package_weight_grams
-      (by_item.fetch(listing.item_id).grams / size).ceil if size
-    end
     @offers = offers.group_by { |row| row[:item_id] }
   end
 
   def details
     {
       portion_costs: portions, store: @store.details, missing_item_ids: missing, complete: complete?,
+      missing_names: @ingredients.index_by(&:item_id).slice(*missing).transform_values { |line| line.item.name },
       subtotal_cents: subtotal.round, total_cents: (subtotal.round if complete?),
       ingredients: lines.map { |line| line.merge(cost_cents: line[:cost_cents].round) }
     }

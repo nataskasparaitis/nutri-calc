@@ -51,6 +51,7 @@ const partial = {
   subtotal_cents: 100,
   total_cents: null,
   missing_item_ids: [1],
+  missing_names: { 1: "Chicken" },
   ingredients: cost.ingredients.slice(1),
 }
 async function setup(page: Page) {
@@ -79,7 +80,7 @@ async function setup(page: Page) {
       },
     }),
   )
-  await page.route("**/items/1", (r) => r.fulfill({ json: { item: { name: "Chicken" } } }))
+  await page.route("**/items/1", (r) => r.abort())
   await page.route("**/recipes/1/cost?*", (r) => {
     const args = new URL(r.request().url()).searchParams
     const grams = Number(args.get("grams"))

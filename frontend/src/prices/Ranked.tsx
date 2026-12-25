@@ -23,8 +23,8 @@ export function Ranked({ offers, alternatives }: { alternatives?: boolean; offer
             winner={
               comparable && o.quote.total_cents === best
                 ? tie
-                  ? "Joint lowest"
-                  : "Lowest price"
+                  ? "Joint lowest among checked offers"
+                  : "Cheapest among checked offers"
                 : undefined
             }
           />

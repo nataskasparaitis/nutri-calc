@@ -13,6 +13,7 @@ type Estimate = {
   total_cents: number | null
   subtotal_cents: number
   complete: boolean
+  missing_names: Record<number, string>
   missing_item_ids: number[]
   ingredients: (Offer & { grams: number; cost_cents: number })[]
   portion_costs: {
@@ -20,14 +21,6 @@ type Estimate = {
     requested_grams: number | null
     cents: { per_100g: number | null; serving: number | null; requested: number | null }
   }
-}
-function Missing({ id }: { id: number }) {
-  const result = useRead<{ item: { name: string } }>(useAccount().id, "items/" + id)
-  return (
-    <small>
-      {result.data?.item.name ?? "Ingredient #" + id} · Price or package weight unavailable
-    </small>
-  )
 }
 function Breakdown({ cost }: { cost: Estimate }) {
   const { weight_grams, requested_grams, cents } = cost.portion_costs
@@ -52,7 +45,7 @@ function Breakdown({ cost }: { cost: Estimate }) {
         <strong>Incomplete subtotal · {euro(cost.subtotal_cents)}</strong>
       )}
       {cost.missing_item_ids.map((id) => (
-        <Missing key={id} id={id} />
+        <small key={id}>{cost.missing_names[id]} · Price or package weight unavailable</small>
       ))}
       {cost.ingredients.map((i) => (
         <div key={i.listing.id}>

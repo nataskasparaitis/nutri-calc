@@ -24,6 +24,30 @@ RSpec.describe "Cost of food used" do
     expect(json["subtotal_cents"]).to eq(160)
     get path, params: { store_id: create(:store).id }
     expect(json["missing_item_ids"].size).to eq(2)
+    expect(json["missing_names"].values).to match_array(recipe.items.pluck(:name))
+  end
+
+  it "keeps listings without a price in the missing ingredient breakdown" do
+    listing = create(:store_item, store: store, package_weight_grams: 500)
+    create(:recipe_item, recipe: recipe, item: listing.item, grams: 100)
+    get path, params: { store_id: store.id }
+    expect(json["missing_names"]).to eq(listing.item_id.to_s => listing.item.name)
+  end
+
+  it "loads ineligible offers in a bounded number of queries" do
+    6.times { ingredient(100, 200) }
+    ItemPrice.update_all(loyalty: "rimi", discount_price_cents: 150)
+    stores = [ store, create(:store) ]
+    meal = Recipe.includes(recipe_items: :item).find(recipe.id)
+    queries = []
+    count = ->(event) { queries << event.payload[:sql] if event.payload[:sql].start_with?("SELECT") }
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
+        costs = Pricing::RecipeCost.compare(meal, stores, { at: Time.current, cards: [], coupons: [] })
+        expect(costs.map { |cost| cost.details[:total_cents] }).to eq([ 240, nil ])
+      end
+    end
+    expect(queries.size).to be <= 4
   end
 
   it "uses cooked weight only for portions and falls back to ingredient weight" do
