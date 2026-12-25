@@ -8,7 +8,7 @@ RSpec.describe Item do
 
     it "explains what is allowed" do
       item.valid?
-      expect(item.errors[:image_url]).to include("must be an http or https URL")
+      expect(item.errors[:image_url]).to include("must be an HTTPS URL without credentials")
     end
   end
 
@@ -134,7 +134,7 @@ RSpec.describe Item do
       end
     end
 
-    %w[https://example.com/apple.jpg http://example.com/images/a.png?size=2].each do |good|
+    %w[https://example.com/apple.jpg https://example.com/images/a.png?size=2].each do |good|
       context "when it is #{good}" do
         before { item.image_url = good }
 
@@ -143,6 +143,8 @@ RSpec.describe Item do
     end
 
     [
+      "http://example.com/apple.jpg",
+      "https://user@example.com/apple.jpg",
       "not a url",
       "example.com/apple.jpg",
       "ftp://example.com/apple.jpg",

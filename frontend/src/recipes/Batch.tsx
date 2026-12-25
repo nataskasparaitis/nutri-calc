@@ -26,9 +26,7 @@ function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
   const cooked = positive(weight.trim())
   const serving = positive(grams.trim())
   const paired = !!(name.trim() && serving)
-  const valid =
-    (!weight.trim() || !!cooked) &&
-    (paired || (!name.trim() && !grams.trim() && !recipe.serving_grams))
+  const valid = (!weight.trim() || !!cooked) && (paired || (!name.trim() && !grams.trim()))
   return (
     <Dialog
       title="Batch and serving"
@@ -43,7 +41,8 @@ function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
           if (valid && !save.isPending)
             save.mutate({
               cooked_weight_grams: cooked,
-              ...(paired && { serving_name: name.trim(), serving_grams: serving }),
+              serving_name: paired ? name.trim() : null,
+              serving_grams: serving,
             })
         }}
       >
@@ -69,6 +68,19 @@ function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
           hint="For example, one bowl weighs 250 g. Set both fields to log by the bowl."
           onChange={(e) => setGrams(e.target.value)}
         />
+        {recipe.serving_grams && (
+          <Button
+            className="plain"
+            type="button"
+            disabled={!name && !grams}
+            onClick={() => {
+              setName("")
+              setGrams("")
+            }}
+          >
+            Remove serving
+          </Button>
+        )}
         {!valid && (
           <p role="alert">
             Use positive weights with up to two decimals. A serving needs both a name and a weight.

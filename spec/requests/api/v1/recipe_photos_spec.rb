@@ -46,7 +46,8 @@ RSpec.describe "Recipe photos" do
     sign_in_as(owner)
     urls = (1..5).map { |i| "https://example.com/#{i}.jpg" }
     add_ingredient(nil, 900)
-    add_ingredient("http://example.com/old.jpg", 800)
+    # Legacy rows can still contain HTTP links.
+    add_ingredient(nil, 800).item.update_column(:image_url, "http://example.com/old.jpg")
     add_ingredient(urls[0], 10)
     add_ingredient(urls[1], 70)
     add_ingredient(urls[2], 70)
