@@ -19,6 +19,33 @@ export function Dashboard() {
   const runs = result.data?.runs ?? []
   const current = runs.filter(open)
   const past = runs.filter((r) => !open(r))
+  const tools = (
+    <div key="tools" className="stack catalog-tools">
+      <RunForm runs={runs} refresh={refresh} />
+      <Button className="soft" aria-expanded={audit} onClick={() => setAudit(!audit)}>
+        <CopyCheck size={18} />
+        {audit ? "Hide duplicate report" : "Check for duplicates"}
+      </Button>
+      {audit && <Duplicates />}
+    </div>
+  )
+  const history = (
+    <div key="history" className="stack catalog-history">
+      <div className="row wrap spread">
+        <h2>Open runs ({current.length})</h2>
+        <small>Updates every 5 seconds</small>
+      </div>
+      {current.length === 0 && (
+        <div className="card catalog-idle">
+          <ListChecks size={22} />
+          No open runs
+        </div>
+      )}
+      {current.map((r) => (
+        <RunCard key={r.id} run={r} refresh={refresh} />
+      ))}
+    </div>
+  )
   return (
     <div className="catalog-dashboard stack">
       <Link to="/prices" className="catalog-back">
@@ -39,38 +66,16 @@ export function Dashboard() {
       <Failure error={result.error} retry={refresh} />
       {!result.data && !result.error && <Loading />}
       {result.data && (
-        <div className="catalog-layout">
-          <div className="stack catalog-tools">
-            <RunForm runs={runs} refresh={refresh} />
-            <Button className="soft" aria-expanded={audit} onClick={() => setAudit(!audit)}>
-              <CopyCheck size={18} />
-              {audit ? "Hide duplicate report" : "Check for duplicates"}
-            </Button>
-            {audit && <Duplicates />}
-          </div>
-          <div className="stack catalog-history">
-            <div className="row wrap spread">
-              <h2>Open runs ({current.length})</h2>
-              <small>Updates every 5 seconds</small>
-            </div>
-            {current.length === 0 && (
-              <div className="card catalog-idle">
-                <ListChecks size={22} />
-                No open runs
-              </div>
-            )}
-            {current.map((r) => (
-              <RunCard key={r.id} run={r} refresh={refresh} />
-            ))}
-            {past.length > 0 && (
-              <>
-                <h2>Recent runs</h2>
-                {past.map((r) => (
-                  <RunCard key={r.id} run={r} refresh={refresh} />
-                ))}
-              </>
-            )}
-          </div>
+        <div className={"catalog-layout" + (current.length ? " has-open-runs" : "")}>
+          {current.length ? [history, tools] : [tools, history]}
+          {past.length > 0 && (
+            <section className="stack catalog-past">
+              <h2>Recent runs</h2>
+              {past.map((run) => (
+                <RunCard key={run.id} run={run} refresh={refresh} />
+              ))}
+            </section>
+          )}
         </div>
       )}
     </div>

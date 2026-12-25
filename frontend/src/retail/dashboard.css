@@ -15,6 +15,19 @@
   gap: clamp(1.25rem, 4vw, 3rem);
   align-items: start;
 }
+@media (width>=52rem) {
+  .catalog-layout.has-open-runs {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.86fr);
+  }
+}
+.catalog-run.open-run {
+  border-inline-start: 4px solid var(--green);
+}
+.catalog-run summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.4rem;
+}
 .catalog-dashboard small,
 .catalog-note,
 .catalog-idle {
@@ -107,8 +120,8 @@
   align-items: center;
   gap: 0.6rem;
 }
-.catalog-history h2:not(:first-child) {
-  margin-top: 0.65rem;
+.catalog-past {
+  grid-column: 1/-1;
 }
 .catalog-group {
   border-top: 1px solid var(--line);
