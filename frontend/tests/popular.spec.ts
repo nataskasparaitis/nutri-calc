@@ -46,3 +46,45 @@ test("popular recipes keep server rank and page, restore focus and refresh favor
   await expect(page.getByText("2 of 2")).toBeVisible()
   await expect(card).toBeFocused()
 })
+
+test("popular filters combine text and ingredients and survive returning from a recipe", async ({
+  page,
+}) => {
+  await isolated(page)
+  const recipe = { id: 6, name: "Lunch", ingredients: [], total: {}, weight_grams: 0 }
+  const queries: URLSearchParams[] = []
+  await page.route("**/public_recipes?*", (route) => {
+    queries.push(new URL(route.request().url()).searchParams)
+    return route.fulfill({
+      json: {
+        recipes: [{ ...recipe, favorite_count: 0 }],
+        pagination: { current_page: 1, total_pages: 1, total_entries: 1, per_page: 20 },
+      },
+    })
+  })
+  await page.route("**/public_recipes/6", (route) => route.fulfill({ json: { recipe } }))
+  await page.route("**/favorite_recipes/membership?*", (route) =>
+    route.fulfill({ json: { memberships: {}, favorite_id: null } }),
+  )
+  await page.goto("/recipes/popular?page=2")
+  await register(page)
+  const term = page.getByLabel("Name or description")
+  await term.fill("Lunch")
+  const add = page.getByRole("button", { name: "Add ingredient" })
+  for (const label of ["Ruginė", "Avižiniai"]) {
+    await add.click()
+    await page.getByRole("button", { name: new RegExp("^" + label) }).click()
+    await expect(page.getByRole("button", { name: new RegExp("Remove " + label) })).toBeVisible()
+  }
+  await expect.poll(() => queries.at(-1)?.get("item_ids")?.split(",").length).toBe(2)
+  expect(queries.at(-1)?.get("page")).toBe("1")
+  expect(queries.at(-1)?.get("search")).toBe("Lunch")
+  await page.getByRole("link", { name: "Lunch" }).click()
+  await page.getByText("Back to popular recipes").click()
+  await expect(term).toHaveValue("Lunch")
+  await page.getByRole("button", { name: /Remove Ruginė/ }).click()
+  await expect.poll(() => queries.at(-1)?.get("item_ids")?.split(",").length).toBe(1)
+  await page.getByText("Clear filters").click()
+  await expect(term).toHaveValue("")
+  await expect(page).not.toHaveURL(/item_ids/)
+})

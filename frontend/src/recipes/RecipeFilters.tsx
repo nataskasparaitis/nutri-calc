@@ -1,0 +1,107 @@
+import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { X } from "lucide-react"
+import { cache, useRead } from "../api/client"
+import { useAccount } from "../auth/session"
+import { SearchList } from "../foods/FoodPicker"
+import type { Food } from "../foods/food"
+import { Button, Dialog, Field } from "../ui/controls"
+import { withPage } from "../ui/pageParams"
+
+function IngredientChip({ id, remove }: { id: string; remove: () => void }) {
+  const user = useAccount()
+  const item = useRead<{ item: Food }>(user.id, "items/" + id)
+  const name = item.data?.item.name ?? "Ingredient " + id
+  return (
+    <Button className="soft" aria-label={"Remove " + name} onClick={remove}>
+      {name}
+      <X size={16} />
+    </Button>
+  )
+}
+
+export function RecipeFilters() {
+  const user = useAccount()
+  const [params, update] = useSearchParams()
+  const ids = ingredients(params)
+  const [picking, setPicker] = useState(false)
+  const [term, set] = useState(params.get("search") ?? "")
+  function apply(nextIds: string[]) {
+    const next = withPage(params, 1)
+    if (term.trim()) next.set("search", term.trim())
+    else next.delete("search")
+    if (nextIds.length) next.set("item_ids", nextIds.join(","))
+    else next.delete("item_ids")
+    void update(next)
+  }
+  return (
+    <div className="stack">
+      <form
+        className="row wrap filter-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          apply(ids)
+        }}
+      >
+        <Field
+          label="Name or description"
+          type="search"
+          value={term}
+          maxLength={191}
+          onChange={(e) => set(e.target.value)}
+        />
+        <Button type="submit">Search</Button>
+        <Button className="soft" onClick={() => setPicker(true)} disabled={ids.length >= 50}>
+          Add ingredient
+        </Button>
+      </form>
+      {!!ids.length && (
+        <div className="row wrap">
+          <strong>Must include</strong>
+          {ids.map((id) => (
+            <IngredientChip key={id} id={id} remove={() => apply(ids.filter((n) => n !== id))} />
+          ))}
+        </div>
+      )}
+      {(ids.length > 0 || params.has("search")) && (
+        <div>
+          <Button
+            className="plain"
+            onClick={() => {
+              set("")
+              void update({})
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
+      )}
+      {picking && (
+        <Dialog title="Required ingredient" close={() => setPicker(false)}>
+          <SearchList
+            active
+            choose={(id, item) => {
+              cache.setQueryData([user.id, "items/" + id], { item })
+              apply([...new Set([...ids, String(id)])])
+              setPicker(false)
+            }}
+          />
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+export function ingredients(params: URLSearchParams) {
+  return [
+    ...new Set((params.get("item_ids") ?? "").split(",").filter((i) => /^[1-9]\d{0,17}$/.test(i))),
+  ].slice(0, 50)
+}
+export function recipeQuery(params: URLSearchParams) {
+  const query = new URLSearchParams()
+  const ids = ingredients(params)
+  if (ids.length) query.set("item_ids", ids.join(","))
+  const term = params.get("search")?.trim()
+  if (term) query.set("search", term)
+  return query
+}

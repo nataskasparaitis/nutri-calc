@@ -1,3 +1,4 @@
+import { RecipeFilters, recipeQuery } from "./RecipeFilters"
 import { useEffect, useRef } from "react"
 import { Link, useSearchParams, useLocation } from "react-router-dom"
 import { useRead, type Page } from "../api/client"
@@ -21,7 +22,9 @@ export function Popular() {
   const { id } = useAccount()
   const [params, update] = useSearchParams()
   const { search, hash } = useLocation()
-  const query = new URLSearchParams({ page: String(pageNumber(params)), per_page: "20" })
+  const query = recipeQuery(params)
+  query.set("page", String(pageNumber(params)))
+  query.set("per_page", "20")
   const result = useRead<Results>(id, "public_recipes?" + query, true, 0)
   const data = result.data
   const ids = data?.recipes.map((r) => r.id).join(",")
@@ -47,6 +50,7 @@ export function Popular() {
         <Link to="/recipes">My recipes</Link>
       </div>
       <p className="muted">Public recipes ranked by the number of people who saved them.</p>
+      <RecipeFilters key={params.get("search") ?? ""} />
       {result.isPending ? (
         <Loading />
       ) : result.error ? (
@@ -59,7 +63,11 @@ export function Popular() {
                 Retry favorite status
               </Button>
             )}
-            {!data.recipes.length && <Empty title="No public recipes found" />}
+            {!data.recipes.length && (
+              <Empty title="No public recipes found">
+                <p>Try a shorter search or remove a filter.</p>
+              </Empty>
+            )}
             <div className="popular-grid">
               {data.recipes.map((recipe) => (
                 <article key={recipe.id} className="card">
