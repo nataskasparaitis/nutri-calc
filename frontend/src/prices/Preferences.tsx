@@ -116,9 +116,14 @@ export function Prices() {
       <div className="row spread wrap">
         <h1>Stores &amp; offers</h1>
         {useAccount().admin && (
-          <Link className="btn soft" to="/imports">
-            Import products
-          </Link>
+          <>
+            <Link className="btn soft" to="/price-checks">
+              Price checks
+            </Link>
+            <Link className="btn soft" to="/imports">
+              Import products
+            </Link>
+          </>
         )}
         <ManageGroups />
       </div>

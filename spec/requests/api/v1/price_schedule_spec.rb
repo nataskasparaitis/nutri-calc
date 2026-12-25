@@ -23,6 +23,18 @@ RSpec.describe "Price refresh coordination" do
     expect(store.last_success_at).to be_present
   end
 
+  it "paginates only this source with its latest observation or a missing price" do
+    sign_in_as(create(:user, admin: true))
+    create(:item_price, store_item: listing, price_cents: 150)
+    create(:store_item, store: store)
+    create(:store_item)
+    get "/api/v1/stores/#{store.id}/refresh_status", params: { per_page: 1 }
+    expect(json.dig("pagination", "total_entries")).to eq(2)
+    expect(json.dig("listings", 0, "price", "price_cents")).to eq(150)
+    get "/api/v1/stores/#{store.id}/refresh_status", params: { per_page: 1, page: 2 }
+    expect(json.dig("listings", 0, "price")).to be_nil
+  end
+
   it "shows a failed attempt without extending a discount" do
     sign_in_as(create(:user, admin: true))
     allow(Retail::Rimi).to receive(:read).and_raise(Retail::Client::Failure)
