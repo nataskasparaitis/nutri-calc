@@ -32,6 +32,19 @@ RSpec.describe "Api::V1::Users::FoodLogCopy" do
     expect(response).to have_http_status(:bad_request)
   end
 
+  it "inserts a whole day in batches, preserving source order and stable retry IDs" do
+    create_list(:food_log_entry, 14, user: user, eaten_on: day, item: item)
+    inserts = []
+    count = ->(event) { inserts << event.payload[:sql] if event.payload[:sql].match?(/INSERT INTO .food_log_entries/i) }
+    ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
+      2.times { post "#{path}/copy_day", params: { from: day, to: day + 1 }, headers: headers, as: :json }
+    end
+    expect(inserts.size).to eq(1)
+    ids = user.food_log_entries.where(eaten_on: day + 1).order(:id).ids
+    expect(ids.size).to eq(14)
+    expect(json["entry_ids"]).to eq(ids)
+  end
+
   it "copies just the requested day and rolls back if any source was retired" do
     entry
     another = create(:food_log_entry, user: user, eaten_on: day)

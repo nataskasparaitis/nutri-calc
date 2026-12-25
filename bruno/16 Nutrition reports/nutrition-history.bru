@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition/history?from=2026-03-16&to=2026-03-17
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition/history?from=2026-03-16&to=2026-03-17&summary=true
   body: none
   auth: none
 }
@@ -13,6 +13,7 @@ get {
 params:query {
   from: 2026-03-16
   to: 2026-03-17
+  summary: true
 }
 
 tests {
@@ -20,6 +21,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.summary.days).to.equal(2);
+    expect(body.summary.totals.calories).to.equal(380);
     expect(body.history.map(day => day.totals.calories)).to.deep.equal([380, 0]);
   });
 }

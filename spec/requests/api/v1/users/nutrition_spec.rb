@@ -23,7 +23,10 @@ RSpec.describe "Api::V1::Users::Nutrition" do
     expect(response.parsed_body).to include("days" => 3, "unknown_entries" => 1)
     expect(response.parsed_body.dig("totals", "calories")).to eq(123.45)
     expect(response.parsed_body.dig("daily_averages", "calories")).to be_nil
-    get "#{root}/nutrition/history", params: range
+    expect(Users::Nutrition::Report).to receive(:for).once.and_call_original
+    get "#{root}/nutrition/history", params: range.merge(summary: true)
+    expect(json.dig("summary", "days")).to eq(3)
+    expect(json.dig("summary", "totals", "calories")).to eq(123.45)
     days = response.parsed_body.fetch("history")
     expect(days.pluck("date")).to eq((date..date + 2).map(&:iso8601))
     expect(days.map { |day| day.dig("totals", "calories") }).to eq([ 123.45, 0, 0 ])

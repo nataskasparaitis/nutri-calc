@@ -3,11 +3,17 @@ import { isolated, login } from "./helpers"
 test("nutrition trends keep dates and show partial values without averaging missing nutrients", async ({
   page,
 }) => {
+  const reports: string[] = []
+  page.on("request", (r) => {
+    if (/nutrition\/(history|summary)\?/.test(r.url())) reports.push(r.url())
+  })
   await isolated(page)
   await page.goto("/progress?from=2025-03-29&to=2025-03-30")
   await login(page)
   await expect(page.getByRole("row", { name: /Energy/ })).toContainText("27500 kcal")
   await expect(page.getByRole("row", { name: /Fiber/ })).toContainText("Unknown")
+  expect(reports).toHaveLength(1)
+  expect(reports[0]).toContain("summary=true")
   await page.getByRole("button", { name: /29 Mar 2025/ }).click()
   await page.getByText("Open diary").click()
   await expect(page.getByText("0 logged")).toBeVisible()

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_121000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -65,6 +65,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.datetime "updated_at", precision: nil, null: false
     t.json "nutrition_snapshot", null: false
     t.string "meal", limit: 12
+    t.bigint "food_log_copy_id"
+    t.index ["food_log_copy_id"], name: "index_food_log_entries_on_food_log_copy_id"
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
@@ -336,6 +338,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade
   add_foreign_key "favorite_recipes", "users", on_delete: :cascade
   add_foreign_key "food_log_copies", "users", on_delete: :cascade
+  add_foreign_key "food_log_entries", "food_log_copies", on_delete: :nullify
   add_foreign_key "food_log_entries", "items", name: "fk_food_log_entries_item_id"
   add_foreign_key "food_log_entries", "recipes", name: "fk_food_log_entries_recipe_id", on_delete: :cascade
   add_foreign_key "food_log_entries", "users", name: "fk_food_log_entries_user_id", on_delete: :cascade
