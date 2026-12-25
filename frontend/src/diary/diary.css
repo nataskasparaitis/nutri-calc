@@ -283,7 +283,9 @@ legend {
     font-size: 0.875rem;
   }
   .dates .btn.soft {
-    flex: 1;
+    flex: none;
+    white-space: nowrap;
+    padding-inline: 0.375rem;
   }
   .dates label {
     flex: 1;
