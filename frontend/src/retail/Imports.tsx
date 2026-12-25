@@ -208,7 +208,10 @@ export function Imports() {
   if (!useAccount().admin) return <Empty title="Page not found" />
   return (
     <div className="narrow stack">
-      <Link to="/prices">Stores &amp; offers</Link>
+      <div className="row wrap spread">
+        <Link to="/prices">Stores &amp; offers</Link>
+        <Link to="/catalog">Catalog dashboard</Link>
+      </div>
       <h1>Import preview</h1>
       <p>Previews leave the catalog and prices unchanged until you confirm.</p>
       {!id ? (

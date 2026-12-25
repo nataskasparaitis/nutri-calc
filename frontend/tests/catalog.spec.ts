@@ -167,3 +167,122 @@ test("submitting a search resets pagination and preserves the meal", async ({ pa
   await page.getByLabel("Clear search").click()
   await expect(page).toHaveURL(/foods\?meal=lunch$/)
 })
+
+test("catalog management is private even on a direct link", async ({ page }) => {
+  const reads: string[] = []
+  page.on("request", (r) => {
+    if (r.url().includes("/catalog_runs")) reads.push(r.url())
+  })
+  await page.goto("/catalog")
+  await register(page)
+  await expect(page.getByText("Page not found")).toBeVisible()
+  await page.goto("/prices")
+  await expect(page.getByRole("heading", { name: "Stores & offers" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Catalog dashboard" })).toHaveCount(0)
+  expect(reads).toEqual([])
+})
+
+test("catalog dashboard previews, confirms publication and manages a checkpoint", async ({
+  page,
+}) => {
+  const sample = {
+    id: 82,
+    source: "rimi",
+    operation: "import",
+    dry_run: true,
+    state: "running",
+    failure: null,
+    discovered: true,
+    total: 90,
+    done: 30,
+    eta_seconds: 80,
+    resumable: false,
+    counts: { created: 29, review: 1, pending: 60 },
+  }
+  let runs: (typeof sample)[] = []
+  const writes: unknown[] = []
+  await page.route("**/api/v1/catalog_runs", (r) => {
+    if (r.request().method() === "POST") {
+      const body = r.request().postDataJSON()
+      writes.push(body)
+      runs = [{ ...sample, ...body }]
+    }
+    return r.fulfill({ json: { runs } })
+  })
+  await page.route("**/api/v1/catalog_runs/82/*", (r) => {
+    const action = r.request().url().split("/").pop()
+    runs = [
+      {
+        ...sample,
+        state: action === "resume" ? "running" : action === "pause" ? "paused" : "cancelled",
+        resumable: action === "pause",
+      },
+    ]
+    return r.fulfill({ json: { run: runs[0] } })
+  })
+  const pagination = { current_page: 1, total_pages: 1, total_entries: 1, per_page: 10 }
+  await page.route("**/catalog_runs/duplicates?*", (r) =>
+    r.fulfill({
+      json: {
+        groups: [
+          {
+            items: [
+              { id: 7, name: "Bread 1 kg" },
+              { id: 8, name: "Bread 1000 g" },
+            ],
+            differences: ["salt_per_100g"],
+          },
+        ],
+        pagination,
+      },
+    }),
+  )
+  await page.route("**/catalog_runs/82?*", (r) =>
+    r.fulfill({
+      json: {
+        entries: [
+          {
+            id: 1,
+            name: "Brioche",
+            external_id: "BR1",
+            outcome: "review",
+            url: "https://barbora.lt/p/brioche",
+          },
+        ],
+        pagination,
+      },
+    }),
+  )
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await page.goto("/prices")
+  await login(page)
+  await page.getByRole("link", { name: "Catalog dashboard" }).click()
+  await expect(page.getByText("No open runs")).toBeVisible()
+  await page.getByRole("combobox", { name: "Store", exact: true }).selectOption("rimi")
+  await button("Preview").click()
+  await expect(page.getByText("30 of 90 checked")).toBeVisible()
+  expect(writes).toEqual([{ operation: "import", source: "rimi", dry_run: true }])
+  await expect(page.getByText("About 2 min left")).toBeVisible()
+  await button("View listings").click()
+  await expect(page.getByRole("link", { name: "Brioche" })).toHaveAttribute(
+    "href",
+    "https://barbora.lt/p/brioche",
+  )
+  await button("Pause").click()
+  await button("Resume").click()
+  await button("Pause").click()
+  await button("Cancel run").click()
+  await button("Confirm cancellation").click()
+  await page.getByRole("combobox", { name: "Task", exact: true }).selectOption("refresh_prices")
+  await button("Apply changes…").click()
+  await button("Back").click()
+  expect(writes).toHaveLength(1)
+  await button("Apply changes…").click()
+  await button("Confirm run").click()
+  await expect(button("Pause")).toBeVisible()
+  expect(writes[1]).toEqual({ operation: "refresh_prices", source: "rimi", dry_run: false })
+  await button("Check for duplicates").click()
+  await expect(page.getByText("Different values for salt.")).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 620 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
