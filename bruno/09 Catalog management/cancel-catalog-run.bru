@@ -1,0 +1,26 @@
+meta {
+  name: Cancel catalog run
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs/{{pendingRunId}}/cancel
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("fixtureMode") !== "enabled") bru.runner.skipRequest();
+}
+
+tests {
+  test("Cancel catalog run", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().run.state).to.equal("cancelled");
+  });
+}

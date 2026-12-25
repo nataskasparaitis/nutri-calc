@@ -1,0 +1,18 @@
+meta {
+  name: Read catalog results
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/catalog_runs/{{catalogRunId}}?filter=issues
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read catalog results", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().entries).to.be.an("array");
+  });
+}

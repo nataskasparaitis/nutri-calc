@@ -1,0 +1,26 @@
+meta {
+  name: Pause catalog run
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs/{{pendingRunId}}/pause
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("fixtureMode") !== "enabled") bru.runner.skipRequest();
+}
+
+tests {
+  test("Pause catalog run", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().run.state).to.equal("paused");
+  });
+}
