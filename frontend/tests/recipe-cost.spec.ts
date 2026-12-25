@@ -114,3 +114,20 @@ test("recipe price follows the weighed portion and separates incomplete totals",
   await expect(page.getByText(/Chicken · Price or package weight/)).toBeVisible()
   await expect(page.getByText("Your 200 g · €3.00")).toHaveCount(0)
 })
+
+test("recipe comparison keeps incomplete subtotals out of ties", async ({ page }) => {
+  await setup(page)
+  await page.route("**/recipes/1/costs?*", (r) =>
+    r.fulfill({ json: { ranked: [cost, { ...cost, store: stores[4] }], incomplete: [partial] } }),
+  )
+  await page.getByText("Compare stores").click()
+  await expect(page.getByText(/Joint lowest/)).toHaveCount(2)
+  await page.getByText(/Vilnius · Incomplete/).click()
+  await expect(page.getByText("Incomplete subtotal · €1.00")).toBeVisible()
+  await page.getByText(/Barbora · online · Vilnius · €6.00/).click()
+  await expect(
+    page.locator("details[open]").filter({ hasText: "Barbora" }).getByText("Batch · 400 g · €6.00"),
+  ).toBeVisible()
+  await page.getByText("One store").click()
+  await expect(page.getByLabel("Estimate at")).toBeVisible()
+})
