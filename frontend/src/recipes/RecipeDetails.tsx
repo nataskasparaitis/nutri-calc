@@ -1,7 +1,7 @@
 import { Pencil, Copy, Archive, ArrowLeft, Settings2 } from "lucide-react"
 import { SharedLink } from "./Sharing"
 import { Ingredients } from "./Ingredients"
-import { Batch } from "./Batch"
+import { Batch, LogPortionLink } from "./Batch"
 import { useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
@@ -79,6 +79,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           </div>
           <RecipeFavorite id={recipe.id} />
         </div>
+        <LogPortionLink path={path} />
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}
         <SharedLink recipe={recipe} />
         <div className="row wrap">

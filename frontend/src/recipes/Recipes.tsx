@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { diaryQuery } from "../diary/portion"
+import { mealName } from "../diary/model"
+import { asMeal, diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
 import { ImagePlus, Plus, BookOpen, Heart, TrendingUp } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -100,6 +101,8 @@ export function Recipes() {
   const navigate = useNavigate()
   const { search } = useLocation()
   const [creating, create] = useState(false)
+  const logging = params.get("log") === "1"
+  const meal = asMeal(params.get("meal"))
   const favorites = params.get("view") === "favorites"
   const path = favorites ? "users/" + user.id + "/favorite_recipes" : recipesPath(user.id)
   const results = useRead<Results>(user.id, path + "?page=" + page)
@@ -117,10 +120,14 @@ export function Recipes() {
   return (
     <div className="stack">
       <div className="row spread wrap">
-        <h1>{params.get("log") === "1" ? "Choose a recipe" : "My recipes"}</h1>
-        <Button icon={Plus} onClick={() => create(true)}>
-          New recipe
-        </Button>
+        <h1>
+          {logging ? "Choose a recipe" + (meal ? " for " + mealName(meal) : "") : "My recipes"}
+        </h1>
+        {(!logging || (results.data && !recipes.length && !favorites)) && (
+          <Button className={logging ? "soft" : ""} icon={Plus} onClick={() => create(true)}>
+            New recipe
+          </Button>
+        )}
       </div>
       <div className="row wrap">
         <Button
@@ -139,7 +146,7 @@ export function Recipes() {
         >
           Favorites
         </Button>
-        <Link className="btn plain" to="/recipes/popular">
+        <Link className="btn plain" to={"/recipes/popular" + diaryQuery(search, logging)}>
           <TrendingUp aria-hidden="true" size={18} />
           Popular recipes
         </Link>
@@ -168,7 +175,7 @@ export function Recipes() {
               </p>
             </Empty>
           )}
-          <div className="recipe-gallery">
+          <div className={logging ? "recipe-gallery choose-recipe" : "recipe-gallery"}>
             {recipes.map((recipe) => (
               <article key={recipe.id} className="recipe-card">
                 <Link
@@ -182,7 +189,7 @@ export function Recipes() {
                   <RecipePhoto recipe={recipe} />
                   <h2>{recipe.name}</h2>
                 </Link>
-                {recipe.user_id === user.id && (
+                {!logging && recipe.user_id === user.id && (
                   <Button
                     className="soft"
                     aria-label={
@@ -197,6 +204,11 @@ export function Recipes() {
               </article>
             ))}
           </div>
+          {logging && (
+            <Link className="icon-link" to={"/recipes" + diaryQuery(search)}>
+              Manage my recipes
+            </Link>
+          )}
           <Pager
             page={results.data.pagination}
             select={(value) => {

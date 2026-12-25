@@ -51,7 +51,7 @@ function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
           label="Cooked weight (g)"
           value={weight}
           inputMode="decimal"
-          hint="Weigh the finished batch without the dish. Leave blank to use the sum of ingredient weights."
+          hint="Weigh the food after cooking, without the dish. This sets the weight for portions and per 100 g values. Leave blank to use the ingredient weights."
           onChange={(e) => setWeight(e.target.value)}
         />
         <Field
@@ -96,15 +96,31 @@ function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
   )
 }
 
-export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
+function useBatch(path: string) {
   const { id } = useAccount()
-  const [edit, show] = useState(false)
+  return useRead<BatchData>(id, path + "/nutrition")
+}
+function ready(data: BatchData) {
+  return !!data.per_100g && Object.values(data.total).some((v) => v != null)
+}
+export function LogPortionLink({ path }: { path: string }) {
+  const { data, error } = useBatch(path)
   const { pathname, search } = useLocation()
   const params = new URLSearchParams(search)
-  const logging = params.get("log") === "1"
-  if (logging) params.delete("log")
-  else params.set("log", "1")
-  const result = useRead<BatchData>(id, path + "/nutrition")
+  params.set("log", "1")
+  if (error || !data || !ready(data)) return null
+  return (
+    <Link className="btn" to={pathname + "?" + params}>
+      <Plus aria-hidden="true" size={18} />
+      Log portion
+    </Link>
+  )
+}
+
+export function Batch({ recipe, path }: Props) {
+  const [edit, show] = useState(false)
+  const logging = new URLSearchParams(useLocation().search).get("log") === "1"
+  const result = useBatch(path)
   const data = result.data
   return (
     <section className="card stack">
@@ -121,7 +137,7 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
         <Failure error={result.error} retry={result.refetch} />
       ) : !data ? (
         <Loading />
-      ) : !data.per_100g || !Object.values(data.total).some((v) => v != null) ? (
+      ) : !ready(data) ? (
         <p>Nutrition is unavailable until you add ingredients with label values.</p>
       ) : (
         <>
@@ -131,12 +147,7 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
             {recipe.serving_name &&
               " · 1 " + recipe.serving_name + " = " + recipe.serving_grams + " g"}
           </p>
-          {!logging && (
-            <Link className="btn" to={pathname + "?" + params}>
-              <Plus aria-hidden="true" size={18} />
-              Log portion
-            </Link>
-          )}
+
           {logging ? (
             <Log food={recipe} batch={data} />
           ) : (
