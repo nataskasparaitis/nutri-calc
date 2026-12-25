@@ -14,6 +14,16 @@ RSpec.describe "Unit price comparisons" do
     food
   end
 
+  it "applies multiple selected stores before paginating alternatives" do
+    ids = [ offer(500, 399, 20), offer(400, 300, 10) ].map { |food| food.store_items.sole.store_id }
+    offer(1000, 100, 25)
+    get path, params: { store_ids: ids.join(","), per_page: 1 }
+    expect(json.dig("pagination", "total_entries")).to eq(2)
+    expect(ids).to include(json.dig("offers", 0, "store", "id"))
+    get path, params: { store_ids: "1,,2" }
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "ranks by verified protein yield and excludes unknown or zero values" do
     offer(1000, 600, 20)
     offer(500, 200, 10)

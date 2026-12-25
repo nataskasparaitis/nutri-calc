@@ -117,3 +117,43 @@ test("cheapest verified price accounts for ties, quantity and selection", async 
   await expect(page.getByText("Joint lowest")).toHaveCount(0)
   await expect(page.getByText(/€2.22 for 2 packs/)).toHaveCount(1)
 })
+
+async function alternatives(page: Page) {
+  await setup(page)
+  const group = { id: 1, name: "Wholegrain bread", unit: "kg" }
+  const pagination = { current_page: 1, total_pages: 1, total_entries: 1 }
+  await page.route("**/alternative_groups?*", (r) =>
+    r.fulfill({ json: { groups: [group], pagination } }),
+  )
+  await page.route("**/alternative_groups/1/offers?*", (r) => {
+    const args = new URL(r.request().url()).searchParams
+    const result =
+      args.get("brand") === "Missing"
+        ? []
+        : offers.map((o) => ({ ...o, brand: "Farm", protein_per_100g: null }))
+    return r.fulfill({ json: { offers: result, pagination } })
+  })
+  await page.goto("/prices/1")
+  await register(page)
+  await page.getByText("Compare alternatives").click()
+  await page.getByRole("combobox", { name: "Comparable group" }).selectOption("1")
+}
+test("combined alternative filters accept commas, empty results and clearing", async ({ page }) => {
+  await alternatives(page)
+  await expect(page.getByText(/Protein unknown/).first()).toBeVisible()
+  await page.getByLabel("Brand").fill("Missing")
+  await page.getByLabel(/Maximum €/).fill("4,50")
+  await page.getByLabel(/Minimum protein/).fill("9,5")
+  await page.getByLabel("Discounts only").check()
+  const request = page.waitForRequest(/alternative_groups\/1\/offers.*brand=Missing/)
+  await page.getByText("Apply filters").click()
+  expect(Object.fromEntries(new URL((await request).url()).searchParams)).toMatchObject({
+    maximum_price: "4.50",
+    minimum_protein: "9.5",
+    discounts_only: "true",
+  })
+  await expect(page.getByText(/No matching packs/)).toBeVisible()
+  await page.getByText("Clear filters").click()
+  await expect(page.getByText(/Sorted by price/)).toBeVisible()
+  await expect(page.getByText("Lowest price")).toHaveCount(0)
+})

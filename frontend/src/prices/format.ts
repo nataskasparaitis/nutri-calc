@@ -41,6 +41,8 @@ export type Quote = {
   valid_until?: string
 }
 export type Offer = {
+  brand?: string
+  protein_per_100g?: number | null
   listing: Listing
   quote: Quote
   store: Store

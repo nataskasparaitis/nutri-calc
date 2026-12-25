@@ -1,8 +1,8 @@
 import type { Offer } from "./format"
 import { OfferDetails } from "./OfferDetails"
 
-export function Ranked({ offers }: { offers: Offer[] }) {
-  const comparable = new Set(offers.map((o) => o.store.id)).size > 1
+export function Ranked({ offers, alternatives }: { alternatives?: boolean; offers: Offer[] }) {
+  const comparable = !alternatives && new Set(offers.map((o) => o.store.id)).size > 1
   const best = offers[0]?.quote.total_cents
   const tie =
     new Set(offers.filter((o) => o.quote.total_cents === best).map((o) => o.store.id)).size > 1

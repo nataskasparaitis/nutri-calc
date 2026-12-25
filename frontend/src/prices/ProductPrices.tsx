@@ -1,3 +1,5 @@
+import { Alternatives } from "./Alternatives"
+import { Button } from "../ui/controls"
 import { useState } from "react"
 import { Field } from "../ui/controls"
 import { Link, useLocation, useParams } from "react-router-dom"
@@ -20,13 +22,14 @@ export function ProductPrices() {
   const valid = Number.isSafeInteger(id) && id > 0
   const product = useRead<{ item: Food }>(user, "items/" + id, valid)
   const { includes, selected, terms, eligibility, source } = useMarket()
+  const [similar, switchMode] = useState(false)
   const [packs, set] = useState("1")
   const correct = /^[1-9]\d{0,3}$/.test(packs)
   if (correct) eligibility.set("packs", packs)
   const result = useRead<Comparison>(
     user,
     "items/" + id + "/offers?" + eligibility,
-    valid && correct && !!selected.length,
+    valid && !similar && correct && !!selected.length,
     0,
     60000,
   )
@@ -47,6 +50,11 @@ export function ProductPrices() {
           {pack(food)} · {terms}
         </p>
       </div>
+      <div className="row wrap">
+        <Button className="soft" aria-pressed={similar} onClick={() => switchMode(!similar)}>
+          {similar ? "Show exact product" : "Compare alternatives"}
+        </Button>
+      </div>
       <div className="market-grid">
         <MarketSettings />
         <Field
@@ -63,6 +71,8 @@ export function ProductPrices() {
         <Loading />
       ) : !selected.length ? (
         <p>Select a store to see prices.</p>
+      ) : similar ? (
+        <Alternatives key={id} id={id} packs={packs} />
       ) : result.error ? (
         <Failure error={result.error} retry={result.refetch} />
       ) : !result.data ? (

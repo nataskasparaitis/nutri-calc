@@ -1,0 +1,21 @@
+meta {
+  name: Reject invalid store filter
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}/offers?store_ids=1,,2
+  body: none
+  auth: none
+}
+
+params:query {
+  store_ids: 1,,2
+}
+
+tests {
+  test("Reject malformed store selection", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
