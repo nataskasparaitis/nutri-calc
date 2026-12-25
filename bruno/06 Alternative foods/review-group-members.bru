@@ -1,0 +1,21 @@
+meta {
+  name: Review group members
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alternative_groups/{{groupId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Review group members", function () {
+    expect(res.getStatus()).to.equal(200);
+    const row = res.getBody().members[0];
+    expect(String(row.item.id)).to.equal(String(bru.getVar("itemId")));
+    expect(row.brand).to.be.a("string");
+    expect(row.review).to.be.a("string");
+  });
+}

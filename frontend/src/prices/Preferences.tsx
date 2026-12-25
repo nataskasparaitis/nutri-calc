@@ -1,3 +1,4 @@
+import { ManageGroups } from "./ManageGroups"
 import { Link } from "react-router-dom"
 import { Button, Field, Loading } from "../ui/controls"
 import { Failure } from "../api/Failure"
@@ -109,7 +110,10 @@ export function Prices() {
   return (
     <div className="narrow stack">
       <Link to="/foods">Back to foods</Link>
-      <h1>Stores &amp; offers</h1>
+      <div className="row spread wrap">
+        <h1>Stores &amp; offers</h1>
+        <ManageGroups />
+      </div>
       <p>Choose which prices to include while you browse. Choices reset on reload or sign-out.</p>
       <section className="card stack">
         <Preferences />

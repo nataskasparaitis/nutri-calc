@@ -15,6 +15,13 @@ RSpec.describe "Reviewed food substitutes" do
     expect(response).to have_http_status(:created)
     get path, params: { item_id: chicken.id }
     expect(json["groups"].size).to eq(1)
+    get member, params: { per_page: 1 }
+    expect(json["members"].first).to include("brand" => "Rimi", "review" => data[:review])
+    expect(json.dig("members", 0, "item", "package_weight_grams")).to eq(500)
+    sign_in_as(create(:user))
+    get member
+    expect(response).to have_http_status(:forbidden)
+    sign_in_as(create(:user, admin: true))
     delete "#{member}/items/#{chicken.id}"
     expect(Alternative.count).to eq(0)
     delete member
