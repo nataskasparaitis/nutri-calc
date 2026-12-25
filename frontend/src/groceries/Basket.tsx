@@ -19,11 +19,58 @@ type BasketQuote = {
   purchases: Purchase[]
 }
 type BasketData = {
+  split?: Split
   ranked: BasketQuote[]
   incomplete: BasketQuote[]
   lines: { name: string; id: number; quantity: string; unit: string }[]
 }
 
+type Split = {
+  total_cents: number | null
+  missing_ids: number[]
+  savings_cents?: number | null
+  stores?: Record<string, Purchase[]>
+}
+function Plan({ split, lines }: { split: Split; lines: BasketData["lines"] }) {
+  const { all } = useMarket()
+  const stops = Object.entries(split.stores ?? {})
+  if (split.total_cents == null)
+    return (
+      <p>
+        No complete plan. Missing{" "}
+        {lines
+          .filter((l) => split.missing_ids.includes(l.id))
+          .map((l) => l.name)
+          .join(", ")}
+        .
+      </p>
+    )
+  return (
+    <section className="card stack">
+      <h3>Shopping plan · {euro(split.total_cents)}</h3>
+      <p>
+        {stops.length} {stops.length === 1 ? "stop" : "stops"} ·{" "}
+        {split.savings_cents == null
+          ? "No complete single-store basket to compare"
+          : split.savings_cents === 0
+            ? "No savings. One stop is enough."
+            : "Save " + euro(split.savings_cents) + " against the cheapest complete basket."}
+      </p>
+      {stops.map(([id, items]) => {
+        const store = all.find((s) => s.id === Number(id))
+        return (
+          <div key={id}>
+            <h3>
+              {store ? label(store) : "Store " + id} ·{" "}
+              {euro(items.reduce((sum, i) => sum + i.total_cents, 0))}
+            </h3>
+            <Purchases items={items} />
+          </div>
+        )
+      })}
+    </section>
+  )
+}
 function Purchases({ items }: { items: Purchase[] }) {
   return (
     <>
@@ -61,6 +108,7 @@ function Quotes({ data }: { data: BasketData }) {
         Whole packs for {lines.length} unchecked {lines.length === 1 ? "line" : "lines"}. Delivery
         and travel excluded.
       </p>
+      {data.split && <Plan split={data.split} lines={lines} />}
       {!ranked.length && <p>No store covers the full list.</p>}
       {[...ranked, ...incomplete].map((q) => (
         <details className="card" key={q.store.id}>
@@ -78,7 +126,11 @@ function Quotes({ data }: { data: BasketData }) {
             {lines.map((l) => (
               <small key={l.id}>
                 {q.missing_ids.includes(l.id) ? "Missing" : "Requested"} · {l.name}
-                {l.quantity && " · " + Number(l.quantity) + " " + l.unit}
+                {l.quantity &&
+                  " · " +
+                    Number(l.quantity) +
+                    " " +
+                    (Number(l.quantity) === 1 ? l.unit.replace(/s$/, "") : l.unit)}
               </small>
             ))}
           </div>
@@ -89,6 +141,8 @@ function Quotes({ data }: { data: BasketData }) {
 }
 function Estimate({ path }: { path: string }) {
   const { selected, eligibility, source, terms } = useMarket()
+  const [split, set] = useState(false)
+  if (split) eligibility.set("split", "true")
   const allowed = selected.length > 0 && selected.length <= 12
   eligibility.set("store_ids", selected.map((s) => s.id).join(","))
   const result = useRead<BasketData>(
@@ -101,7 +155,12 @@ function Estimate({ path }: { path: string }) {
   return (
     <section className="stack">
       <MarketSettings />
-      <small>{terms}</small>
+      <div className="row wrap spread">
+        <small>{terms}</small>
+        <Button className="soft" aria-pressed={split} onClick={() => set(!split)}>
+          {split ? "Single store only" : "Compare split plan"}
+        </Button>
+      </div>
       {source.error ? (
         <Failure error={source.error} retry={source.refetch} />
       ) : !source.data ? (
