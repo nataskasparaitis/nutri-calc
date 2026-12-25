@@ -84,10 +84,14 @@ function NutritionProgress() {
       ) : (
         <div className="reports">
           <section className="card stack">
-            <Summary data={report.data.summary} />
+            <History
+              key={query}
+              days={report.data.history}
+              averages={report.data.summary.daily_averages}
+            />
           </section>
           <section className="card stack">
-            <History key={query} days={report.data.history} />
+            <Summary data={report.data.summary} />
           </section>
         </div>
       )}

@@ -13,7 +13,7 @@ test("missing nutrients label entries and leave gaps in the trend", async ({ pag
   const partial = page.getByRole("button", { name: "30 Mar 2025, Unknown (partial)" })
   await expect(partial).toBeVisible()
   await expect(partial.locator("i")).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "29 Mar 2025, 0 g" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "29 Mar 2025, No entries" })).toBeVisible()
   await page.getByLabel("Nutrient", { exact: true }).selectOption("carbohydrate")
   await expect(page.getByRole("button", { name: "30 Mar 2025, 0 g" })).toBeVisible()
 })

@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries
+  url: {{baseUrl}}/api/v1/users/{{userId}}/weight_entries?measured_on=2026-03-16
   body: none
   auth: none
+}
+
+params:query {
+  measured_on: 2026-03-16
 }
 
 tests {
@@ -15,6 +19,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.weight_entries[0].measured_on).to.equal("2026-03-16");
     expect(body.weight_entries[0].kilograms).to.equal(72.65);
   });
 }

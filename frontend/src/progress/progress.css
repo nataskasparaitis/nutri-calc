@@ -40,6 +40,17 @@
   padding: 0.4rem;
   color: var(--muted);
 }
+.bars.week button {
+  flex-basis: 0;
+  min-width: 1.75rem;
+  padding-inline: 0.15rem;
+}
+.bars.week {
+  gap: 0.15rem;
+}
+.bars.week small {
+  display: block;
+}
 .bars button:is(:hover, [aria-pressed="true"]) {
   background: var(--mint);
   color: var(--green-dark);

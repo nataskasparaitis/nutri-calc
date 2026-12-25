@@ -29,6 +29,17 @@ RSpec.describe "Api::V1::Users::WeightEntries" do
     expect(user.weight_entries.count).to eq(1)
   end
 
+  it "finds a measurement by date only within the current account" do
+    log_in
+    mine = user.weight_entries.create!(values)
+    user.weight_entries.create!(values.merge(measured_on: "2026-03-15"))
+    create(:user).weight_entries.create!(values)
+    get path, params: { measured_on: values[:measured_on] }
+    expect(json["weight_entries"].pluck("id")).to eq([ mine.id ])
+    get path, params: { measured_on: "not-a-date" }
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "rejects duplicate dates and malformed measurements" do
     log_in
     user.weight_entries.create!(values)

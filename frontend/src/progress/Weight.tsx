@@ -105,6 +105,8 @@ export function Weight() {
       )}
       {editing !== undefined && (
         <WeightEditor
+          key={editing?.id ?? "new"}
+          edit={edit}
           path={path}
           entry={editing}
           close={() => edit(undefined)}

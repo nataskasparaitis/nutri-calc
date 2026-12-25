@@ -2,8 +2,10 @@
 
 class Api::V1::Users::WeightEntriesController < Api::V1::Users::PrivateController
   def index
+    entries = Current.user.weight_entries.order(:measured_on)
+    entries = entries.where(measured_on: calendar_date(:measured_on)) if params.key?(:measured_on)
     page = Paginate.for(
-      scope: Current.user.weight_entries.order(:measured_on),
+      scope: entries,
       page: params.permit(:page)[:page], per_page: params.permit(:per_page)[:per_page]
     )
     render json: {
