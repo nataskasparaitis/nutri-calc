@@ -119,3 +119,22 @@ test("account export and deletion only affect the disposable account after confi
   await expect(btn("Sign in")).toBeVisible()
   await expect(page.getByText(account.email)).toHaveCount(0)
 })
+
+test("lost profile confirmation offers a read instead of a second save", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/account")
+  const original = await register(page)
+  let writes = 0
+  await page.route("**/api/v1/users/*", (route) => {
+    if (route.request().method() !== "PATCH") return route.continue()
+    writes++
+    return route.abort()
+  })
+  await page.getByText("Edit profile").click()
+  await page.getByLabel("Nickname").fill("Updated")
+  await page.getByText("Save profile").click()
+  await expect(page.getByText("Save profile")).toBeDisabled()
+  await page.getByText("Reload profile and discard draft").click()
+  await expect(page.getByRole("heading", { name: original.nickname })).toBeVisible()
+  expect(writes).toBe(1)
+})

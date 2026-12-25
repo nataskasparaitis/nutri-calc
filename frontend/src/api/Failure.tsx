@@ -3,7 +3,7 @@ import { Problem } from "../ui/controls"
 export function Failure({ error, retry }: { error: ApiError | null; retry?: () => void }) {
   if (!error) return null
   return (
-    <Problem retry={retry}>
+    <Problem retry={error.uncertain ? undefined : retry}>
       {error.uncertain
         ? "The change may have been saved. Check the latest records before submitting again."
         : error.message}

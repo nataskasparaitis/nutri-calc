@@ -56,6 +56,17 @@
 .password {
   position: relative;
 }
+.welcome .password-help {
+  align-self: flex-end;
+  margin-block: -0.9rem;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+.welcome .password-help:hover:enabled {
+  color: var(--green-dark);
+  background: var(--mint);
+}
 .password input {
   padding-right: 3rem;
 }

@@ -16,7 +16,7 @@ import {
   useNavigate,
 } from "react-router-dom"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { Empty, Loading, Problem } from "./ui/controls"
+import { Loading, Problem } from "./ui/controls"
 import { Shell } from "./ui/Shell"
 import { Account, useAccount, useSession } from "./auth/session"
 
@@ -55,6 +55,19 @@ const Profile = lazy(() => import("./auth/Profile").then((m) => ({ default: m.Pr
 function LegacyAdd() {
   const { pathname, search, hash } = useLocation()
   return <Navigate replace to={{ pathname: pathname.replace(/^\/add/i, "/foods"), search, hash }} />
+}
+
+function MissingPage() {
+  const day = useDay()
+  return (
+    <section className="card narrow empty">
+      <h1>Page not found</h1>
+      <p>Check the link or return to your food diary.</p>
+      <Link className="btn" to={"/?date=" + day}>
+        Go to diary
+      </Link>
+    </section>
+  )
 }
 
 function Site() {
@@ -98,6 +111,7 @@ function Site() {
         }
       >
         <Access
+          refresh={refresh}
           onLogin={(account) => {
             const params = new URLSearchParams(search)
             if (params.has("signin")) {
@@ -151,7 +165,7 @@ function Site() {
                     <Dashboard />
                   </Suspense>
                 ) : (
-                  <Empty title="Page not found" />
+                  <MissingPage />
                 )
               }
             />
@@ -163,16 +177,20 @@ function Site() {
                     <Refresh />
                   </Suspense>
                 ) : (
-                  <Empty title="Page not found" />
+                  <MissingPage />
                 )
               }
             />
             <Route
               path="/imports/:id?"
               element={
-                <Suspense fallback={<Loading />}>
-                  <Imports />
-                </Suspense>
+                user.admin ? (
+                  <Suspense fallback={<Loading />}>
+                    <Imports />
+                  </Suspense>
+                ) : (
+                  <MissingPage />
+                )
               }
             />
             <Route
@@ -229,6 +247,7 @@ function Site() {
               element={
                 <Suspense fallback={<Loading />}>
                   <Profile
+                    refresh={refresh}
                     update={change}
                     exit={() => {
                       change(null)
@@ -238,14 +257,7 @@ function Site() {
                 </Suspense>
               }
             />
-            <Route
-              path="*"
-              element={
-                <Empty title="Page not found">
-                  <Link to="/">Go to diary</Link>
-                </Empty>
-              }
-            />
+            <Route path="*" element={<MissingPage />} />
           </Routes>
         </Shell>
       </Shopping>
