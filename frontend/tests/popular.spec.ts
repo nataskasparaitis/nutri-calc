@@ -88,3 +88,34 @@ test("popular filters combine text and ingredients and survive returning from a 
   await expect(term).toHaveValue("")
   await expect(page).not.toHaveURL(/item_ids/)
 })
+
+test("popular nutrition limits validate ranges, exact matches and decimal commas", async ({
+  page,
+}) => {
+  await isolated(page)
+  await page.goto("/recipes/popular?search=toast")
+  await register(page)
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  await btn("Nutrients").click()
+  await page.getByLabel("Protein min (g)").fill("50")
+  await page.getByLabel("Protein max (g)").fill("49")
+  await expect(btn("Apply limits")).toBeDisabled()
+  await page.getByLabel("Protein max (g)").fill("50")
+  await page.getByLabel("Energy max (kcal)").fill("650,5")
+  const request = page.waitForRequest(
+    (r) => r.url().includes("public_recipes?") && r.url().includes("min_protein"),
+  )
+  await btn("Apply limits").click()
+  const query = new URL((await request).url()).searchParams
+  expect(Object.fromEntries(query)).toMatchObject({
+    min_protein: "50",
+    max_protein: "50",
+    max_calories: "650.5",
+    search: "toast",
+  })
+  await btn("Remove Protein ≥ 50 g").click()
+  await expect(page).not.toHaveURL(/min_protein/)
+  await expect(page).toHaveURL(/max_protein/)
+  await btn("Clear filters").click()
+  await expect(page).not.toHaveURL(/max_protein/)
+})
