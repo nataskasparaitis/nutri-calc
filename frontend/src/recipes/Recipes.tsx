@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
 import { ImagePlus } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -142,7 +143,9 @@ export function Recipes() {
         <RecipeForm
           close={() => create(false)}
           saved={(id) =>
-            void navigate("/recipes/" + id + (params.get("log") === "1" ? "" : search))
+            void navigate(
+              "/recipes/" + id + (params.get("log") === "1" ? diaryQuery(search) : search),
+            )
           }
         />
       )}

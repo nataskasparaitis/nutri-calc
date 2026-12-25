@@ -6,6 +6,16 @@ export type Draft = { date: string; meal: string; unit: "grams" | "servings"; qu
 export function asMeal(input: string | null): Meal | null {
   return meals.find((m) => m === input) ?? null
 }
+export function diaryQuery(search: string, log = false) {
+  const params = new URLSearchParams(search)
+  const day = params.get("date") ?? ""
+  const meal = asMeal(params.get("meal"))
+  const result = new URLSearchParams()
+  if (isDay(day)) result.set("date", day)
+  if (meal) result.set("meal", meal)
+  if (log) result.set("log", "1")
+  return result.size ? "?" + result : ""
+}
 export function portion(
   draft: Draft,
   food: Pick<Food, "id" | "serving_grams">,
