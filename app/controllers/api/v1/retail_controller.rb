@@ -6,8 +6,20 @@ class Api::V1::RetailController < Api::V1::CatalogController
   def status
     store = Store.find(food_id(:id))
     fields = store.attributes.slice("last_attempt_at", "last_success_at", "last_failure_at", "next_check_at")
-    plan = Retail::RefreshPlan.new(StoreItem.confirmed.where(store: store).count)
-    respond({ store: store.details, refresh: fields, capacity: plan.details, stale_after_hours: ItemPrice::MAX_AGE.in_hours })
+    scope = StoreItem.confirmed.where(store: store).order(:id)
+    page = Paginate.for(scope: scope, page: params[:page], per_page: params[:per_page])
+    listings = page[:records]
+    prices = ItemPrice.latest.where(store_item_id: listings.map(&:id)).index_by(&:store_item_id)
+    now = Time.current
+    rows = listings.map do |listing|
+      price = prices[listing.id]
+      listing.details.merge(failure: listing.failure, failed_at: listing.failed_at, price: price&.details(now))
+    end
+    plan = Retail::RefreshPlan.new(scope.count)
+    respond({
+      store: store.details, refresh: fields, capacity: plan.details, stale_after_hours: ItemPrice::MAX_AGE.in_hours,
+      listings: rows, pagination: page[:pagination]
+    })
   end
 
   def matches

@@ -21,6 +21,7 @@ import { Account, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
+const Refresh = lazy(() => import("./retail/Refresh").then((m) => ({ default: m.Refresh })))
 const Imports = lazy(() => import("./retail/Imports").then((m) => ({ default: m.Imports })))
 const ProductPrices = lazy(() =>
   import("./prices/ProductPrices").then((m) => ({ default: m.ProductPrices })),
@@ -135,6 +136,18 @@ function Site() {
                 <Suspense fallback={<Loading />}>
                   <Groceries />
                 </Suspense>
+              }
+            />
+            <Route
+              path="/price-checks"
+              element={
+                user.admin ? (
+                  <Suspense fallback={<Loading />}>
+                    <Refresh />
+                  </Suspense>
+                ) : (
+                  <Empty title="Page not found" />
+                )
               }
             />
             <Route

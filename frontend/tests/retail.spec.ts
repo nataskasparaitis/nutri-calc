@@ -191,3 +191,55 @@ test("identity review catches barcode conflicts and refuses stale corrections", 
   }
   await expect(page.getByRole("dialog")).toHaveCount(0)
 })
+
+test("admin price checks keep stale data separate and isolate retailer failures", async ({
+  page,
+}) => {
+  await mock(page)
+  const price = {
+    price_cents: 179,
+    discount_price_cents: 111,
+    available: true,
+    checked_at: "2020-03-16T08:30:00Z",
+    valid_until: "2020-03-17T20:00:00Z",
+  }
+  const report = {
+    capacity: { listings: 2, interval_minutes: 15 },
+    stale_after_hours: 48,
+    refresh: { last_success_at: "2026-03-16T09:00:00Z", next_check_at: "2026-03-16T09:15:00Z" },
+    listings: ["TOSTE duona", "Batonas"].map((original_name, i) => ({
+      original_name,
+      id: i + 1,
+      source_url: url,
+      store_id: 5,
+      price,
+      failure: i ? "unavailable" : null,
+    })),
+  }
+  await page.route("**/stores/5/refresh_status?*", (r) =>
+    r.fulfill({ json: { ...report, pagination } }),
+  )
+  await page.route("**/stores/1/refresh_status?*", (r) =>
+    r.fulfill({ json: { ...report, listings: [], pagination } }),
+  )
+  await page.route("**/store_items/1/refresh", (r) => r.fulfill({ json: { outcome: "verified" } }))
+  await page.route("**/store_items/1/prices?*", (r) =>
+    r.fulfill({ json: { prices: [{ ...price, price_cents: 199 }] } }),
+  )
+  await page.route("**/store_items/2/refresh", (r) =>
+    r.fulfill({ json: { outcome: "unavailable" } }),
+  )
+  await page.goto("/price-checks")
+  await login(page)
+  const store = page.getByRole("combobox", { name: "Store and area" })
+  await store.selectOption("5")
+  await expect(page.getByText(/Ended offer/)).toHaveCount(2)
+  await expect(page.getByText(/Stale · Checked/)).toHaveCount(2)
+  await page.getByLabel("TOSTE duona").check()
+  await page.getByLabel("Batonas").check()
+  await page.getByText("Recheck selected (2)").click()
+  await expect(page.getByText("Changed 1 · Unchanged 0 · Failed 1")).toBeVisible()
+  await store.selectOption("1")
+  await expect(page.getByRole("heading", { name: /Barbora/ })).toBeVisible()
+  await expect(page.getByText(/Changed 1/)).toHaveCount(0)
+})

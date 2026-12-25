@@ -73,8 +73,10 @@ test("devices distinguish another session and signing out everywhere across tabs
     await login(other, account)
     await btn("End all sessions").click()
     await btn("Confirm").click()
+    // The other browser has a separate cookie jar. Refresh it only after revocation completes.
+    await expect(btn("Sign in")).toBeVisible()
     await other.reload()
-    for (const p of [page, tab, other])
+    for (const p of [tab, other])
       await expect(p.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
   } finally {
     await tab.close()
