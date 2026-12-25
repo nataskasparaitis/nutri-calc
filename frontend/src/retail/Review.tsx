@@ -1,3 +1,4 @@
+import { Identity } from "./Identity"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { cache, type ApiError } from "../api/client"
@@ -83,6 +84,7 @@ export function Review({
   ready: boolean
 }) {
   const { confirm, chosen, set, selected } = review
+  const [match, inspect] = useState<Row>()
   const [editor, edit] = useState<Row>()
   const busy = confirm.isPending || !ready
   const results = confirm.data ?? []
@@ -116,6 +118,15 @@ export function Review({
       {rows.map((r) => (
         <article key={r.id} className="card stack">
           <Product row={r} />
+          {r.proposal && (r.state === "preview" || r.state === "published") && (
+            <Button
+              className="plain"
+              disabled={busy || (!chosen[r.id] && selected.length >= 100)}
+              onClick={() => inspect(r)}
+            >
+              {r.state === "published" ? "Correct match" : "Compare identity"}
+            </Button>
+          )}
           {results.find((x) => x.id === r.id)?.status === "failed" && (
             <p role="alert">
               Couldn’t publish. Review the matching decision and corrections, then retry.
@@ -127,7 +138,7 @@ export function Review({
                 className="soft"
                 disabled={
                   busy ||
-                  !!r.evidence?.conflicts.length ||
+                  (!!r.evidence?.conflicts.length && !chosen[r.id]) ||
                   (!chosen[r.id] && selected.length >= 100)
                 }
                 onClick={() => edit(r)}
@@ -151,6 +162,19 @@ export function Review({
           )}
         </article>
       ))}
+      {match && (
+        <Identity
+          row={match}
+          close={() => inspect(undefined)}
+          done={(s) => {
+            const next = { ...chosen }
+            if (s) next[match.id] = { ...s, corrections: chosen[match.id]?.corrections ?? {} }
+            else delete next[match.id]
+            set(next)
+            inspect(undefined)
+          }}
+        />
+      )}
       {editor && (
         <Dialog title={editor.proposal!.name} close={() => edit(undefined)}>
           <EditRow
