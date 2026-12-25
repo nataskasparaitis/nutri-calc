@@ -27,6 +27,9 @@ class GroceryItem < ApplicationRecord
   end
 
   def details
-    attributes.merge("needs_review" => needs_review?, "revision" => revision, "linked_name" => (item || alternative_group)&.name)
+    attributes.merge(
+      "needs_review" => needs_review?, "revision" => revision, "linked_name" => (item || alternative_group)&.name,
+      "package" => item&.package_attributes, "group_unit" => alternative_group&.unit
+    )
   end
 end

@@ -3,15 +3,17 @@ import { useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
 import { Dialog, Field, Button } from "../ui/controls"
 import { SearchList } from "../foods/FoodPicker"
-import { positive, type Food } from "../foods/food"
+import { positive } from "../foods/food"
 import { GroupPicker, type Group } from "../prices/GroupPicker"
-import { pack } from "../prices/format"
+import { pack, type Pack } from "../prices/format"
 export type Line = {
   id: number
   name: string
   purchased: boolean
   needs_review: boolean
   revision: string
+  package?: Pack
+  group_unit?: Group["unit"]
   linked_name: string | null
   item_id: number | null
   alternative_group_id: number | null
@@ -70,11 +72,24 @@ function Picker({
   path: string
   done: () => void
 }) {
-  const [allow, toggle] = useState(false)
-  const [food, set] = useState<Food>()
-  const [group, select] = useState<Group>()
-  const [amount, edit] = useState("1")
-  const [unit, change] = useState("packs")
+  const linked = initial.linked_name && !initial.needs_review
+  const [allow, toggle] = useState(Boolean(initial.alternative_group_id))
+  const [food, set] = useState<(Pack & { id: number; name: string }) | undefined>(
+    linked && initial.item_id
+      ? { id: initial.item_id, name: initial.linked_name!, ...initial.package }
+      : undefined,
+  )
+  const [group, select] = useState<Group | undefined>(
+    linked && initial.alternative_group_id && initial.group_unit
+      ? { id: initial.alternative_group_id, name: initial.linked_name!, unit: initial.group_unit }
+      : undefined,
+  )
+  const [amount, edit] = useState(linked ? String(Number(initial.quantity)) : "1")
+  const [unit, setUnit] = useState(linked ? initial.unit : "packs")
+  function change(next: string) {
+    setUnit(next)
+    edit("")
+  }
   const save = useWrite(path, "PATCH", done)
   const busy = save.isPending
   const stale = changed || save.error?.status === 409
@@ -100,9 +115,7 @@ function Picker({
           <>
             {initial.linked_name && (
               <div>
-                <p>
-                  {initial.linked_name} · {Number(initial.quantity)} {initial.unit}
-                </p>
+                {!linked && <p>{initial.linked_name} · Choose a replacement for this link.</p>}
                 <Button
                   className="plain"
                   disabled={busy}
@@ -159,9 +172,14 @@ function Picker({
                   <Field
                     label="Quantity"
                     inputMode="decimal"
+                    placeholder="Enter quantity"
                     value={amount}
                     onChange={(e) => edit(e.target.value)}
-                    error={!valid ? "Use a positive amount and whole packs or pieces." : undefined}
+                    error={
+                      amount && !valid
+                        ? "Use a positive amount and whole packs or pieces."
+                        : undefined
+                    }
                   />
                   <label className="field">
                     Unit
