@@ -130,7 +130,13 @@ async function alternatives(page: Page) {
     const result =
       args.get("brand") === "Missing"
         ? []
-        : offers.map((o) => ({ ...o, brand: "Farm", protein_per_100g: null }))
+        : offers.map((o) => ({
+            ...o,
+            brand: "Farm",
+            ...(args.get("rank") === "protein_cost"
+              ? { protein_per_100g: 20, eur_per_100g_protein: 3, eur_per: { kg: 6 } }
+              : { protein_per_100g: null }),
+          }))
     return r.fulfill({ json: { offers: result, pagination } })
   })
   await page.goto("/prices/1")
@@ -185,4 +191,17 @@ test("history shows the previous low and gaps for one listing without changing q
   await expect(dialog.getByText(/2026-03-09/)).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByLabel("Number of packs")).toHaveValue("1")
+})
+
+test("protein cost retains the price per kg and works from the keyboard", async ({ page }) => {
+  await alternatives(page)
+  const sort = page.getByRole("combobox", { name: "Order by" })
+  await sort.focus()
+  await sort.press("End")
+  await sort.press("Enter")
+  await page.getByText("Apply filters").press("Enter")
+  for (const amount of ["€3.00 / 100 g protein", "€6.00 / kg", "Farm · 20 g protein / 100 g"]) {
+    await expect(page.getByText(amount, { exact: true }).first()).toBeVisible()
+  }
+  await expect(page.getByText(/unknown or zero protein/)).toBeVisible()
 })
