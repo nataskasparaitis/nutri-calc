@@ -11,7 +11,7 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
 
   def show
     page = Paginate.for(scope: batch.import_rows.order(:id), page: params[:page], per_page: params[:per_page])
-    respond({ import: batch.status, rows: page[:records].map(&:details), pagination: page[:pagination] })
+    respond({ import: batch.status, rows: review_rows(page[:records]), pagination: page[:pagination] })
   end
 
   def confirm
@@ -37,6 +37,16 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
   end
 
   private
+
+  def review_rows(rows)
+    store = batch.store
+    ids = rows.map { |row| row.proposal.to_h["external_id"] }
+    revisions = ListingReview.where(store: store, external_id: ids).group(:external_id).maximum(:id)
+    current = StoreItem.where(store: store, external_id: ids).pluck(:external_id, :item_id).to_h
+    rows.zip(ids).map do |row, key|
+      row.details.merge(revision: revisions[key], linked_item_id: current[key])
+    end
+  end
 
   def batch
     @batch ||= RetailImport.where(user: Current.user).find(food_id(:id))

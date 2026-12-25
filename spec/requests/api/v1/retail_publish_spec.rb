@@ -13,6 +13,16 @@ RSpec.describe "Reviewed publication" do
     batch.import_rows.create!(state: "preview", url: product_url, proposal: data.merge(changes))
   end
 
+  it "returns review revisions and current linked identities on the preview page" do
+    row = preview(store)
+    path = "/api/v1/retail_imports/#{row.retail_import_id}"
+    get path
+    expect(json["rows"].sole).to include("revision" => nil, "linked_item_id" => nil)
+    expect(confirm(row, "separate")).to eq("created")
+    get path
+    expect(json["rows"].sole).to include("revision" => ListingReview.for_row(row).first.id, "linked_item_id" => StoreItem.last.item_id)
+  end
+
   def confirm(row, action, item = nil, **corrections)
     review = Retail::Review.new(row, admin).record(action, item, ListingReview.for_row(row).pick(:id))
     @path = "/api/v1/retail_imports/#{row.retail_import_id}/confirm"
