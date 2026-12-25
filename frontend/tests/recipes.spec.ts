@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { isolated, register, logout } from "./helpers"
+import { isolated, register, logout, bread } from "./helpers"
 test("recipe library keeps copies private, saves favorites and retires only the chosen recipe", async ({
   page,
 }) => {
@@ -106,4 +106,42 @@ test("recipe description accepts multiline plain text and can be cleared", async
   await page.reload()
   await expect(page.getByText("Edit recipe")).toBeVisible()
   await expect(note).toHaveCount(0)
+})
+
+test("a second account logs a private copy without changing the public recipe", async ({
+  page,
+}) => {
+  await isolated(page)
+  await page.goto("/recipes")
+  await register(page)
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  await btn("New recipe").click()
+  await page.getByLabel("Recipe name").fill("Shared toast")
+  await page.getByLabel("Who can view this recipe?").selectOption("public")
+  await btn("Create recipe").click()
+  await btn("Add ingredient").click()
+  await bread(page)
+  await page.getByLabel("Ingredient weight (g)").fill("100")
+  await btn("Save ingredient").click()
+  await expect(page.getByRole("button", { name: /Edit Ruginė/ })).toBeVisible()
+  const shared = await page.getByLabel("Public link").inputValue()
+  await logout(page)
+  await register(page)
+  await page.goto(shared + "?date=2026-03-16&meal=lunch&log=1")
+  await expect(btn("Edit recipe")).toHaveCount(0)
+  await btn("Copy privately and log").click()
+  await page.getByLabel("Recipe name").fill("My toast")
+  await btn("Continue to portion").click()
+  await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-03-16")
+  const copy = new URL(page.url()).pathname
+  await btn("Log recipe").click()
+  await expect(page).toHaveURL(/\/\?date=2026-03-16$/)
+  const lunch = page.locator(".meal").filter({ hasText: "Lunch" })
+  await expect(lunch.getByRole("link", { name: /My toast/ })).toContainText("220 kcal")
+  await page.goto(copy)
+  await expect(page.getByText(/Private · Only you/)).toBeVisible()
+  await page.goto(shared)
+  await expect(page.getByRole("heading", { name: "Shared toast" })).toBeVisible()
+  await expect(btn("Edit recipe")).toHaveCount(0)
 })

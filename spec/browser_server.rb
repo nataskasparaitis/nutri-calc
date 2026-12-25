@@ -14,6 +14,8 @@ FoodLogEntry.where(user: users).delete_all
 recipes = Recipe.where(user: users)
 RecipeItem.where(recipe: recipes).delete_all
 recipes.delete_all
+# List deletion cascades to grocery lines, which can still reference catalog foods.
+GroceryList.where(user: users).delete_all
 Item.where(creator: users).delete_all
 users.delete_all
 
@@ -22,7 +24,7 @@ admin = User.create!(admin: true, nickname: "BrowserAdmin", email: "admin@browse
 bread = admin.created_items.create!(name: "Ruginė duona 100%_LT", serving_name: "Slice", serving_grams: 40,
                                     calories_per_100g: 220, carbohydrate_per_100g: 0, fat_per_100g: 2,
                                     protein_per_100g: 10, salt_per_100g: 0.3)
-admin.created_items.create!(name: "Avižiniai dribsniai", calories_per_100g: 350)
+admin.created_items.create!(name: "Avižiniai dribsniai", calories_per_100g: 350, package_weight_grams: 750)
 admin.created_items.create!(name: "Šokoladas " + "ž" * 170, image_url: "https://images.invalid/missing")
 100.times do |index|
   admin.created_items.create!(name: format("Test food %03d", index), calories_per_100g: 90)

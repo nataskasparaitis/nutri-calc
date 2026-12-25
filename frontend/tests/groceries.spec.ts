@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { isolated, register } from "./helpers"
+import { isolated, register, bread } from "./helpers"
 
 test("grocery list owner can create, rename and confirm deletion", async ({ page }) => {
   await isolated(page)
@@ -213,4 +213,37 @@ test("linking groceries preserves free text and catches edits by another member"
   } finally {
     await member.close()
   }
+})
+
+test("replacing 500 grams with a different product never saves 500 packs", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/groceries")
+  await register(page)
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  await btn("New list").click()
+  await page.getByLabel("List name").fill("Weekend")
+  await btn("Create list").click()
+  await addItem(page, "Breakfast")
+  await btn("Link product to Breakfast").click()
+  await page.getByRole("button", { name: /Avižiniai/ }).click()
+  const unit = page.getByRole("combobox", { name: "Unit", exact: true })
+  const amount = page.getByLabel("Quantity")
+  await unit.selectOption("grams")
+  await amount.fill("500")
+  await btn("Save link").click()
+  const linked = btn("Change link for Breakfast")
+  await expect(linked).toContainText("500 grams")
+  await linked.click()
+  await expect(amount).toHaveValue("500")
+  await expect(unit).toHaveValue("grams")
+  await btn("Choose another product").click()
+  await bread(page)
+  await expect(unit).toHaveValue("packs")
+  await expect(amount).toHaveValue("")
+  await expect(btn("Save link")).toBeDisabled()
+  await amount.fill("2")
+  await btn("Save link").click()
+  await expect(linked).toContainText("2 packs")
+  await page.reload()
+  await expect(linked).toContainText(/Ruginė.*2 packs/)
 })
