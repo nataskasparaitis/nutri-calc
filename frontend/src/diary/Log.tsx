@@ -113,9 +113,6 @@ export function Log({ food, batch }: Source) {
           {batch ? (
             <>
               <Estimate batch={batch} grams={result.grams} />
-              <Suspense fallback={<Loading />}>
-                <RecipeCost id={food.id} grams={result.grams} />
-              </Suspense>
             </>
           ) : (
             <Preview food={food} grams={result.grams} />
@@ -132,6 +129,11 @@ export function Log({ food, batch }: Source) {
       <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
+      {batch && result && (
+        <Suspense fallback={<Loading />}>
+          <RecipeCost id={food.id} grams={result.grams} />
+        </Suspense>
+      )}
     </form>
   )
 }

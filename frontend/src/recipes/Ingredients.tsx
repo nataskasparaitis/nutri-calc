@@ -29,7 +29,11 @@ export function Ingredients({ path }: { path: string }) {
     <section className="card stack">
       <div className="row wrap spread">
         <h2>Ingredients</h2>
-        <Button icon={Plus} onClick={() => setPicker(true)}>
+        <Button
+          className={result.data?.pagination.total_entries ? "soft" : ""}
+          icon={Plus}
+          onClick={() => setPicker(true)}
+        >
           Add ingredient
         </Button>
       </div>

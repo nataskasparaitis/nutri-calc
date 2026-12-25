@@ -16,6 +16,7 @@ test("batch ingredients, cooked yield, servings and earlier diary nutrition stay
   await weight.fill("181,82")
   await btn("Save ingredient").click()
   await expect(page.getByText("400 kcal", { exact: true })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Log portion" })).toBeInViewport()
   await btn("Batch and serving").click()
   await page.getByLabel("Cooked weight (g)").fill("250")
   await page.getByLabel("Serving name").fill("Bite")
