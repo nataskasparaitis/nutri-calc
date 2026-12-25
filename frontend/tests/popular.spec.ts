@@ -70,7 +70,7 @@ test("popular filters combine text and ingredients and survive returning from a 
   await register(page)
   const term = page.getByLabel("Name or description")
   await term.fill("Lunch")
-  const add = page.getByRole("button", { name: "Add ingredient" })
+  const add = page.getByRole("button", { name: "Must include…" })
   for (const label of ["Ruginė", "Avižiniai"]) {
     await add.click()
     await page.getByRole("button", { name: new RegExp("^" + label) }).click()
@@ -93,10 +93,13 @@ test("popular nutrition limits validate ranges, exact matches and decimal commas
   page,
 }) => {
   await isolated(page)
-  await page.goto("/recipes/popular?search=toast")
+  await page.goto("/recipes/popular?search=toast&meal=lunch&log=1")
   await register(page)
   const btn = (name: string) => page.getByRole("button", { name, exact: true })
   await btn("Nutrients").click()
+  await expect(page.getByLabel("Salt min (g)")).toHaveCount(0)
+  await btn("More nutrients").click()
+  await expect(page.getByLabel("Salt min (g)")).toBeVisible()
   await page.getByLabel("Protein min (g)").fill("50")
   await page.getByLabel("Protein max (g)").fill("49")
   await expect(btn("Apply limits")).toBeDisabled()
@@ -113,9 +116,11 @@ test("popular nutrition limits validate ranges, exact matches and decimal commas
     max_calories: "650.5",
     search: "toast",
   })
+  await expect(page.getByText("Per whole recipe", { exact: true })).toBeVisible()
   await btn("Remove Protein ≥ 50 g").click()
   await expect(page).not.toHaveURL(/min_protein/)
   await expect(page).toHaveURL(/max_protein/)
   await btn("Clear filters").click()
   await expect(page).not.toHaveURL(/max_protein/)
+  await expect(page).toHaveURL(/meal=lunch/)
 })

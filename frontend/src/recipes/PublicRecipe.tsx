@@ -53,13 +53,21 @@ export function PublicRecipe() {
         <>
           <section className="card stack">
             <div className="row wrap spread">
-              <h1>{recipe.name}</h1>
+              <div>
+                <small>Public recipe</small>
+                <h1>{recipe.name}</h1>
+              </div>
               <RecipeFavorite id={recipe.id} />
             </div>
             {user && recipe.ingredients.length > 0 && (
-              <Button icon={Copy} onClick={() => setCopy(true)}>
-                Copy privately and log
-              </Button>
+              <>
+                <small>
+                  Save a private copy to log portions without changing the shared recipe.
+                </small>
+                <Button icon={Copy} onClick={() => setCopy(true)}>
+                  Copy privately and log
+                </Button>
+              </>
             )}
             {user && copy && (
               <RecipeForm

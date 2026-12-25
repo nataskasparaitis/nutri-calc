@@ -1,3 +1,4 @@
+import { diaryQuery } from "../diary/portion"
 import { ChefHat } from "lucide-react"
 import { RecipeFilters, recipeQuery } from "./RecipeFilters"
 import { useEffect, useRef } from "react"
@@ -48,7 +49,7 @@ export function Popular() {
     <div className="stack">
       <div className="row wrap spread">
         <h1>Popular recipes</h1>
-        <Link className="icon-link" to="/recipes">
+        <Link className="icon-link" to={"/recipes" + diaryQuery(search, params.get("log") === "1")}>
           <ChefHat aria-hidden="true" size={18} />
           My recipes
         </Link>
