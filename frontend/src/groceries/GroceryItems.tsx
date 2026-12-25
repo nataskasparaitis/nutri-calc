@@ -1,3 +1,4 @@
+import { LinkGrocery, type Line as Item } from "./LinkGrocery"
 import { Comments } from "./Comments"
 import { MessageCircle } from "lucide-react"
 import { useState } from "react"
@@ -8,7 +9,6 @@ import { Failure } from "../api/Failure"
 import { Button, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 
-type Item = { id: number; name: string; purchased: boolean }
 type Data = { items: Item[]; pagination: Page }
 
 function Row({
@@ -47,6 +47,7 @@ function Row({
           <MessageCircle size={19} />
         </Button>
       </div>
+      <LinkGrocery path={path} item={item} refresh={refresh} />
       {update.error && (
         <div role="alert">
           Couldn’t update this item.{" "}
