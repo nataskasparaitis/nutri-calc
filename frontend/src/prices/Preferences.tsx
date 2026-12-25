@@ -113,8 +113,8 @@ export function Prices() {
   return (
     <div className="narrow stack">
       <Link to="/foods">Back to foods</Link>
-      <div className="row spread wrap">
-        <h1>Stores &amp; offers</h1>
+      <h1>Stores &amp; offers</h1>
+      <div className="market-grid">
         {useAccount().admin && (
           <>
             <Link className="btn soft" to="/price-checks">

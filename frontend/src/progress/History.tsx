@@ -9,6 +9,8 @@ export type Day = {
   missing_counts: Record<Nutrient, number>
   unknown_entries: number
 }
+const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short" })
+const dayLabel = (date: string) => dateLabel.format(new Date(date + "T12:00"))
 export function History({ days }: { days: Day[] }) {
   const [metric, select] = useState<Nutrient>("calories")
   const [table, toggle] = useState(false)
@@ -72,7 +74,7 @@ export function History({ days }: { days: Day[] }) {
               <button
                 type="button"
                 key={d.date}
-                aria-label={d.date + ", " + label(d)}
+                aria-label={dayLabel(d.date) + " " + d.date.slice(0, 4) + ", " + label(d)}
                 aria-pressed={selected?.date === d.date}
                 onClick={() => inspect(d.date)}
                 ref={(node) => {
@@ -90,11 +92,7 @@ export function History({ days }: { days: Day[] }) {
                     />
                   )}
                 </span>
-                <small>
-                  {d.date.slice(8)}
-                  <br />
-                  {new Date(d.date + "T12:00").toLocaleString("en-GB", { month: "short" })}
-                </small>
+                <small>{dayLabel(d.date)}</small>
               </button>
             ))}
           </div>
