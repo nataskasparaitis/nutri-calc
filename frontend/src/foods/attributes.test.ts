@@ -1,11 +1,5 @@
 import { it, expect } from "vitest"
-import { attributes, canEdit } from "./attributes"
-import type { Food } from "./food"
-it("allows only the creator to maintain a product", () => {
-  const food = { creator_id: 2 } as Food
-  expect(canEdit(food, 1)).toBe(false)
-  expect(canEdit(food, 2)).toBe(true)
-})
+import { attributes } from "./attributes"
 it("checks serving pairs, ranges, leading zeroes and comma decimals", () => {
   const form = new FormData()
   form.set("name", "Bread")

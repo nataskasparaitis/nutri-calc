@@ -15,6 +15,7 @@ RSpec.describe "Api::V1::Users::Servings" do
   let(:attributes) { { eaten_on: "2026-03-16", servings: 1.5, meal: "lunch" } }
 
   it "converts named servings once and keeps grams after label changes" do
+    user.update!(admin: true)
     item.update!(creator: user)
     log_in
     patch api_v1_item_path(item), params: { serving_name: "egg", serving_grams: 60 }, as: :json

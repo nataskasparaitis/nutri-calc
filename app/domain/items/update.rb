@@ -9,7 +9,7 @@ class Items::Update
 
   def run
     item = Item.active.find(id)
-    raise Users::Errors::AccessDenied unless item.creator_id == user.id
+    raise Users::Errors::AccessDenied unless user.admin?
     item.update!(attributes)
     item
   end
