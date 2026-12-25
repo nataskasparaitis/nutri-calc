@@ -45,3 +45,39 @@ test("profile submits only changed fields and protects credentials across sessio
     await other.close()
   }
 })
+
+test("devices distinguish another session and signing out everywhere across tabs", async ({
+  page,
+  browser,
+}) => {
+  await isolated(page)
+  await page.goto("/account")
+  const account = await register(page)
+  const tab = await page.context().newPage()
+  const other = await browser.newPage()
+  try {
+    for (const p of [tab, other]) {
+      await isolated(p)
+      await p.goto(new URL("/account", page.url()).href)
+    }
+    await login(other, account)
+    const btn = (name: string) => page.getByRole("button", { name, exact: true })
+    await btn("Manage sessions").click()
+    await expect(page.getByText("This session", { exact: true })).toBeVisible()
+    await btn("End session").click()
+    await btn("Cancel").click()
+    await btn("End session").click()
+    await btn("Confirm").click()
+    await expect(btn("End session")).toHaveCount(0)
+    await other.reload()
+    await login(other, account)
+    await btn("End all sessions").click()
+    await btn("Confirm").click()
+    await other.reload()
+    for (const p of [page, tab, other])
+      await expect(p.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  } finally {
+    await tab.close()
+    await other.close()
+  }
+})
