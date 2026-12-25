@@ -1,3 +1,4 @@
+import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
 import { Link } from "react-router-dom"
@@ -115,6 +116,7 @@ export function Prices() {
         <h1>Stores &amp; offers</h1>
         <ManageGroups />
       </div>
+      <Inbox />
       <Watches />
       <p>Choose which prices to include while you browse. Choices reset on reload or sign-out.</p>
       <section className="card stack">
