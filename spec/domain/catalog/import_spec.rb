@@ -2,7 +2,7 @@ require "rails_helper"
 require "rake"
 
 RSpec.describe Catalog::Importer do
-  let(:store) { Store.find_or_create_by!(source: "rimi", area: "") }
+  let!(:store) { Store.find_or_create_by!(source: "rimi", area: "") }
   let(:admin) { create(:user, admin: true) }
   let(:batch) { CatalogRun.reserve!(store: store, user: admin, operation: "import", dry_run: false) }
   let(:publisher) { Catalog::Publisher.new(batch) }
