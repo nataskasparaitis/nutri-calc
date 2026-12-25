@@ -13,12 +13,11 @@ import {
   useNavigate,
 } from "react-router-dom"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { Empty, Loading, Problem, Button } from "./ui/controls"
+import { Empty, Loading, Problem } from "./ui/controls"
 import { Shell } from "./ui/Shell"
-import { Account, useSession, useAccount } from "./auth/session"
+import { Account, useSession } from "./auth/session"
 
-import { cache, useWrite } from "./api/client"
-import { Failure } from "./api/Failure"
+import { cache } from "./api/client"
 
 const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
 const Popular = lazy(() => import("./recipes/Popular").then((m) => ({ default: m.Popular })))
@@ -33,30 +32,7 @@ const Recipes = lazy(() =>
 )
 const Edit = lazy(() => import("./diary/Edit").then((module) => ({ default: module.Edit })))
 const Access = lazy(() => import("./auth/Access").then((module) => ({ default: module.Access })))
-function Profile({ exit }: { exit: () => void }) {
-  const user = useAccount()
-  const { mutate, isPending, error } = useWrite<void>("session", "DELETE", exit)
-  return (
-    <section className="card stack">
-      <h1>Account</h1>
-      <p>
-        {user.nickname} · {user.email}
-      </p>
-      {error?.status === 401 ? (
-        <Button onClick={exit}>Session expired. Return to sign in</Button>
-      ) : (
-        <>
-          <Failure error={error} />
-          <div>
-            <Button disabled={isPending} onClick={() => mutate(undefined)}>
-              Sign out
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
-  )
-}
+const Profile = lazy(() => import("./auth/Profile").then((m) => ({ default: m.Profile })))
 function LegacyAdd() {
   const { pathname, search, hash } = useLocation()
   return <Navigate replace to={{ pathname: pathname.replace(/^\/add/i, "/foods"), search, hash }} />
@@ -172,12 +148,15 @@ function Site() {
           <Route
             path="/account"
             element={
-              <Profile
-                exit={() => {
-                  change(null)
-                  void navigate("/", { replace: true })
-                }}
-              />
+              <Suspense fallback={<Loading />}>
+                <Profile
+                  update={change}
+                  exit={() => {
+                    change(null)
+                    void navigate("/", { replace: true })
+                  }}
+                />
+              </Suspense>
             }
           />
           <Route
