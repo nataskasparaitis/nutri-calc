@@ -191,6 +191,11 @@ test("identity review catches barcode conflicts and refuses stale corrections", 
   })
   await page.goto("/imports/1")
   await login(page)
+  const published = page.getByText(/Published · 500 g · Regular €1.79/)
+  await expect(published).toBeVisible()
+  await published.click()
+  await expect(page.getByText(/Per 100 g · Energy 220/)).toBeVisible()
+  await published.click()
   for (let i = 0; i < 2; i++) {
     await page.getByText("Correct match").click()
     await expect(page.getByText(/Barcodes conflict/)).toBeVisible()

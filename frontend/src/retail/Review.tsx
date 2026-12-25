@@ -14,14 +14,7 @@ import { publish, type Row, type Selection } from "./publication"
 function Product({ row }: { row: Row }) {
   const p = row.proposal
   const price = p?.price
-  if (row.state === "published")
-    return (
-      <div className="row spread wrap">
-        <strong>{p?.name || "Row #" + row.id} · Published</strong>
-        <Source url={p?.source_url || row.url} />
-      </div>
-    )
-  return (
+  const details = (
     <>
       <div className="row">
         <FoodPhoto source={p?.image_url} size="picker" />
@@ -49,21 +42,34 @@ function Product({ row }: { row: Row }) {
           </p>
         </div>
       )}
-      {p && row.state === "preview" && (
+      {p && (row.state === "preview" || row.state === "published") && (
         <>
           <small>
             Per 100 g · {keys.map((k) => names[k] + " " + (p[`${k}_per_100g`] ?? "—")).join(" · ")}
           </small>
-          <span>
-            {row.evidence?.conflicts.length
-              ? "Review required · " + row.evidence.conflicts.join(", ")
-              : row.evidence?.candidates[0]
-                ? "Possible match · " + row.evidence.candidates[0].name
-                : "No suggested match"}
-          </span>
+          {row.state === "preview" && (
+            <span>
+              {row.evidence?.conflicts.length
+                ? "Review required · " + row.evidence.conflicts.join(", ")
+                : row.evidence?.candidates[0]
+                  ? "Possible match · " + row.evidence.candidates[0].name
+                  : "No suggested match"}
+            </span>
+          )}
         </>
       )}
     </>
+  )
+  if (row.state !== "published") return details
+  return (
+    <details>
+      <summary>
+        {p?.name || "Row #" + row.id} · Published
+        {p && " · " + pack(p)}
+        {price && " · Regular " + euro(price.price_cents)}
+      </summary>
+      <div className="stack">{details}</div>
+    </details>
   )
 }
 export function useReview(path: string) {
