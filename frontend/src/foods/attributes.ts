@@ -1,3 +1,4 @@
+import { barcodeError } from "./barcodeCheck"
 import { keys } from "../diary/model"
 import { positive, decimal, type Food } from "./food"
 export function canEdit(food: Food, id: number) {
@@ -14,8 +15,8 @@ export function attributes(input: FormData) {
   if (!fields.name) errors.name = "Enter a name."
   if (fields.image_url && !/^https?:\/\//i.test(String(fields.image_url)))
     errors.image_url = "Use an HTTP or HTTPS address."
-  if (fields.barcode && !/^(\d{8}|\d{12,14})$/.test(String(fields.barcode)))
-    errors.barcode = "Enter 8, 12, 13 or 14 digits."
+  const invalid = fields.barcode && barcodeError(String(fields.barcode))
+  if (invalid) errors.barcode = invalid
   if (read("serving_name") || read("serving_grams")) {
     fields.serving_name = read("serving_name")
     fields.serving_grams = positive(read("serving_grams"))
