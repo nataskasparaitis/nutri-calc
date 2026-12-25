@@ -1,0 +1,30 @@
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.9rem;
+}
+.market-options {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.market-options legend {
+  font-weight: 700;
+  padding: 0;
+}
+.market-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.market-options strong {
+  font-size: 0.8rem;
+  color: #935014;
+}
+.market-options input[type="checkbox"] {
+  flex-shrink: 0;
+}

@@ -1,3 +1,5 @@
+import { Market, defaults } from "./prices/market"
+import { useState } from "react"
 import { lazy, Suspense } from "react"
 import { FoodPicker } from "./foods/FoodPicker"
 import { Diary } from "./diary/Diary"
@@ -19,6 +21,10 @@ import { Account, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
+const Prices = lazy(() => import("./prices/Preferences").then((m) => ({ default: m.Prices })))
+function Shopping({ children }: { children: React.ReactNode }) {
+  return <Market.Provider value={useState(defaults)}>{children}</Market.Provider>
+}
 const Groceries = lazy(() =>
   import("./groceries/Groceries").then((m) => ({ default: m.Groceries })),
 )
@@ -95,94 +101,104 @@ function Site() {
     )
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell
-        day={"?date=" + day}
-        sections={["/", "/foods", "/recipes", "/groceries", "/progress", "/account"]}
-      >
-        <Routes>
-          <Route path="/" element={<Diary />} />
-          <Route
-            path="/entries/:id"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Edit />
-              </Suspense>
-            }
-          />
-          <Route path="/add/*" element={<LegacyAdd />} />
-          <Route
-            path="/progress"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Progress />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/groceries/:id?"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Groceries />
-              </Suspense>
-            }
-          />
-          <Route path="/foods/*" element={<FoodPicker />} />
-          <Route
-            path="/public/recipes/:id"
-            element={
-              <Suspense fallback={<Loading />}>
-                <PublicRecipe />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/recipes/popular"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Popular />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/recipes/:id"
-            element={
-              <Suspense fallback={<Loading />}>
-                <RecipeDetails />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/recipes"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Recipes />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/account"
-            element={
-              <Suspense fallback={<Loading />}>
-                <Profile
-                  update={change}
-                  exit={() => {
-                    change(null)
-                    void navigate("/", { replace: true })
-                  }}
-                />
-              </Suspense>
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <Empty title="Page not found">
-                <Link to="/">Go to diary</Link>
-              </Empty>
-            }
-          />
-        </Routes>
-      </Shell>
+      <Shopping>
+        <Shell
+          day={"?date=" + day}
+          sections={["/", "/foods", "/recipes", "/groceries", "/progress", "/account"]}
+        >
+          <Routes>
+            <Route path="/" element={<Diary />} />
+            <Route
+              path="/entries/:id"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Edit />
+                </Suspense>
+              }
+            />
+            <Route path="/add/*" element={<LegacyAdd />} />
+            <Route
+              path="/progress"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Progress />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/groceries/:id?"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Groceries />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/prices"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Prices />
+                </Suspense>
+              }
+            />
+            <Route path="/foods/*" element={<FoodPicker />} />
+            <Route
+              path="/public/recipes/:id"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <PublicRecipe />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/recipes/popular"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Popular />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/recipes/:id"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <RecipeDetails />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/recipes"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Recipes />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Profile
+                    update={change}
+                    exit={() => {
+                      change(null)
+                      void navigate("/", { replace: true })
+                    }}
+                  />
+                </Suspense>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <Empty title="Page not found">
+                  <Link to="/">Go to diary</Link>
+                </Empty>
+              }
+            />
+          </Routes>
+        </Shell>
+      </Shopping>
     </Account.Provider>
   )
 }

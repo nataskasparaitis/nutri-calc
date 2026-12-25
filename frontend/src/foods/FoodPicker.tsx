@@ -247,6 +247,7 @@ export function FoodPicker() {
       ) : (
         <div className="row wrap spread">
           <h1>Foods</h1>
+          <Link to="/prices">Stores &amp; offers</Link>
           <Link
             className="btn plain"
             to={
