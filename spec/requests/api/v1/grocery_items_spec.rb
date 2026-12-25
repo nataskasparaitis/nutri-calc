@@ -57,6 +57,8 @@ RSpec.describe "Independent grocery checkboxes" do
     sign_in_as(owner)
     line = list.grocery_items.create!(name: "Loaf")
     url = "#{path}/#{line.id}/link"
+    patch url, params: { unlink: true, item_id: 1 }, as: :json
+    expect(response).to have_http_status(:bad_request)
     stale = line.revision
     patch url, params: { item_id: create(:item).id, unit: "packs", quantity: 1, revision: stale }
     expect(json.dig("item", "linked_name")).to be_present
