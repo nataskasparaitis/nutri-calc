@@ -7,6 +7,17 @@ RSpec.describe "Independent grocery checkboxes" do
   let!(:share) { list.grocery_members.create!(user: member) }
   let(:path) { "/api/v1/grocery_lists/#{list.id}/grocery_items" }
 
+  it "counts outstanding groceries across page boundaries" do
+    sign_in_as(member)
+    list.grocery_items.insert_all!(101.times.map { |i| { name: "Product #{i}", purchased: i < 100 } })
+    get path, params: { per_page: 100 }
+    expect(json["items"].pluck("purchased")).to eq([ true ] * 100)
+    expect(json["remaining"]).to eq(1)
+    list.grocery_items.last.update!(purchased: true)
+    get path, params: { per_page: 100 }
+    expect(json["remaining"]).to eq(0)
+  end
+
   it "keeps comments in order within one item and rechecks access after removal" do
     apple = list.grocery_items.create!(name: "Apple")
     pear = list.grocery_items.create!(name: "Pear")

@@ -10,7 +10,7 @@ import { Failure } from "../api/Failure"
 import { Button, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 
-type Data = { items: Item[]; pagination: Page }
+type Data = { remaining: number; items: Item[]; pagination: Page }
 
 function Row({
   path,
@@ -106,7 +106,12 @@ export function GroceryItems({ listPath }: { listPath: string }) {
       <Failure error={result.error} retry={refresh} />
       {result.data && (
         <>
-          {result.data.pagination.total_pages > 1 && <small>Showing items on this page.</small>}
+          {result.data.pagination.total_pages > 1 && (
+            <small role="status">
+              {result.data.remaining} left on the whole list · Showing page{" "}
+              {result.data.pagination.current_page} of {result.data.pagination.total_pages}
+            </small>
+          )}
           {[false, true].map((purchased) => {
             const items = result.data.items.filter((i) => i.purchased === purchased)
             if (!items.length && purchased) return null
@@ -117,9 +122,11 @@ export function GroceryItems({ listPath }: { listPath: string }) {
                 </h2>
                 {!items.length && (
                   <p>
-                    {result.data.items.length
-                      ? "Everything checked off."
-                      : "Add your first item above."}
+                    {!result.data.pagination.total_entries
+                      ? "Add your first item above."
+                      : result.data.remaining === 0
+                        ? "Everything checked off."
+                        : "Nothing left on this page. Check the other pages."}
                   </p>
                 )}
                 {items.map((item) => (
