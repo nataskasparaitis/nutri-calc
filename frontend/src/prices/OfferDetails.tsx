@@ -43,6 +43,9 @@ export function OfferDetails({
         </span>
       </div>
       <div role="cell" className="offer-cost">
+        {row.eur_per_100g_protein != null && (
+          <b className="lowest">{euro(row.eur_per_100g_protein * 100)} / 100 g protein</b>
+        )}
         <strong>
           {euro(q.total_cents)} {q.packs === 1 ? "per pack" : "for " + q.packs + " packs"}
         </strong>

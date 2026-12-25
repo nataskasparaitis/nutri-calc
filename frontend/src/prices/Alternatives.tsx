@@ -10,7 +10,7 @@ import { useMarket } from "./market"
 import { Ranked } from "./Ranked"
 import type { Offer } from "./format"
 
-const empty = { brand: "", minimum_protein: "", maximum_price: "", discounts_only: false }
+const empty = { rank: "", brand: "", minimum_protein: "", maximum_price: "", discounts_only: false }
 function Comparison({ group, packs }: { group: Group; packs: string }) {
   const { eligibility, choice } = useMarket()
   const [draft, set] = useState(empty)
@@ -20,6 +20,7 @@ function Comparison({ group, packs }: { group: Group; packs: string }) {
   const { channel, stores, area } = choice
   const query = new URLSearchParams(eligibility)
   const params = {
+    rank: filters.rank,
     brand: brand.trim(),
     minimum_protein: minimum_protein.replace(",", "."),
     maximum_price: maximum_price.replace(",", "."),
@@ -57,6 +58,15 @@ function Comparison({ group, packs }: { group: Group; packs: string }) {
         }}
       >
         <div className="market-grid">
+          {group.unit === "kg" && (
+            <label className="field">
+              Order by
+              <select value={draft.rank} onChange={(e) => set({ ...draft, rank: e.target.value })}>
+                <option value="">Price per kg</option>
+                <option value="protein_cost">Cost per 100 g protein</option>
+              </select>
+            </label>
+          )}
           <Field
             label="Brand"
             value={draft.brand}
@@ -106,12 +116,20 @@ function Comparison({ group, packs }: { group: Group; packs: string }) {
         <>
           <p role="status">
             {result.data.offers.length
-              ? "Sorted by price per " + group.unit
+              ? filters.rank
+                ? "Sorted by cost per 100 g protein."
+                : "Sorted by price per " + group.unit + "."
               : "No matching packs. Try fewer filters or another store."}{" "}
             Only packs with a known{" "}
             {group.unit === "kg" ? "weight" : group.unit === "litre" ? "volume" : "count"} can be
             compared.
           </p>
+          {filters.rank && (
+            <p>
+              Price per kg × 10 ÷ grams of protein per 100 g. Foods with unknown or zero protein
+              cannot be ranked.
+            </p>
+          )}
           <Ranked offers={result.data.offers} alternatives />
           <Pager page={result.data.pagination} select={select} />
         </>
