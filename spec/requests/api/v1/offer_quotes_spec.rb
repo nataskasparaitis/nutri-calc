@@ -21,8 +21,9 @@ RSpec.describe "Offer eligibility" do
   end
 
   it "honors an exclusive Vilnius midnight boundary and never invents a remainder price" do
-    end_time = (Time.current.in_time_zone("Vilnius") + 1.day).beginning_of_day
-    price = create(:item_price, store_item: listing, discount_price_cents: 111, valid_until: end_time, limit_packs: 1)
+    end_time = Time.find_zone!("Vilnius").local(2026, 3, 30)
+    price = create(:item_price, store_item: listing, discount_price_cents: 111,
+                   checked_at: end_time - 1.hour, valid_until: end_time, limit_packs: 1)
     options = { packs: 2, cards: [], coupons: [], price: price }
     expect(Pricing::Quote.for(**options, at: end_time - 1.second)[:total_cents]).to eq(290)
     expect(Pricing::Quote.for(**options, at: end_time)[:total_cents]).to eq(358)
