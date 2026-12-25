@@ -38,12 +38,19 @@ class Retail::Match
     tokens = [ @data[:brand], @data[:variant], @data[:name] ].join(" ").downcase.scan(/\p{L}{4,}/).uniq.first(6)
     return [] if tokens.empty?
 
-    conditions = tokens.map { |token| Item.active.where("name LIKE ?", "%#{token}%") }
-    conditions.reduce(:or).order(:id).limit(30).sort_by { |item| -score(item, tokens) }
+    # Common terms such as "duona" can fill the whole shortlist. Prioritize
+    # matching words and pack sizes before limiting the candidates we load.
+    fields = Item.arel_table
+    words = tokens.map { |token| fields[:name].matches("%#{token}%") }
+    size = @data.slice(*HasPackage::FIELDS).compact.map { |key, value| fields[key].eq(value) }
+    priority = Arel::Nodes::Case.new.when((words + size).reduce(:and)).then(0).else(1)
+    Item.active.where(words.reduce(:or)).order(priority, :id).limit(30).sort_by { |item| -score(item, tokens) }
   end
 
   def score(item, tokens)
-    tokens.count { |word| item.name.downcase.include?(word) } * 5 + evidence(item)[:agree].size
+    @key ||= Retail::ProductKey.for(@data[:name].to_s, @data)
+    exact_pack = @key == Retail::ProductKey.for(item.name, item.package_attributes)
+    (exact_pack ? 100 : 0) + tokens.count { |word| item.name.downcase.include?(word) } * 5 + evidence(item)[:agree].size
   end
 
   def evidence(item)

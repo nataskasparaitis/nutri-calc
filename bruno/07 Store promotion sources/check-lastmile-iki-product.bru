@@ -1,0 +1,23 @@
+meta {
+  name: Check LastMile IKI product
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/retail/validate
+  body: json
+  auth: none
+}
+
+body:json {
+  {"store_id":{{lastmileId}},"url":"https://www.lastmile.lt/chain/IKI/product/Grudeta-varske-7percent-350-g-256013"}
+}
+
+tests {
+  test("Supports online IKI products", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().supported).to.equal(true);
+    expect(res.getBody().store.source).to.equal("lastmile");
+  });
+}

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class RefreshPricesJob < ApplicationJob
+  around_perform { |_job, work| Retail::Client.with_session(&work) }
+
   def perform(store_id)
     store = Store.find(store_id)
     return unless reserve(store)
