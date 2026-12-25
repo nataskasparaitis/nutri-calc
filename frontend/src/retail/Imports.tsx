@@ -7,7 +7,8 @@ import { Failure } from "../api/Failure"
 import { Loading, Button, Field, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { label, useMarket } from "../prices/market"
-import { Source } from "../prices/OfferDetails"
+import { Review, useReview } from "./Review"
+import type { Row } from "./publication"
 
 type Job = {
   id: number
@@ -18,7 +19,6 @@ type Job = {
   complete: boolean
   counts: Record<string, number>
 }
-type Row = { id: number; url: string; state: string; proposal: { name?: string } | null }
 type Preview = { import: Job; rows: Row[]; pagination: Page }
 function Start() {
   const navigate = useNavigate()
@@ -120,6 +120,7 @@ function JobStatus({ id }: { id: number }) {
   const { id: user } = useAccount()
   const { all } = useMarket()
   const path = "retail_imports/" + id
+  const review = useReview(path)
   const [params, select] = useSearchParams()
   const page = Number(params.get("page"))
   const [poll, tick] = useState(true)
@@ -168,13 +169,7 @@ function JobStatus({ id }: { id: number }) {
         <Failure error={retry.error} />
         <Link to="/imports">Start another preview</Link>
       </div>
-      {rows.map((r) => (
-        <article key={r.id} className="card">
-          <strong>{r.proposal?.name || "Row #" + r.id}</strong>
-          <p>{r.state}</p>
-          <Source url={r.url} />
-        </article>
-      ))}
+      <Review review={review} rows={rows} ready={job.state === "ready"} />
       <Pager page={pagination} select={(n) => select({ page: String(n) })} />
     </>
   )

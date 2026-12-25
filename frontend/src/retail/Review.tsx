@@ -1,0 +1,168 @@
+import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { cache, type ApiError } from "../api/client"
+import { Failure } from "../api/Failure"
+import { Button, Dialog } from "../ui/controls"
+import { keys, names } from "../diary/model"
+import { FoodPhoto } from "../foods/FoodPhoto"
+import { Source } from "../prices/OfferDetails"
+import { pack, euro, conditions, when } from "../prices/format"
+import { EditRow } from "./EditRow"
+import { publish, type Row, type Selection } from "./publication"
+
+function Product({ row }: { row: Row }) {
+  const p = row.proposal
+  const price = p?.price
+  return (
+    <>
+      <div className="row">
+        <FoodPhoto source={p?.image_url} size="picker" />
+        <strong>{p?.name || "Row #" + row.id}</strong>
+      </div>
+      <div className="row spread wrap">
+        <span>
+          {row.state} · {p ? pack(p) : "No details"}
+        </span>
+        <Source url={p?.source_url || row.url} />
+      </div>
+      {p?.excluded && <small>{p.excluded}</small>}
+      {price && (
+        <div>
+          Regular {euro(price.price_cents)}{" "}
+          {(price.discount_price_cents ?? price.advertised_price_cents) != null && (
+            <strong>
+              {" "}
+              · Offer {euro(price.discount_price_cents ?? price.advertised_price_cents)}
+            </strong>
+          )}
+          <p>
+            {conditions(price)} {price.valid_from && "From " + when(price.valid_from)}{" "}
+            {price.valid_until && "Until " + when(price.valid_until)}
+          </p>
+        </div>
+      )}
+      {p && row.state === "preview" && (
+        <>
+          <small>
+            Per 100 g · {keys.map((k) => names[k] + " " + (p[`${k}_per_100g`] ?? "—")).join(" · ")}
+          </small>
+          <span>
+            {row.evidence?.conflicts.length
+              ? "Review required · " + row.evidence.conflicts.join(", ")
+              : row.evidence?.candidates[0]
+                ? "Possible match · " + row.evidence.candidates[0].name
+                : "No suggested match"}
+          </span>
+        </>
+      )}
+    </>
+  )
+}
+export function useReview(path: string) {
+  const [chosen, set] = useState<Record<number, Selection>>({})
+
+  const selected = Object.values(chosen)
+  const confirm = useMutation<{ id: number; status: string }[], ApiError>({
+    mutationFn: () => publish(path, selected),
+    onSuccess: (results) => {
+      set({})
+      for (const r of results)
+        if (r.status === "failed") set((old) => ({ ...old, [r.id]: chosen[r.id]! }))
+      void cache.invalidateQueries()
+    },
+  })
+  return { confirm, chosen, set, selected }
+}
+export function Review({
+  rows,
+  review,
+  ready,
+}: {
+  rows: Row[]
+  review: ReturnType<typeof useReview>
+  ready: boolean
+}) {
+  const { confirm, chosen, set, selected } = review
+  const [editor, edit] = useState<Row>()
+  const busy = confirm.isPending || !ready
+  const results = confirm.data ?? []
+  const statuses = [...new Set(results.map((r) => r.status))]
+  return (
+    <>
+      <div className="card stack">
+        <small>
+          Unselected rows are skipped. Select up to 100 across pages before confirming. A dash means
+          the label value is unknown.
+        </small>
+        <Button
+          disabled={busy || !selected.length || !!confirm.error?.uncertain}
+          onClick={() => confirm.mutate()}
+        >
+          {!ready
+            ? "Waiting for preview"
+            : busy
+              ? "Publishing…"
+              : "Confirm import (" + selected.length + ")"}
+        </Button>
+        <Failure error={confirm.error} />
+        {!!results.length && (
+          <p role="status">
+            {statuses
+              .map((s) => s + " · " + results.filter((r) => r.status === s).length)
+              .join(" / ")}
+          </p>
+        )}
+      </div>
+      {rows.map((r) => (
+        <article key={r.id} className="card stack">
+          <Product row={r} />
+          {results.find((x) => x.id === r.id)?.status === "failed" && (
+            <p role="alert">
+              Couldn’t publish. Review the matching decision and corrections, then retry.
+            </p>
+          )}
+          {r.state === "preview" && (
+            <div className="row wrap">
+              <Button
+                className="soft"
+                disabled={
+                  busy ||
+                  !!r.evidence?.conflicts.length ||
+                  (!chosen[r.id] && selected.length >= 100)
+                }
+                onClick={() => edit(r)}
+              >
+                {chosen[r.id] ? "Edit selection" : "Review product"}
+              </Button>
+              {chosen[r.id] && (
+                <Button
+                  className="plain"
+                  disabled={busy}
+                  onClick={() => {
+                    const next = { ...chosen }
+                    delete next[r.id]
+                    set(next)
+                  }}
+                >
+                  Skip row
+                </Button>
+              )}
+            </div>
+          )}
+        </article>
+      ))}
+      {editor && (
+        <Dialog title={editor.proposal!.name} close={() => edit(undefined)}>
+          <EditRow
+            row={editor}
+            current={chosen[editor.id]}
+            select={(s) => {
+              set({ ...chosen, [s.id]: s })
+              edit(undefined)
+            }}
+          />
+        </Dialog>
+      )}
+    </>
+  )
+}

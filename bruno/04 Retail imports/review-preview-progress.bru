@@ -25,6 +25,8 @@ tests {
       bru.setVar('reviewRevision', '');
     }
     for (const row of body.rows) {
+      expect(row).to.have.property("revision");
+      expect(row).to.have.property("linked_item_id");
       if (row.state === 'excluded') expect(row.proposal.excluded).to.be.a('string');
       const price = row.proposal?.price;
       if (price?.advertised_price_cents != null) expect(price.advertised_price_cents).to.be.above(0);

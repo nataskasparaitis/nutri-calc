@@ -106,3 +106,49 @@ test("import routes reject a shopper before reading private data", async ({ page
   await expect(page.getByText("Page not found")).toBeVisible()
   expect(reads).toEqual(0)
 })
+
+test("review selections persist across import pages and failed rows can be retried", async ({
+  page,
+}) => {
+  await mock(page)
+  await page.route("**/retail_imports/1?*", (r) => {
+    const current = Number(new URL(r.request().url()).searchParams.get("page"))
+    return r.fulfill({
+      json: {
+        import: job,
+        rows: [rows[current - 1]],
+        pagination: { ...pagination, current_page: current, total_pages: 5, per_page: 1 },
+      },
+    })
+  })
+  await page.route("**/listing_reviews", (r) => r.fulfill({ json: { revision: 7 } }))
+  let count = 0
+  await page.route("**/retail_imports/1/confirm", (r) => {
+    count++
+    const input = r.request().postDataJSON().rows
+    expect(input).toHaveLength(count === 1 ? 2 : 1)
+    expect(input[0].corrections.protein_per_100g).toEqual(9.5)
+    return r.fulfill({
+      json: {
+        results: input.map((v: { id: number }) => ({
+          id: v.id,
+          status: count === 1 && v.id === 2 ? "failed" : "created",
+        })),
+      },
+    })
+  })
+  await page.goto("/imports/1")
+  await login(page)
+  for (let i = 1; i <= 2; i++) {
+    await page.getByText("Review product", { exact: true }).click()
+    await page.getByRole("combobox", { name: "Action" }).selectOption("new")
+    await page.getByLabel("Protein (g)").fill("9,5")
+    await page.getByText("Select for import").click()
+    if (i === 1) await page.getByText("Next", { exact: true }).click()
+  }
+  await page.getByText("Confirm import (2)").click()
+  await expect(page.getByText(/Couldn’t publish/)).toBeVisible()
+  await page.getByText("Confirm import (1)").click()
+  await expect(page.getByText("created · 1", { exact: true })).toBeVisible()
+  expect(count).toEqual(2)
+})
