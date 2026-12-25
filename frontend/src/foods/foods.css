@@ -243,3 +243,52 @@ main.container:has(> .food-screen) {
     padding: 0.65rem;
   }
 }
+
+.food-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+}
+.food-views .btn {
+  font-size: 0.92rem;
+  padding-inline: 0.7rem;
+}
+.food-card {
+  position: relative;
+  min-width: 0;
+}
+.food-card .food-row:not(.food-tile) {
+  padding-right: 3rem;
+  margin-bottom: 0;
+}
+.btn.heart {
+  background: white;
+  color: var(--green-dark);
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.btn.heart[aria-pressed="true"] {
+  color: #a83053;
+  background: #fff2f5;
+}
+.food-card .heart {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.35rem;
+}
+.food-grid .food-card .heart {
+  right: 0.45rem;
+  top: 0.45rem;
+  box-shadow: 0 1px 5px #25403220;
+}
+@media (max-width: 27rem) {
+  .food-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
