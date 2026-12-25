@@ -52,8 +52,10 @@ function Row({
         </Button>
         <Button aria-label={"Comments on " + item.name} className="plain" onClick={comment}>
           <MessageCircle size={19} />
+          {item.discussion?.count}
         </Button>
       </div>
+      {item.discussion?.preview && <p className="line-comment">{item.discussion.preview}</p>}
       <LinkGrocery path={path} item={item} refresh={refresh} />
       {update.error && (
         <div role="alert">
@@ -69,6 +71,7 @@ function Row({
 
 export function GroceryItems({ listPath, revision }: { listPath: string; revision?: string }) {
   const [editing, edit] = useState<Item>()
+  const [showPurchased, togglePurchased] = useState(true)
   const [removed, remember] = useState<Item[]>([])
   const [comment, setComment] = useState<Item>()
   const { id } = useAccount()
@@ -137,7 +140,18 @@ export function GroceryItems({ listPath, revision }: { listPath: string; revisio
             return (
               <section className="grocery-group" key={String(purchased)}>
                 <h2>
-                  {purchased ? "Purchased" : "To buy"} · {items.length}
+                  {purchased ? (
+                    <Button
+                      className="plain"
+                      aria-expanded={showPurchased}
+                      onClick={() => togglePurchased(!showPurchased)}
+                    >
+                      Purchased · {items.length}{" "}
+                      <span aria-hidden="true">{showPurchased ? "−" : "+"}</span>
+                    </Button>
+                  ) : (
+                    <>To buy · {items.length}</>
+                  )}
                 </h2>
                 {!items.length && (
                   <p>
@@ -148,16 +162,17 @@ export function GroceryItems({ listPath, revision }: { listPath: string; revisio
                         : "Nothing left on this page. Check the other pages."}
                   </p>
                 )}
-                {items.map((item) => (
-                  <Row
-                    edit={() => edit(item)}
-                    comment={() => setComment(item)}
-                    key={item.id}
-                    path={path}
-                    item={item}
-                    refresh={refresh}
-                  />
-                ))}
+                {(!purchased || showPurchased) &&
+                  items.map((item) => (
+                    <Row
+                      edit={() => edit(item)}
+                      comment={() => setComment(item)}
+                      key={item.id}
+                      path={path}
+                      item={item}
+                      refresh={refresh}
+                    />
+                  ))}
               </section>
             )
           })}
@@ -186,7 +201,10 @@ export function GroceryItems({ listPath, revision }: { listPath: string; revisio
         <Comments
           path={path + "/" + comment.id + "/comments"}
           item={comment.name}
-          close={() => setComment(undefined)}
+          close={() => {
+            setComment(undefined)
+            void refresh()
+          }}
         />
       )}
     </section>

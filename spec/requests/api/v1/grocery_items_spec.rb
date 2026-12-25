@@ -31,6 +31,16 @@ RSpec.describe "Independent grocery checkboxes" do
     expect(list.grocery_items.sole.grocery_comments.sole.body).to eq("Wholegrain")
   end
 
+  it "limits previews to one short line while preserving the original comment" do
+    item = list.grocery_items.create!(name: "Bread")
+    body = "Try  this\n" + "x" * 150
+    comment = item.grocery_comments.create!(user: owner, body: body)
+    sign_in_as(member)
+    get path
+    expect(json["items"].sole["discussion"]["preview"]).to eq("Try this " + "x" * 88 + "...")
+    expect(comment.reload.body).to eq(body)
+  end
+
   it "counts outstanding groceries across page boundaries" do
     sign_in_as(member)
     list.grocery_items.insert_all!(101.times.map { |i| { name: "Product #{i}", purchased: i < 100 } })
@@ -52,6 +62,9 @@ RSpec.describe "Independent grocery checkboxes" do
     post url, params: { body: "Buy two" }
     sign_in_as(member)
     post url, params: { body: "We have some" }
+    get path
+    expect(json["items"].first["discussion"]).to eq("count" => 2, "preview" => "We have some")
+    expect(json["items"].last["discussion"]).to be_nil
     patch "#{path}/#{apple.id}", params: { purchased: true }, as: :json
     get url
     expect(json["comments"].pluck("nickname")).to eq([ owner.nickname, member.nickname ])

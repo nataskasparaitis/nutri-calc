@@ -2,7 +2,8 @@
   align-items: flex-end;
 }
 .grocery-form > .field {
-  flex: 1 1 11rem;
+  flex: 1 1 7rem;
+  min-width: 0;
 }
 .grocery-line {
   border-bottom: 1px solid var(--line);
@@ -33,4 +34,50 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.grocery-line > .row {
+  gap: 0.2rem;
+}
+.grocery-line > .row .btn {
+  padding-inline: 0.4rem;
+  min-width: 44px;
+}
+.line-comment {
+  background: var(--paper);
+  font-size: 0.92rem;
+  padding: 0.45rem 0.7rem;
+  border-left: 3px solid var(--green);
+  overflow-wrap: anywhere;
+}
+.list-options summary {
+  color: var(--green-dark);
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-weight: 650;
+}
+@media (max-width: 30rem) {
+  .grocery-form {
+    gap: 0.5rem;
+  }
+  .grocery-form .btn {
+    padding-inline: 0.55rem;
+    min-height: 50px;
+  }
+  .grocery-form input {
+    min-width: 0;
+  }
+}
+
+.grocery-line {
+  position: relative;
+}
+.grocery-line:has(.price-link) > .row {
+  padding-right: 2.9rem;
+}
+.price-link {
+  position: absolute;
+  right: 0;
+  top: 0.5rem;
+  padding-inline: 0.5rem;
 }

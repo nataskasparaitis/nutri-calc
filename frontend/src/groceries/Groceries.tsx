@@ -121,27 +121,30 @@ function Owner({ list }: { list: List }) {
     void navigate("/groceries", { replace: true })
   })
   return (
-    <div className="row wrap">
-      <Button icon={Pencil} className="soft" onClick={() => show("rename")}>
-        Rename
-      </Button>
-      <Button icon={Trash2} className="plain" onClick={() => show("delete")}>
-        Delete list
-      </Button>
-      {action === "rename" && <ListForm list={list} close={() => show(undefined)} />}
-      {action === "delete" && (
-        <Confirm
-          title="Delete grocery list?"
-          action="Delete for everyone"
-          busy={remove.isPending}
-          cancel={() => show(undefined)}
-          confirm={() => remove.mutate(undefined)}
-        >
-          <p>Delete {list.name}, all its items and all comments for everyone on the list?</p>
-          <Failure error={remove.error} />
-        </Confirm>
-      )}
-    </div>
+    <details className="list-options">
+      <summary>List options</summary>
+      <div className="row wrap">
+        <Button icon={Pencil} className="soft" onClick={() => show("rename")}>
+          Rename
+        </Button>
+        <Button icon={Trash2} className="plain" onClick={() => show("delete")}>
+          Delete list
+        </Button>
+        {action === "rename" && <ListForm list={list} close={() => show(undefined)} />}
+        {action === "delete" && (
+          <Confirm
+            title="Delete grocery list?"
+            action="Delete for everyone"
+            busy={remove.isPending}
+            cancel={() => show(undefined)}
+            confirm={() => remove.mutate(undefined)}
+          >
+            <p>Delete {list.name}, all its items and all comments for everyone on the list?</p>
+            <Failure error={remove.error} />
+          </Confirm>
+        )}
+      </div>
+    </details>
   )
 }
 
@@ -168,11 +171,11 @@ function Details({ id }: { id: string }) {
         <>
           <div className="row wrap spread">
             <h1>{list.name}</h1>
-            {list.user_id === user.id && <Owner list={list} />}
             <Members path={path + "/" + id} owner={list.user_id === user.id} />
           </div>
           {result.error && <Failure error={result.error} retry={result.refetch} />}
           <GroceryItems listPath={path + "/" + id} revision={result.data?.revision} />
+          {list.user_id === user.id && <Owner list={list} />}
         </>
       )}
     </>
