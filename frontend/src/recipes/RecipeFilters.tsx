@@ -7,6 +7,7 @@ import { useAccount } from "../auth/session"
 import { SearchList } from "../foods/FoodPicker"
 import type { Food } from "../foods/food"
 import { Button, Dialog, Field } from "../ui/controls"
+import { diaryQuery } from "../diary/portion"
 import { withPage } from "../ui/pageParams"
 
 function IngredientChip({ id, remove }: { id: string; remove: () => void }) {
@@ -25,6 +26,7 @@ export function RecipeFilters() {
   const user = useAccount()
   const [params, update] = useSearchParams()
   const ids = ingredients(params)
+  const context = new URLSearchParams(diaryQuery(params.toString(), params.get("log") === "1"))
   const [picking, setPicker] = useState(false)
   const [term, set] = useState(params.get("search") ?? "")
   function apply(nextIds: string[], bounds = limits(params).clean) {
@@ -33,6 +35,7 @@ export function RecipeFilters() {
     else next.delete("search")
     if (nextIds.length) next.set("item_ids", nextIds.join(","))
     else next.delete("item_ids")
+    context.forEach((value, key) => next.set(key, value))
     void update(next)
   }
   return (
@@ -60,7 +63,7 @@ export function RecipeFilters() {
           onClick={() => setPicker(true)}
           disabled={ids.length >= 50}
         >
-          Add ingredient
+          Must include…
         </Button>
       </form>
       <div className="row wrap">
@@ -68,7 +71,7 @@ export function RecipeFilters() {
       </div>
       {!!ids.length && (
         <div className="row wrap">
-          <strong>Must include</strong>
+          <strong>Required ingredients</strong>
           {ids.map((id) => (
             <IngredientChip key={id} id={id} remove={() => apply(ids.filter((n) => n !== id))} />
           ))}
@@ -81,7 +84,7 @@ export function RecipeFilters() {
             className="plain"
             onClick={() => {
               set("")
-              void update({})
+              void update(context)
             }}
           >
             Clear filters

@@ -29,14 +29,28 @@ export function limits(input: URLSearchParams) {
 
 type Props = { params: URLSearchParams; apply: (next: URLSearchParams) => void }
 export function NutritionFilters({ params, apply }: Props) {
+  const [more, showMore] = useState(false)
   const [draft, set] = useState<URLSearchParams>()
   const current = limits(params).clean ?? new URLSearchParams()
   const result = limits(draft ?? current)
   return (
     <>
-      <Button icon={SlidersHorizontal} className="soft" onClick={() => set(current)}>
+      <Button
+        icon={SlidersHorizontal}
+        className="soft"
+        onClick={() => {
+          showMore(
+            keys.some(
+              (k) =>
+                k !== "protein" && k !== "calories" && fields.some((f) => current.has(f + "_" + k)),
+            ),
+          )
+          set(current)
+        }}
+      >
         Nutrients
       </Button>
+      {!!current.size && <small>Per whole recipe</small>}
       {keys.map((k) =>
         fields.map((field) => {
           const name = field + "_" + k
@@ -77,8 +91,8 @@ export function NutritionFilters({ params, apply }: Props) {
               Leave either limit blank for no restriction. Recipes missing a selected nutrient are
               excluded.
             </small>
-            {keys.map((k) => (
-              <div key={k} className="pair">
+            {(["protein", "calories", ...(more ? keys.slice(2) : [])] as Nutrient[]).map((k) => (
+              <div key={k} className="pair nutrient-bounds">
                 {fields.map((field) => {
                   const name = field + "_" + k
                   return (
@@ -97,6 +111,11 @@ export function NutritionFilters({ params, apply }: Props) {
                 })}
               </div>
             ))}
+            {!more && (
+              <Button className="plain" onClick={() => showMore(true)}>
+                More nutrients
+              </Button>
+            )}
             {result.error && <p role="alert">{result.error}</p>}
             <Button type="submit" disabled={!result.clean}>
               Apply limits

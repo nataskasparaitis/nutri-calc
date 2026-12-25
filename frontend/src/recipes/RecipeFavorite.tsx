@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import { useContext } from "react"
 import { Account } from "../auth/session"
 import { Heart } from "lucide-react"
@@ -10,9 +10,12 @@ import { useAccount } from "../auth/session"
 type Props = { id: number; page?: { memberships: Record<number, number> } | null }
 export function RecipeFavorite({ id, page }: Props) {
   const user = useContext(Account)
+  const { search } = useLocation()
+  const query = new URLSearchParams(search)
+  query.set("signin", "1")
   if (!user)
     return (
-      <Link className="btn soft" to={"/public/recipes/" + id + "?signin=1"}>
+      <Link className="btn soft" to={"/public/recipes/" + id + "?" + query}>
         Sign in to favorite
       </Link>
     )
