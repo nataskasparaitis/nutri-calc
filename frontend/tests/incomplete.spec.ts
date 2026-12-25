@@ -1,0 +1,17 @@
+import { test, expect } from "@playwright/test"
+import { isolated, login } from "./helpers"
+test("missing nutrients label entries and leave gaps in the trend", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/?date=2025-03-30")
+  await login(page)
+  await expect(page.getByText("Missing Fiber", { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole("row", { name: /Protein/ })).toContainText("1250 g")
+  await page.goto("/progress?from=2025-03-29&to=2025-03-30")
+  await page.getByLabel("Nutrient", { exact: true }).selectOption("fiber")
+  const partial = page.getByRole("button", { name: "2025-03-30, Unknown (partial)" })
+  await expect(partial).toBeVisible()
+  await expect(partial.locator("i")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "2025-03-29, 0 g" })).toBeVisible()
+  await page.getByLabel("Nutrient", { exact: true }).selectOption("carbohydrate")
+  await expect(page.getByRole("button", { name: "2025-03-30, 0 g" })).toBeVisible()
+})

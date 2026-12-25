@@ -38,3 +38,10 @@ export const entriesPath = (id: number, day: string, page: number) =>
   "users/" + id + "/food_log_entries?eaten_on=" + day + "&page=" + page
 export const amount = (value: number | null | undefined, unit = "g") =>
   value == null ? "Unknown" : value + " " + unit
+
+export function missing(values: Nutrition | null) {
+  return keys
+    .filter((k) => values?.[k] == null)
+    .map((k) => names[k])
+    .join(", ")
+}

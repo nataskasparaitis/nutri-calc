@@ -12,9 +12,11 @@ export type Day = {
 export function History({ days }: { days: Day[] }) {
   const [metric, select] = useState<Nutrient>("calories")
   const [table, toggle] = useState(false)
-  const [selected, inspect] = useState(days.at(-1))
+  const [date, inspect] = useState(days.at(-1)?.date)
+  const selected = days.find((d) => d.date === date)
   const max = Math.max(1, ...days.map((d) => d.totals[metric] ?? 0))
   function label(d: Day) {
+    if (d.missing_counts[metric] && !d.totals[metric]) return "Unknown (partial)"
     return (
       amount(d.totals[metric], metric === "calories" ? "kcal" : "g") +
       (d.missing_counts[metric] ? " (partial)" : "")
@@ -28,16 +30,20 @@ export function History({ days }: { days: Day[] }) {
           {table ? "Show chart" : "Show table"}
         </Button>
       </div>
-      <label className="field">
-        Nutrient
-        <select value={metric} onChange={(e) => select(e.target.value as Nutrient)}>
+      <div className="field">
+        <label htmlFor="trend-nutrient">Nutrient</label>
+        <select
+          id="trend-nutrient"
+          value={metric}
+          onChange={(e) => select(e.target.value as Nutrient)}
+        >
           {keys.map((k) => (
             <option key={k} value={k}>
               {names[k]}
             </option>
           ))}
         </select>
-      </label>
+      </div>
       {table ? (
         <div className="report-scroll" tabIndex={0} role="region" aria-label="Daily values">
           <table className="report">
@@ -68,17 +74,21 @@ export function History({ days }: { days: Day[] }) {
                 key={d.date}
                 aria-label={d.date + ", " + label(d)}
                 aria-pressed={selected?.date === d.date}
-                onClick={() => inspect(d)}
+                onClick={() => inspect(d.date)}
                 ref={(node) => {
                   if (node && i === days.length - 1 && node.parentElement && selected === d)
                     node.parentElement.scrollLeft = node.parentElement.scrollWidth
                 }}
               >
                 <span>
-                  <i
-                    className={d.missing_counts[metric] ? "partial" : ""}
-                    style={{ height: (100 * (d.totals[metric] ?? 0)) / max + "%" }}
-                  />
+                  {!!d.missing_counts[metric] && !d.totals[metric] ? (
+                    <strong aria-hidden="true">?</strong>
+                  ) : (
+                    <i
+                      className={d.missing_counts[metric] ? "partial" : ""}
+                      style={{ height: (100 * (d.totals[metric] ?? 0)) / max + "%" }}
+                    />
+                  )}
                 </span>
                 <small>
                   {d.date.slice(8)}
