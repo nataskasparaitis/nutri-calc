@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { pageNumber, withPage } from "../ui/pageParams"
 import { ImagePlus } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -8,11 +8,14 @@ import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Button, Dialog, Empty, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
-import { RecipePhoto, type RecipeImages } from "./RecipePhoto"
+import { RecipeForm } from "./RecipeForm"
+import { type Recipe, recipesPath } from "./model"
+import { RecipePhoto } from "./RecipePhoto"
 import "./recipes.css"
 
-type Recipe = RecipeImages & { id: number; name: string }
-type Results = { recipes: Recipe[]; pagination: Page }
+type Results = ({ recipes: Recipe[] } | { favorite_recipes: { id: number; recipe: Recipe }[] }) & {
+  pagination: Page
+}
 
 function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
   const user = useAccount()
@@ -93,36 +96,91 @@ export function Recipes() {
   const [params, setParams] = useSearchParams()
   const page = pageNumber(params)
   const [editing, setEditing] = useState<Recipe>()
-  const results = useRead<Results>(user.id, "users/" + user.id + "/recipes?page=" + page)
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const [creating, create] = useState(false)
+  const favorites = params.get("view") === "favorites"
+  const path = favorites ? "users/" + user.id + "/favorite_recipes" : recipesPath(user.id)
+  const results = useRead<Results>(user.id, path + "?page=" + page)
+  const recipes = results.data
+    ? "recipes" in results.data
+      ? results.data.recipes
+      : results.data.favorite_recipes.map((f) => f.recipe)
+    : []
+  function switchView(show: boolean) {
+    const next = withPage(params, 1)
+    if (show) next.set("view", "favorites")
+    else next.delete("view")
+    void setParams(next)
+  }
   return (
     <div className="stack">
-      <h1>My recipes</h1>
+      <div className="row spread wrap">
+        <h1>My recipes</h1>
+        <Button onClick={() => create(true)}>New recipe</Button>
+      </div>
+      <div className="row wrap">
+        <Button
+          className={favorites ? "plain" : "soft"}
+          aria-pressed={!favorites}
+          onClick={() => switchView(false)}
+        >
+          My collection
+        </Button>
+        <Button
+          className={favorites ? "soft" : "plain"}
+          aria-pressed={favorites}
+          onClick={() => switchView(true)}
+        >
+          Favorites
+        </Button>
+      </div>
+      {creating && (
+        <RecipeForm
+          close={() => create(false)}
+          saved={(id) => void navigate("/recipes/" + id + search)}
+        />
+      )}
+
       {results.isPending && <Loading>Loading recipes…</Loading>}
       <Failure error={results.error} retry={results.refetch} />
       {results.data && (
         <>
           {results.data.pagination.total_entries === 0 && (
-            <Empty title="No recipes yet">
+            <Empty title={favorites ? "No favorite recipes yet" : "No recipes yet"}>
               <p>
-                Saved recipes will appear here with your photo or a selection of ingredient photos.
+                {favorites
+                  ? "Open a recipe and choose Favorite to save it here."
+                  : "Start a recipe, then add ingredients and a photo."}
               </p>
             </Empty>
           )}
           <div className="recipe-gallery">
-            {results.data.recipes.map((recipe) => (
+            {recipes.map((recipe) => (
               <article key={recipe.id} className="recipe-card">
-                <RecipePhoto recipe={recipe} />
-                <h2>{recipe.name}</h2>
-                <Button
-                  className="soft"
-                  aria-label={
-                    (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
+                <Link
+                  className="recipe-link"
+                  to={
+                    (recipe.user_id === user.id ? "/recipes/" : "/public/recipes/") +
+                    recipe.id +
+                    search
                   }
-                  onClick={() => setEditing(recipe)}
                 >
-                  <ImagePlus size={18} />
-                  {recipe.image_url ? "Edit photo" : "Add photo"}
-                </Button>
+                  <RecipePhoto recipe={recipe} />
+                  <h2>{recipe.name}</h2>
+                </Link>
+                {recipe.user_id === user.id && (
+                  <Button
+                    className="soft"
+                    aria-label={
+                      (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
+                    }
+                    onClick={() => setEditing(recipe)}
+                  >
+                    <ImagePlus size={18} />
+                    {recipe.image_url ? "Edit photo" : "Add photo"}
+                  </Button>
+                )}
               </article>
             ))}
           </div>

@@ -21,6 +21,9 @@ import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
 const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
+const RecipeDetails = lazy(() =>
+  import("./recipes/RecipeDetails").then((m) => ({ default: m.RecipeDetails })),
+)
 const Recipes = lazy(() =>
   import("./recipes/Recipes").then((module) => ({ default: module.Recipes })),
 )
@@ -106,6 +109,22 @@ function Site() {
             }
           />
           <Route path="/foods/*" element={<FoodPicker />} />
+          <Route
+            path="/public/recipes/:id"
+            element={
+              <Suspense fallback={<Loading />}>
+                <RecipeDetails shared />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/recipes/:id"
+            element={
+              <Suspense fallback={<Loading />}>
+                <RecipeDetails />
+              </Suspense>
+            }
+          />
           <Route
             path="/recipes"
             element={
