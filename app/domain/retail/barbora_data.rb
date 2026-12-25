@@ -20,6 +20,11 @@ class Retail::BarboraData
     @objects ||= @values.grep(Hash).map { |row| expand(row) }
   end
 
+  def image(row)
+    index = Array(row["imagesOriginal"]).first
+    @values[index] if index.is_a?(Integer) && index >= 0
+  end
+
   def expand(row)
     row.each_with_object({}) do |(key, index), result|
       next unless key.match?(/\A_\d+\z/) && index.is_a?(Integer) && index >= 0

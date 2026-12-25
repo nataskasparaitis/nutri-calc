@@ -32,6 +32,9 @@ class CatalogRun < ApplicationRecord
   def checkpoint!(token)
     with_lock do
       raise Interrupted unless state == "running" && lease == token
+      # Serialize only the short publication transaction across store workers.
+      # Take the lock before MySQL establishes its consistent read snapshot.
+      Store.order(:id).lock.first if operation == "import"
       raise Conflict unless user&.admin? && store.enabled?
 
       self.elapsed_ms += ((Time.current - updated_at) * 1000).round.clamp(0, 600_000)

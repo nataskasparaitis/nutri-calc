@@ -83,6 +83,18 @@ Unreported nutrients stay null. In daily, history and summary responses, `missin
 Run `ruby bin/rails db:seed` after migrating to create the six store directory entries. A store ID identifies one source and area. An empty area denotes the national listing. Prices are in euro cents and unit rates are in euros. A check stays fresh for at most 48 hours. A missing value conveys unknown data. Never use zero as a placeholder.
 
 - Bruno folders 01–07 set up a catalog item, two listings and price observations. They cover exact comparisons, alternative foods, promotion sources and an admin import preview. Folder 08 contains individual requests that skip automatic collection runs.
+### Repeatable catalog runs
+
+Run `bin/rails catalog:status` for recent checkpoints and `bin/rails catalog:duplicates` to review possible duplicates. Both commands are read-only.
+
+Set `ADMIN_EMAIL` in your shell to the address of an existing administrator. Run `bin/rails "catalog:import[rimi]"` to preview one source or `bin/rails catalog:import` for all enabled national sources. Valid sources are `rimi`, `barbora`, `lastmile` (IKI online), `maxima`, `iki` and `lidl`. The latter three cover individual promotions only.
+
+The default preview writes progress records only. Set `APPLY=1` for the command that should publish, then unset it. A new run discovers additions and skips existing store codes. Unknown nutrition stays blank. Uncertain matches are held for review.
+
+Use `bin/rails "catalog:pause[42]"`, `bin/rails "catalog:resume[42]"` or `bin/rails "catalog:cancel[42]"` with the run ID from status. Resume keeps the original preview or publish mode. Completed listings survive a restart. Incomplete discovery may re-read indexes. The database ignores repeated listing IDs. Paused jobs reserve their store until resumed or cancelled. A worker silent for ten minutes can be reclaimed.
+
+### Individual retailer previews
+
 - Start a private preview with `POST /retail_imports` using `store_id`, `url` and `max_products` (defaults to five). Development runs Active Job in process. Production needs Solid Queue workers and the recurring scheduler. Check `GET /retail_imports/:id` until ready. Check the completion flag, row states, missing nutrients and conflicts. The retry endpoint only retries failures.
 - Use `GET /listing_reviews` for the queue. Choose `link` to keep an existing item, `separate` to create one or `reject` to reject a candidate. Include the current revision when replacing a decision. For publication send the review revision and import row ID to `POST /retail_imports/:id/confirm`. Check each result. Corrections can supply a name, image URL, barcode, package fields or nutrient values for a new item. Existing catalog edits are preserved.
 - Rimi and Barbora use public grocery pages. IKI, Maxima and Lidl use individually priced promotions with bounded validity. Unclear offers, unsupported markup and missing coverage can appear in the preview. LastMile accepts public IKI product links for the online catalog only. It verifies the IKI seller and product code. Prices and stock can vary by delivery address, so area-specific LastMile imports remain disabled. Per-volume nutrition is never treated as per-weight nutrition. The directory reports `imports_available` per source.
