@@ -100,6 +100,37 @@ test("regular users can log foods but cannot open the creation form", async ({ p
   }
 })
 
+test("gallery and price picker show the ARIMEX pack once and keep both olive weights", async ({
+  page,
+}) => {
+  const nuts = "Anakardžių riešutai ARIMEX"
+  const olives = "Alyvuogės KALAMATA su kauliukais 300g/175g"
+  const items = [
+    { id: 1, name: nuts + ", 300g", package_weight_grams: 300, calories_per_100g: 603 },
+    { id: 2, name: olives, package_weight_grams: 175, calories_per_100g: 114 },
+  ]
+  await page.route("**/api/v1/items?*", (route) =>
+    route.fulfill({
+      json: {
+        items,
+        pagination: { current_page: 1, total_pages: 1, total_entries: items.length },
+      },
+    }),
+  )
+  await page.goto("/foods")
+  await register(page)
+  async function checkLabels() {
+    const card = page.getByRole("button", { name: /Anakardžių/ })
+    await expect(card.getByText(nuts, { exact: true })).toBeVisible()
+    await expect(card.getByText("300 g · 603 kcal per 100 g")).toBeVisible()
+    await expect(page.getByText(olives, { exact: true })).toBeVisible()
+  }
+  await checkLabels()
+  await page.goto("/prices")
+  await page.getByRole("button", { name: "Find a food to compare" }).click()
+  await checkLabels()
+})
+
 test("failed and missing photos leave selectable foods with an icon", async ({ page }) => {
   await page.route("https://images.invalid/missing", (route) =>
     route.fulfill({ status: 404, contentType: "text/plain", body: "Image not found" }),
