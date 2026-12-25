@@ -100,7 +100,7 @@ test("regular users can log foods but cannot open the creation form", async ({ p
   }
 })
 
-test("gallery and price picker show the ARIMEX pack once and keep both olive weights", async ({
+test("gallery and price picker show only known values and preserve distinct weights", async ({
   page,
 }) => {
   const nuts = "Anakardžių riešutai ARIMEX"
@@ -108,6 +108,15 @@ test("gallery and price picker show the ARIMEX pack once and keep both olive wei
   const items = [
     { id: 1, name: nuts + ", 300g", package_weight_grams: 300, calories_per_100g: 603 },
     { id: 2, name: olives, package_weight_grams: 175, calories_per_100g: 114 },
+    {
+      id: 3,
+      name: "Eggplant, 225 g",
+      package_weight_grams: 225,
+      calories_per_100g: null,
+      protein_per_100g: 1,
+    },
+    { id: 4, name: "Cabbage", calories_per_100g: null },
+    { id: 5, name: "Salt", package_weight_grams: 250, calories_per_100g: 0 },
   ]
   await page.route("**/api/v1/items?*", (route) =>
     route.fulfill({
@@ -117,15 +126,24 @@ test("gallery and price picker show the ARIMEX pack once and keep both olive wei
       },
     }),
   )
+  await page.route("**/api/v1/items/3", (route) => route.fulfill({ json: { item: items[2] } }))
   await page.goto("/foods")
   await register(page)
+  const eggplant = page.getByRole("button", { name: /Eggplant/ })
   async function checkLabels() {
     const card = page.getByRole("button", { name: /Anakardžių/ })
     await expect(card.getByText(nuts, { exact: true })).toBeVisible()
     await expect(card.getByText("300 g · 603 kcal per 100 g")).toBeVisible()
     await expect(page.getByText(olives, { exact: true })).toBeVisible()
+    await expect(eggplant.locator("small")).toHaveText("225 g")
+    const cabbage = page.getByRole("button", { name: "Cabbage", exact: true })
+    await expect(cabbage).toBeVisible()
+    await expect(cabbage.locator("small")).toHaveCount(0)
+    await expect(page.getByText("250 g · 0 kcal per 100 g", { exact: true })).toBeVisible()
   }
   await checkLabels()
+  await eggplant.click()
+  await expect(page.locator(".portion-form .calories dd")).toHaveText("Unknown")
   await page.goto("/prices")
   await page.getByRole("button", { name: "Find a food to compare" }).click()
   await checkLabels()

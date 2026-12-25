@@ -54,14 +54,14 @@ export const cents = (s: string) =>
   /^\d{1,7}([.,]\d{1,2})?$/.test(s) && Number(s.replace(",", ".")) <= 1000000
     ? Math.round(Number(s.replace(",", ".")) * 100)
     : null
-export const pack = (p: Pack) =>
+export const pack = (p: Pack, fallback = "Pack size unknown") =>
   [
     p.package_weight_grams && p.package_weight_grams + " g",
     p.package_volume_ml && p.package_volume_ml + " ml",
     p.package_count && p.package_count + " pcs",
   ]
     .filter(Boolean)
-    .join(" · ") || "Pack size unknown"
+    .join(" · ") || fallback
 export const when = (date: string) =>
   new Date(date).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
 export const conditions = (c: Conditions) =>

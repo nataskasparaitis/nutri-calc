@@ -1,6 +1,5 @@
 import { asMeal, diaryQuery } from "../diary/portion"
-import { displayName, foodCount } from "./displayName"
-import { pack } from "../prices/format"
+import { displayName, foodCount, foodSummary } from "./displayName"
 import { Barcode } from "./Barcode"
 import {
   FavoriteButton,
@@ -18,7 +17,7 @@ import { useFoodFilters } from "./filters"
 import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
 import { Log } from "../diary/Log"
-import { amount, mealName } from "../diary/model"
+import { mealName } from "../diary/model"
 import { Button, Loading, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { type Food, perHundred } from "./food"
@@ -28,18 +27,13 @@ import "./foods.css"
 const FoodEditor = lazy(() => import("./Manage").then((module) => ({ default: module.FoodEditor })))
 const Manage = lazy(() => import("./Manage").then((module) => ({ default: module.Manage })))
 function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
+  const summary = foodSummary(food)
   return (
     <span className={"food-name food-name-" + size}>
       <FoodPhoto source={food.image_url} size={size} />
       <span>
         <strong>{displayName(food.name, food)}</strong>
-        <small>
-          {food.package_weight_grams || food.package_count || food.package_volume_ml
-            ? pack(food) + " · "
-            : null}
-          {amount(food.calories_per_100g, "kcal")} per 100 g
-          {food.serving_name && " · " + food.serving_name + " (" + food.serving_grams + " g)"}
-        </small>
+        {summary && <small>{summary}</small>}
       </span>
     </span>
   )

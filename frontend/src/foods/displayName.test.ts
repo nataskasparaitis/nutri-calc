@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { displayName, foodCount } from "./displayName"
+import { displayName, foodCount, foodSummary } from "./displayName"
 
 test("only moves an equivalent trailing size to the pack line", () => {
   expect(displayName("Grūdėta varškė, 7 %, 200 g", { package_weight_grams: 200 })).toBe(
@@ -39,6 +39,26 @@ test.each([
 ])("keeps ambiguous or distinct sizes in %s", (name) => {
   expect(displayName(name, { package_weight_grams: 100 })).toBe(name)
 })
+test.each([
+  [{ package_weight_grams: 300, calories_per_100g: 603 }, "300 g · 603 kcal per 100 g"],
+  [{ package_weight_grams: 225, calories_per_100g: null }, "225 g"],
+  [{ package_count: 6, calories_per_100g: null }, "6 pcs"],
+  [{ package_volume_ml: 500, calories_per_100g: 0 }, "500 ml · 0 kcal per 100 g"],
+  [{ calories_per_100g: 275 }, "275 kcal per 100 g"],
+  [{ calories_per_100g: 0 }, "0 kcal per 100 g"],
+  [{ calories_per_100g: null }, ""],
+])("formats only available food card details for %j", (food, expected) => {
+  expect(foodSummary(food)).toBe(expected)
+})
+
+test("keeps serving information with known energy and never substitutes it for package size", () => {
+  const serving = { serving_name: "Slice", serving_grams: 40 }
+  expect(foodSummary({ ...serving, calories_per_100g: 210 })).toBe(
+    "210 kcal per 100 g · Slice (40 g)",
+  )
+  expect(foodSummary({ ...serving, calories_per_100g: null })).toBe("")
+})
+
 test("groups counts and uses singular for one result", () => {
   expect([0, 1, 22786].map(foodCount)).toEqual(["0 foods", "1 food", "22,786 foods"])
 })
