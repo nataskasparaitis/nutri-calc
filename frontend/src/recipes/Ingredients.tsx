@@ -1,0 +1,157 @@
+import { useState } from "react"
+import { cache, useRead, useWrite, type Page } from "../api/client"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { Button, Field, Dialog, Loading } from "../ui/controls"
+import { Pager } from "../ui/Pager"
+import { positive, type Food } from "../foods/food"
+import { SearchList } from "../foods/FoodPicker"
+import { FoodPhoto } from "../foods/FoodPhoto"
+
+type Ingredient = { id: number; item: Food; grams: number }
+type Data = { recipe_items: Ingredient[]; pagination: Page }
+type Choice = { item: Food; line?: Ingredient }
+
+export function Ingredients({ path }: { path: string }) {
+  const { id } = useAccount()
+  const [page, select] = useState(1)
+  const [picking, setPicker] = useState(false)
+  const [choice, choose] = useState<Choice>()
+  const base = path + "/recipe_items"
+  const result = useRead<Data>(id, base + "?page=" + page)
+  function close() {
+    choose(undefined)
+    setPicker(false)
+  }
+  const lines = result.data?.recipe_items ?? []
+  return (
+    <section className="card stack">
+      <div className="row wrap spread">
+        <h2>Ingredients</h2>
+        <Button onClick={() => setPicker(true)}>Add ingredient</Button>
+      </div>
+      {result.isPending ? (
+        <Loading />
+      ) : result.error ? (
+        <Failure error={result.error} retry={result.refetch} />
+      ) : (
+        <>
+          {!result.data.pagination.total_entries && (
+            <p>Add foods and their raw weights to calculate nutrition.</p>
+          )}
+          {lines.map((line) => (
+            <div key={line.id} className="row spread">
+              <div className="row">
+                <FoodPhoto source={line.item.image_url} size="diary" />
+                <div>
+                  <strong>{line.item.name}</strong>
+                  <br />
+                  {line.grams} g
+                </div>
+              </div>
+              <Button
+                className="soft"
+                aria-label={"Edit " + line.item.name}
+                onClick={() => choose({ item: line.item, line })}
+              >
+                Edit
+              </Button>
+            </div>
+          ))}
+          <Pager page={result.data.pagination} select={select} />
+        </>
+      )}
+      {choice ? (
+        <IngredientForm
+          {...choice}
+          path={base}
+          close={close}
+          done={(removed) => {
+            if (removed && page > 1 && lines.length === 1) select(page - 1)
+            close()
+            void cache.invalidateQueries({ queryKey: [id] })
+          }}
+        />
+      ) : (
+        picking && (
+          <Dialog title="Choose an ingredient" close={close}>
+            <SearchList
+              active
+              choose={(itemId, item) =>
+                choose({ item, line: lines.find((l) => l.item.id === itemId) })
+              }
+            />
+          </Dialog>
+        )
+      )}
+    </section>
+  )
+}
+
+function IngredientForm({
+  path,
+  item,
+  line,
+  close,
+  done,
+}: Choice & { path: string; close: () => void; done: (removed: boolean) => void }) {
+  const [value, setValue] = useState(line ? String(line.grams) : "")
+  const [confirm, ask] = useState(false)
+  const url = path + (line ? "/" + line.id : "")
+  const save = useWrite(url, line ? "PATCH" : "POST", () => done(false))
+  const remove = useWrite(url, "DELETE", () => done(true))
+  const grams = positive(value.trim())
+  const busy = save.isPending || remove.isPending
+  const valid = !!grams && !busy && line?.grams !== grams
+  return (
+    <Dialog
+      title={confirm ? "Remove ingredient?" : line ? "Edit ingredient" : "Add ingredient"}
+      close={() => {
+        if (!busy) close()
+      }}
+    >
+      <p>{item.name}</p>
+      {confirm ? (
+        <div className="row wrap">
+          <Button className="soft" disabled={busy} onClick={() => ask(false)}>
+            Cancel
+          </Button>
+          <Button className="danger" disabled={busy} onClick={() => remove.mutate(undefined)}>
+            Remove
+          </Button>
+          <Failure error={remove.error} />
+        </div>
+      ) : (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (valid) save.mutate({ grams, ...(!line && { item_id: item.id }) })
+          }}
+        >
+          <Field
+            label="Ingredient weight (g)"
+            value={value}
+            inputMode="decimal"
+            disabled={busy}
+            onChange={(e) => setValue(e.target.value)}
+            error={value && !grams ? "Use a positive weight with up to two decimals." : undefined}
+          />
+          {save.error?.field("item_id") ? (
+            <p role="alert">Already in this recipe. Edit its weight in the ingredient list.</p>
+          ) : (
+            <Failure error={save.error} />
+          )}
+          <Button disabled={!valid} type="submit">
+            Save ingredient
+          </Button>
+          {line && (
+            <Button disabled={busy} className="plain" onClick={() => ask(true)}>
+              Remove ingredient
+            </Button>
+          )}
+        </form>
+      )}
+    </Dialog>
+  )
+}

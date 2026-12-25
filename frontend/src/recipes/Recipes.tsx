@@ -116,7 +116,7 @@ export function Recipes() {
   return (
     <div className="stack">
       <div className="row spread wrap">
-        <h1>My recipes</h1>
+        <h1>{params.get("log") === "1" ? "Choose a recipe" : "My recipes"}</h1>
         <Button onClick={() => create(true)}>New recipe</Button>
       </div>
       <div className="row wrap">
@@ -138,7 +138,9 @@ export function Recipes() {
       {creating && (
         <RecipeForm
           close={() => create(false)}
-          saved={(id) => void navigate("/recipes/" + id + search)}
+          saved={(id) =>
+            void navigate("/recipes/" + id + (params.get("log") === "1" ? "" : search))
+          }
         />
       )}
 

@@ -6,7 +6,11 @@ export type Draft = { date: string; meal: string; unit: "grams" | "servings"; qu
 export function asMeal(input: string | null): Meal | null {
   return meals.find((m) => m === input) ?? null
 }
-export function portion(draft: Draft, food: Food) {
+export function portion(
+  draft: Draft,
+  food: Pick<Food, "id" | "serving_grams">,
+  source: "recipe_id" | "item_id" = "item_id",
+) {
   const n = positive(draft.quantity)
   if (!n || !isDay(draft.date)) return null
   const { unit } = draft
@@ -19,6 +23,6 @@ export function portion(draft: Draft, food: Food) {
   const meal = asMeal(draft.meal)
   return {
     grams: hundredths / 100,
-    body: { item_id: food.id, eaten_on: draft.date, ...(meal && { meal }), [unit]: n },
+    body: { [source]: food.id, eaten_on: draft.date, ...(meal && { meal }), [unit]: n },
   }
 }
