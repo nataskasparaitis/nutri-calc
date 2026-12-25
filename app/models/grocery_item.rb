@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class GroceryItem < ApplicationRecord
-  belongs_to :grocery_list
+  belongs_to :grocery_list, touch: true
   belongs_to :item, optional: true
   belongs_to :alternative_group, optional: true
   has_many :grocery_comments

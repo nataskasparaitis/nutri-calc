@@ -139,7 +139,8 @@ function Quotes({ data }: { data: BasketData }) {
     </>
   )
 }
-function Estimate({ path }: { path: string }) {
+type Props = { path: string; revision?: string }
+function Estimate({ path, revision }: Props) {
   const { selected, eligibility, source, terms } = useMarket()
   const [split, set] = useState(false)
   if (split) eligibility.set("split", "true")
@@ -150,7 +151,9 @@ function Estimate({ path }: { path: string }) {
     path + "/basket?" + eligibility,
     allowed,
     0,
-    10000,
+    // Reprice periodically even when nobody edits the list. Offers can expire independently.
+    60000,
+    revision,
   )
   return (
     <section className="stack">
@@ -177,14 +180,14 @@ function Estimate({ path }: { path: string }) {
     </section>
   )
 }
-export function Basket({ path }: { path: string }) {
+export function Basket({ path, revision }: Props) {
   const [open, show] = useState(false)
   return (
     <>
       <Button className="soft" aria-expanded={open} onClick={() => show(!open)}>
         {open ? "Hide basket" : "Compare basket"}
       </Button>
-      {open && <Estimate path={path} />}
+      {open && <Estimate path={path} revision={revision} />}
     </>
   )
 }

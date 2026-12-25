@@ -67,7 +67,7 @@ function Row({
   )
 }
 
-export function GroceryItems({ listPath }: { listPath: string }) {
+export function GroceryItems({ listPath, revision }: { listPath: string; revision?: string }) {
   const [editing, edit] = useState<Item>()
   const [removed, remember] = useState<Item[]>([])
   const [comment, setComment] = useState<Item>()
@@ -75,10 +75,10 @@ export function GroceryItems({ listPath }: { listPath: string }) {
   const path = listPath + "/grocery_items"
   const [page, select] = useState(1)
   const [name, set] = useState("")
-  const result = useRead<Data>(id, path + "?per_page=100&page=" + page, true, 0, 5000)
+  const result = useRead<Data>(id, path + "?per_page=100&page=" + page, true, 0, 60000, revision)
   function refresh() {
     return cache.invalidateQueries({
-      predicate: (q) => q.queryKey[0] === id && String(q.queryKey[1]).startsWith(listPath),
+      predicate: (q) => q.queryKey[0] === id && q.queryKey[1] === listPath,
     })
   }
   const add = useWrite(path, "POST", () => {
@@ -119,7 +119,7 @@ export function GroceryItems({ listPath }: { listPath: string }) {
           }}
         />
       ))}
-      <Basket path={listPath} />
+      <Basket path={listPath} revision={revision} />
       <Failure error={add.error} />
       {result.isPending && <Loading />}
       <Failure error={result.error} retry={refresh} />

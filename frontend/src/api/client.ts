@@ -117,9 +117,15 @@ export function useRead<T>(
   enabled = true,
   staleTime = 15000,
   refetchInterval: number | false = false,
+  revision?: string,
 ) {
   return useQuery<T, ApiError>({
-    queryKey: [account, path],
+    queryKey: revision ? [account, path, revision] : [account, path],
+    // Preserve open editors across a revision change, never across pages or accounts.
+    placeholderData: revision
+      ? (previous, query) =>
+          query?.queryKey[0] === account && query.queryKey[1] === path ? previous : undefined
+      : undefined,
     enabled,
     staleTime,
     refetchInterval,
