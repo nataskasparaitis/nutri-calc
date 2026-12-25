@@ -55,7 +55,9 @@ test("recipe library opens a saved recipe from someone else read only", async ({
       },
     }),
   )
-  await page.route("**/public_recipes/100000", (route) => route.fulfill({ json: { recipe } }))
+  await page.route("**/public_recipes/100000", (route) =>
+    route.fulfill({ json: { recipe: { ...recipe, ingredients: [], total: {}, weight_grams: 0 } } }),
+  )
   await page.route("**/favorite_recipes/membership?*", (route) =>
     route.fulfill({ json: { favorite_id: 7 } }),
   )

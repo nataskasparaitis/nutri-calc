@@ -1,0 +1,77 @@
+import { useContext } from "react"
+import { Link, useLocation, useParams } from "react-router-dom"
+import { Account } from "../auth/session"
+import { useRead } from "../api/client"
+import { Failure } from "../api/Failure"
+import { Empty, Loading } from "../ui/controls"
+import { RecipePhoto } from "./RecipePhoto"
+import { LabelValues } from "../foods/Preview"
+import { missing, type Nutrition } from "../diary/model"
+import { RecipeFavorite } from "./RecipeFavorite"
+import type { Recipe } from "./model"
+import "./recipes.css"
+
+type Shared = Omit<Recipe, "user_id" | "visibility"> & {
+  ingredients: { item_id: number; name: string; grams: number }[]
+  total: Nutrition
+  weight_grams: number
+}
+
+export function PublicRecipe() {
+  const { id } = useParams()
+  const { search } = useLocation()
+  const user = useContext(Account)
+  const valid = /^[1-9]\d*$/.test(id ?? "") && Number.isSafeInteger(Number(id))
+  const result = useRead<{ recipe: Shared }>(user?.id ?? 0, "public_recipes/" + id, valid, 0)
+  const recipe = result.data?.recipe
+  return (
+    <article className="narrow stack">
+      {user && <Link to={"/recipes" + search}>Back to recipes</Link>}
+      {!valid || result.error?.status === 404 ? (
+        <Empty title="Recipe unavailable">This recipe may be private or no longer available.</Empty>
+      ) : result.error ? (
+        <Failure error={result.error} retry={result.refetch} />
+      ) : !recipe || result.isFetching ? (
+        <Loading />
+      ) : (
+        <>
+          <section className="card stack">
+            <div className="row wrap spread">
+              <h1>{recipe.name}</h1>
+              {user && <RecipeFavorite id={recipe.id} />}
+            </div>
+            {(recipe.image_url || !!recipe.ingredient_image_urls?.length) && (
+              <div className="shared-cover">
+                <RecipePhoto recipe={recipe} />
+              </div>
+            )}
+            {recipe.description && <p className="recipe-description">{recipe.description}</p>}
+            {recipe.serving_grams && (
+              <p>
+                1 {recipe.serving_name} · {recipe.serving_grams} g
+              </p>
+            )}
+          </section>
+          <section className="card stack">
+            <h2>Ingredients</h2>
+            {recipe.ingredients.length ? (
+              recipe.ingredients.map((line) => (
+                <div key={line.item_id} className="row spread">
+                  <strong>{line.name}</strong>
+                  <span>{line.grams} g</span>
+                </div>
+              ))
+            ) : (
+              <p>No ingredients listed.</p>
+            )}
+          </section>
+          <section className="card stack">
+            <h2>Whole recipe · {recipe.weight_grams} g</h2>
+            {missing(recipe.total) && <p className="missing">Missing {missing(recipe.total)}</p>}
+            <LabelValues values={recipe.total} />
+          </section>
+        </>
+      )}
+    </article>
+  )
+}

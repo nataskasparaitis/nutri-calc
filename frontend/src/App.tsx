@@ -21,6 +21,9 @@ import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
 const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
+const PublicRecipe = lazy(() =>
+  import("./recipes/PublicRecipe").then((m) => ({ default: m.PublicRecipe })),
+)
 const RecipeDetails = lazy(() =>
   import("./recipes/RecipeDetails").then((m) => ({ default: m.RecipeDetails })),
 )
@@ -62,6 +65,7 @@ function Site() {
   const { user, change, refresh } = useSession()
   const navigate = useNavigate()
   const day = useDay()
+  const { pathname } = useLocation()
   if (user === "loading")
     return (
       <main className="container">
@@ -73,6 +77,16 @@ function Site() {
       <main className="container">
         <Problem retry={refresh}>Unable to check your session.</Problem>
       </main>
+    )
+  if (!user && /^\/public\/recipes\/[^/]+\/?$/.test(pathname))
+    return (
+      <Shell sections={[]}>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/public/recipes/:id" element={<PublicRecipe />} />
+          </Routes>
+        </Suspense>
+      </Shell>
     )
   if (!user)
     return (
@@ -113,7 +127,7 @@ function Site() {
             path="/public/recipes/:id"
             element={
               <Suspense fallback={<Loading />}>
-                <RecipeDetails shared />
+                <PublicRecipe />
               </Suspense>
             }
           />
