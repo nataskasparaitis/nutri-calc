@@ -1,4 +1,6 @@
-import type { Pack } from "../prices/format"
+import { amount } from "../diary/model"
+import { pack as formatPack, type Pack } from "../prices/format"
+import type { Food } from "./food"
 
 // Only remove a size when the card's pack line represents the same quantity.
 export function displayName(name: string, pack: Pack) {
@@ -18,6 +20,20 @@ export function displayName(name: string, pack: Pack) {
         : pack.package_count
   const scale = unit === "kg" || unit === "l" ? 1000 : 1
   return expected && Math.abs(value * scale - expected) < 1e-8 ? prefix : name
+}
+
+type CardDetails = Pack & Pick<Food, "calories_per_100g" | "serving_name" | "serving_grams">
+
+export function foodSummary(food: CardDetails) {
+  const size = formatPack(food, "")
+  if (food.calories_per_100g == null) return size
+
+  const energy = amount(food.calories_per_100g, "kcal") + " per 100 g"
+  const serving =
+    food.serving_name && food.serving_grams
+      ? food.serving_name + " (" + amount(food.serving_grams) + ")"
+      : null
+  return [size, energy, serving].filter(Boolean).join(" · ")
 }
 
 const counts = new Intl.NumberFormat("en-GB")
