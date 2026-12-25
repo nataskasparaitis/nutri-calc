@@ -1,3 +1,4 @@
+import { RecipeCost } from "./RecipeCost"
 import { missing } from "../diary/model"
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
@@ -126,6 +127,7 @@ export function Batch({ recipe, path }: { recipe: Recipe; path: string }) {
             <Log food={recipe} batch={data} />
           ) : (
             <>
+              <RecipeCost id={recipe.id} />
               <h3>Whole recipe</h3>
               {missing(data.total) && (
                 <p className="missing">
