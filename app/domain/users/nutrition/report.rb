@@ -9,7 +9,7 @@ class Users::Nutrition::Report
 
   def run
     days = dates.index_with do
-      { totals: FIELDS.index_with { 0.to_d }, missing_counts: FIELDS.index_with(0), unknown_entries: 0 }
+      { entry_count: 0, totals: FIELDS.index_with { 0.to_d }, missing_counts: FIELDS.index_with(0), unknown_entries: 0 }
     end
     user.food_log_entries.where(eaten_on: dates).select(:id, :grams, :nutrition_snapshot, :eaten_on).find_each do |entry|
       accumulate(days.fetch(entry.eaten_on), entry.nutrition || {})
@@ -20,6 +20,7 @@ class Users::Nutrition::Report
   private
 
   def accumulate(day, values)
+    day[:entry_count] += 1
     day[:unknown_entries] += 1 if values.empty? || values.value?(nil)
     FIELDS.each do |name|
       if values[name]

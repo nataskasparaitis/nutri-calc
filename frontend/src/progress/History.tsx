@@ -5,6 +5,7 @@ import { amount, keys, names, type Nutrient, type Nutrition } from "../diary/mod
 import { Button } from "../ui/controls"
 
 export type Day = {
+  entry_count?: number
   date: string
   totals: Nutrition
   missing_counts: Record<Nutrient, number>
@@ -12,13 +13,17 @@ export type Day = {
 }
 const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short" })
 const dayLabel = (date: string) => dateLabel.format(new Date(date + "T12:00"))
-export function History({ days }: { days: Day[] }) {
+export function History({ days, averages }: { days: Day[]; averages: Nutrition }) {
   const [metric, select] = useState<Nutrient>("calories")
   const [table, toggle] = useState(false)
   const [date, inspect] = useState(days.at(-1)?.date)
   const selected = days.find((d) => d.date === date)
   const max = Math.max(1, ...days.map((d) => d.totals[metric] ?? 0))
+  const coverage = days.every((d) => d.entry_count != null)
+    ? days.filter((d) => d.entry_count).length
+    : null
   function label(d: Day) {
+    if (d.entry_count === 0) return "No entries"
     if (d.missing_counts[metric] && !d.totals[metric]) return "Unknown (partial)"
     return (
       amount(d.totals[metric], metric === "calories" ? "kcal" : "g") +
@@ -47,6 +52,20 @@ export function History({ days }: { days: Day[] }) {
           ))}
         </select>
       </div>
+      <div>
+        <strong>
+          {names[metric]} · {amount(averages[metric], metric === "calories" ? "kcal" : "g")} daily
+          average
+        </strong>
+        <p className="small muted">
+          {coverage != null && (
+            <>
+              {coverage} of {days.length} days logged ·{" "}
+            </>
+          )}
+          Includes every day in range.
+        </p>
+      </div>
       {table ? (
         <div className="report-scroll" tabIndex={0} role="region" aria-label="Daily values">
           <table className="report">
@@ -70,7 +89,11 @@ export function History({ days }: { days: Day[] }) {
         </div>
       ) : (
         <>
-          <div className="bars" role="group" aria-label={names[metric] + " by day"}>
+          <div
+            className={days.length <= 7 ? "bars week" : "bars"}
+            role="group"
+            aria-label={names[metric] + " by day"}
+          >
             {days.map((d, i) => (
               <button
                 type="button"
@@ -84,7 +107,9 @@ export function History({ days }: { days: Day[] }) {
                 }}
               >
                 <span>
-                  {!!d.missing_counts[metric] && !d.totals[metric] ? (
+                  {d.entry_count === 0 ? (
+                    <strong aria-hidden="true">–</strong>
+                  ) : !!d.missing_counts[metric] && !d.totals[metric] ? (
                     <strong aria-hidden="true">?</strong>
                   ) : (
                     <i

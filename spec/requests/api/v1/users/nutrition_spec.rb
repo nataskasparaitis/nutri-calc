@@ -28,6 +28,7 @@ RSpec.describe "Api::V1::Users::Nutrition" do
     expect(json.dig("summary", "days")).to eq(3)
     expect(json.dig("summary", "totals", "calories")).to eq(123.45)
     days = response.parsed_body.fetch("history")
+    expect(days.pluck("entry_count")).to eq([ 1, 0, 1 ])
     expect(days.pluck("date")).to eq((date..date + 2).map(&:iso8601))
     expect(days.map { |day| day.dig("totals", "calories") }).to eq([ 123.45, 0, 0 ])
   end
