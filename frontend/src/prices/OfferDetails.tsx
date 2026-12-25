@@ -1,3 +1,4 @@
+import { History } from "./History"
 import type { ReactNode } from "react"
 import { label } from "./market"
 import { euro, conditions, when, pack, type Offer } from "./format"
@@ -67,6 +68,7 @@ export function OfferDetails({
         {q.valid_until && !ended && <small>Offer ends {when(q.valid_until)}</small>}
         <small>Checked {when(q.checked_at)}</small>
         <Source url={listing.source_url} />
+        <History listing={listing} store={row.store} packs={q.packs} />
         {children}
       </div>
     </>
