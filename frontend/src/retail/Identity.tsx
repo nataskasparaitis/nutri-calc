@@ -7,20 +7,37 @@ import { SearchList } from "../foods/FoodPicker"
 import type { Food } from "../foods/food"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Source } from "../prices/OfferDetails"
-import { pack } from "../prices/format"
+import { pack, type Pack } from "../prices/format"
 import type { Row, Selection } from "./publication"
 import "./identity.css"
+function knownPack(product: Pack) {
+  return product.package_count || product.package_volume_ml || product.package_weight_grams
+    ? pack(product)
+    : null
+}
 function Evidence({ row, food }: { row: Row; food: Food }) {
   const p = row.proposal!
+  const comparableBarcode =
+    p.barcode && food.barcode && p.barcode.padStart(14, "0") === food.barcode.padStart(14, "0")
   const values = [
     ["Name", p.name, food.name],
     ["Barcode", p.barcode, food.barcode],
-    ["Brand / variant", [p.brand, p.variant].filter(Boolean).join(" ") || null, food.name],
-    ["Pack", pack(p), pack(food)],
+    ["Pack", knownPack(p), knownPack(food)],
     ...keys.map((k) => [names[k], p[`${k}_per_100g`], food[`${k}_per_100g`]]),
   ]
+  const different = ([field, a, b]: (typeof values)[number]) =>
+    a != null && b != null && a !== b && !(field === "Barcode" && comparableBarcode)
+  const changed = values.filter(different)
   return (
     <>
+      {changed.length > 0 && (
+        <strong className="review-warning">
+          Differences · {changed.map(([name]) => name).join(", ")}
+        </strong>
+      )}
+      {(p.brand || p.variant) && (
+        <small>Source brand / variant · {[p.brand, p.variant].filter(Boolean).join(" ")}</small>
+      )}
       <table className="identity">
         <caption>Label values per 100 g</caption>
         <thead>
@@ -31,13 +48,13 @@ function Evidence({ row, food }: { row: Row; food: Food }) {
           </tr>
         </thead>
         <tbody>
-          {values.map(([field, a, b]) => (
-            <tr key={field} className={a == null || b == null || a !== b ? "difference" : ""}>
+          {[...changed, ...values.filter((value) => !different(value))].map(([field, a, b]) => (
+            <tr key={field} className={different([field, a, b]) ? "difference" : ""}>
               <th>{field}</th>
               <td>{a ?? "Unknown"}</td>
               <td>
                 {b ?? "Unknown"}
-                {a != null && b != null && a !== b && <small>Different</small>}
+                {different([field, a, b]) && <small>Different</small>}
               </td>
             </tr>
           ))}
@@ -129,6 +146,9 @@ export function Identity({
             <Button disabled={busy} className="soft" onClick={() => search(true)}>
               Find another food
             </Button>
+            {mismatch && (
+              <p role="alert">Barcodes conflict. Check the source or keep these foods separate.</p>
+            )}
             {!item ? (
               <p>{p.name} · No match suggested.</p>
             ) : result.error ? (
@@ -138,9 +158,7 @@ export function Identity({
             ) : (
               <Evidence row={row} food={known} />
             )}
-            {mismatch && (
-              <p role="alert">Barcodes conflict. Check the source or keep these foods separate.</p>
-            )}
+
             <label className="field">
               Decision
               <select disabled={busy} value={action} onChange={(e) => choose(e.target.value)}>
