@@ -1,3 +1,4 @@
+import { diaryQuery } from "../diary/portion"
 import { pack } from "../prices/format"
 import { Barcode } from "./Barcode"
 import {
@@ -256,17 +257,8 @@ export function FoodPicker() {
       ) : (
         <div className="row wrap spread">
           <h1>Foods</h1>
-          <Link to="/prices">Stores &amp; offers</Link>
-          <Link
-            className="btn plain"
-            to={
-              "/recipes?" +
-              new URLSearchParams(
-                [...new URLSearchParams(search)].filter(([k]) => k === "date" || k === "meal"),
-              ) +
-              "&log=1"
-            }
-          >
+          <Link to={"/prices" + diaryQuery(search)}>Stores &amp; offers</Link>
+          <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
             Log a recipe
           </Link>
           {user.admin === true && (

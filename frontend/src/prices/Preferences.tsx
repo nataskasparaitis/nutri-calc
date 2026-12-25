@@ -2,7 +2,8 @@ import { useAccount } from "../auth/session"
 import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
-import { Link } from "react-router-dom"
+import { diaryQuery } from "../diary/portion"
+import { Link, useLocation } from "react-router-dom"
 import { Button, Field, Loading } from "../ui/controls"
 import { Failure } from "../api/Failure"
 import { defaults, label, programs, toggle, useMarket } from "./market"
@@ -112,7 +113,7 @@ export function MarketSettings() {
 export function Prices() {
   return (
     <div className="narrow stack">
-      <Link to="/foods">Back to foods</Link>
+      <Link to={"/foods" + diaryQuery(useLocation().search)}>Back to foods</Link>
       <h1>Stores &amp; offers</h1>
       <div className="market-grid">
         {useAccount().admin && (
