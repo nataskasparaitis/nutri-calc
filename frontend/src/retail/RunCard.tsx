@@ -73,9 +73,10 @@ export function RunCard({ run, refresh }: { run: Run; refresh: () => void }) {
     .filter(([key]) => key !== "pending")
     .map(([key, n]) => number(n) + " " + (outcomeLabels[key] || key))
     .join(" · ")
+  const compact = !active && !run.failure && !run.counts.failed && !run.counts.review
   return (
     <article
-      className="card catalog-run stack"
+      className={"card catalog-run stack" + (active ? " open-run" : "")}
       aria-label={storeName(run.source) + " run " + run.id}
     >
       <div className="row wrap spread">
@@ -86,6 +87,19 @@ export function RunCard({ run, refresh }: { run: Run; refresh: () => void }) {
       </div>
       <small>
         {tasks[run.operation]} · {run.dry_run ? "Preview" : "Apply"} · #{run.id}
+        {run.updated_at && (
+          <>
+            {" "}
+            ·{" "}
+            <time dateTime={run.updated_at}>
+              Updated{" "}
+              {new Date(run.updated_at).toLocaleString(undefined, {
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+            </time>
+          </>
+        )}
       </small>
       {active && run.discovered && run.total > 0 && (
         <div className="catalog-meter">
@@ -111,7 +125,15 @@ export function RunCard({ run, refresh }: { run: Run; refresh: () => void }) {
           {run.total > 0 && number(run.total) + " found"}
         </p>
       )}
-      {summary && <p className="catalog-summary">{summary}</p>}
+      {summary &&
+        (compact ? (
+          <details>
+            <summary>Results · {number(run.done)} checked</summary>
+            <p>{summary}</p>
+          </details>
+        ) : (
+          <p className="catalog-summary">{summary}</p>
+        ))}
       {run.discovered && !run.total && <p>No listings to check.</p>}
       {run.failure && (
         <p className="catalog-warning">

@@ -11,6 +11,7 @@ export type Run = {
   operation: Operation
   dry_run: boolean
   state: "queued" | "running" | "paused" | "cancelled" | "completed"
+  updated_at?: string
   failure: string | null
   discovered: boolean
   total: number
