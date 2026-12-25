@@ -78,3 +78,25 @@ test("basket ranks only complete stores and shows whole packs and gaps", async (
   await expect(page.getByText(/Missing · Chicken/)).toBeVisible()
   await expect(page.getByRole("checkbox", { name: "Chicken" })).not.toBeChecked()
 })
+
+test("split plan shows stop savings without checking anything off", async ({ page }) => {
+  await setup(page)
+  await page.route("**/basket?*split=true*", (r) =>
+    r.fulfill({
+      json: {
+        ...basket,
+        split: {
+          total_cents: 670,
+          savings_cents: 30,
+          stores: { 1: [chicken], 5: [{ ...loaf, total_cents: 70 }] },
+        },
+      },
+    }),
+  )
+  await page.getByText("Compare split plan").click()
+  await expect(page.getByText("Shopping plan · €6.70")).toBeVisible()
+  await expect(page.getByText(/2 stops · Save €0.30/)).toBeVisible()
+  await expect(page.getByRole("checkbox", { name: "Chicken" })).not.toBeChecked()
+  await page.getByText("Single store only").click()
+  await expect(page.getByText("Shopping plan · €6.70")).toHaveCount(0)
+})
