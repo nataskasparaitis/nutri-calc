@@ -352,3 +352,14 @@ main.container {
     flex-wrap: wrap;
   }
 }
+
+.field textarea {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  border: 1px solid #87978e;
+  border-radius: 0.9rem;
+  resize: vertical;
+  padding: 0.7rem;
+  min-height: 6rem;
+}

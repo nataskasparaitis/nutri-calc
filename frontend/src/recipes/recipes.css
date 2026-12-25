@@ -41,3 +41,8 @@
 .recipe-link:hover h2 {
   text-decoration: underline;
 }
+
+.recipe-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
