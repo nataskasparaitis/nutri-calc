@@ -1,3 +1,4 @@
+import { Link2 } from "lucide-react"
 import { useState } from "react"
 import { useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -9,6 +10,7 @@ import { pack, type Pack } from "../prices/format"
 export type Line = {
   id: number
   name: string
+  discussion?: { count: number; preview: string | null } | null
   purchased: boolean
   needs_review: boolean
   revision: string
@@ -35,18 +37,21 @@ export function LinkGrocery({
   return (
     <>
       <Button
-        className="plain"
+        className={item.linked_name ? "plain" : "plain price-link"}
+        title={item.linked_name ? "Change linked product" : "Link product for pricing"}
         aria-label={(item.linked_name ? "Change link for " : "Link product to ") + item.name}
         onClick={() => open(item)}
       >
-        {item.linked_name
-          ? item.linked_name +
-            " · " +
-            Number(item.quantity) +
-            " " +
-            item.unit +
-            (item.needs_review ? " · Check link" : "")
-          : "Link product for pricing"}
+        {item.linked_name ? (
+          item.linked_name +
+          " · " +
+          Number(item.quantity) +
+          " " +
+          item.unit +
+          (item.needs_review ? " · Check link" : "")
+        ) : (
+          <Link2 aria-hidden="true" size={18} />
+        )}
       </Button>
       {snapshot && (
         <Picker

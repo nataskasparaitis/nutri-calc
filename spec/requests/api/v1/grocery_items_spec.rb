@@ -52,6 +52,9 @@ RSpec.describe "Independent grocery checkboxes" do
     post url, params: { body: "Buy two" }
     sign_in_as(member)
     post url, params: { body: "We have some" }
+    get path
+    expect(json["items"].first["discussion"]).to eq("count" => 2, "preview" => "We have some")
+    expect(json["items"].last["discussion"]).to be_nil
     patch "#{path}/#{apple.id}", params: { purchased: true }, as: :json
     get url
     expect(json["comments"].pluck("nickname")).to eq([ owner.nickname, member.nickname ])

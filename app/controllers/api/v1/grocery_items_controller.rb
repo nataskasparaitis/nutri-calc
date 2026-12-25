@@ -3,7 +3,9 @@
 class Api::V1::GroceryItemsController < Api::V1::GroceryController
   def index
     page = records(list.grocery_items.includes(:item, :alternative_group).order(:id))
-    respond({ items: page[:records].map(&:details), pagination: page[:pagination],
+    summaries = GroceryComment.summaries(page[:records].map(&:id))
+    items = page[:records].map { |item| item.details.merge(discussion: summaries[item.id]) }
+    respond({ items: items, pagination: page[:pagination],
               remaining: list.grocery_items.where(purchased: false).count })
   end
 
