@@ -70,19 +70,61 @@ function Breakdown({ cost }: { cost: Estimate }) {
     </div>
   )
 }
+type Costs = { ranked: Estimate[]; incomplete: Estimate[] }
+function Comparison({ id, grams }: { id: number; grams?: number }) {
+  const { id: user } = useAccount()
+  const { includes, eligibility } = useMarket()
+  if (grams) eligibility.set("grams", String(grams))
+  const result = useRead<Costs>(
+    user,
+    recipesPath(user) + "/" + id + "/costs?" + eligibility,
+    true,
+    0,
+    60000,
+  )
+  if (result.error) return <Failure error={result.error} retry={result.refetch} />
+  if (!result.data) return <Loading />
+  const ranked = result.data.ranked.filter((c) => includes(c.store))
+  const partial = result.data.incomplete.filter((c) => includes(c.store))
+  const best = ranked[0]?.total_cents
+  const tied = ranked.filter((c) => c.total_cents === best).length > 1
+  return (
+    <>
+      {!ranked.length && <p>No complete estimate for the selected stores.</p>}
+      {[...ranked, ...partial].map((c) => (
+        <details key={c.store.id} className="card">
+          <summary>
+            {label(c.store)} · {c.complete ? euro(c.total_cents) : "Incomplete"}{" "}
+            {c.complete &&
+              c.total_cents === best &&
+              (tied ? "· Joint lowest" : "· Lowest complete")}
+            {c.complete && grams && " · Portion " + euro(c.portion_costs.cents.requested)}
+          </summary>
+          <Breakdown cost={c} />
+        </details>
+      ))}
+    </>
+  )
+}
 function Cost({ id, grams }: { id: number; grams?: number }) {
   const { id: user } = useAccount()
   const { selected, eligibility, source, terms } = useMarket()
+  const [multiple, compare] = useState(false)
   const [choice, choose] = useState("")
   const store = selected.find((s) => String(s.id) === choice) ?? selected[0]
   if (grams) eligibility.set("grams", String(grams))
   if (store) eligibility.set("store_id", String(store.id))
   const path = recipesPath(user) + "/" + id + "/cost?" + eligibility
-  const result = useRead<Estimate>(user, path, !!store, 0, 60000)
+  const result = useRead<Estimate>(user, path, !multiple && !!store, 0, 60000)
   return (
     <section className="stack">
       <MarketSettings />
-      <small>{terms}</small>
+      <div className="row spread wrap">
+        <small>{terms}</small>
+        <Button className="soft" aria-pressed={multiple} onClick={() => compare(!multiple)}>
+          {multiple ? "One store" : "Compare stores"}
+        </Button>
+      </div>
       <p>
         Ingredient cost uses only the amount in the recipe. Finished weight sets the cost of each
         portion.
@@ -93,6 +135,8 @@ function Cost({ id, grams }: { id: number; grams?: number }) {
         <Loading />
       ) : !store ? (
         <p>Select a store for an estimate.</p>
+      ) : multiple ? (
+        <Comparison id={id} grams={grams} />
       ) : (
         <>
           <label className="field">
