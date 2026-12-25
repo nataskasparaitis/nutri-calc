@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_122000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_153000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -25,6 +25,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_122000) do
     t.index ["alternative_group_id", "item_id"], name: "index_alternatives_on_alternative_group_id_and_item_id", unique: true
     t.index ["alternative_group_id"], name: "index_alternatives_on_alternative_group_id"
     t.index ["item_id"], name: "index_alternatives_on_item_id"
+  end
+
+  create_table "catalog_entries", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "catalog_run_id", null: false
+    t.string "external_id", limit: 150, null: false
+    t.json "payload", null: false
+    t.string "outcome", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["catalog_run_id", "external_id"], name: "index_catalog_entries_on_catalog_run_id_and_external_id", unique: true
+    t.index ["catalog_run_id", "outcome", "id"], name: "index_catalog_entries_on_catalog_run_id_and_outcome_and_id"
+    t.index ["catalog_run_id"], name: "index_catalog_entries_on_catalog_run_id"
+  end
+
+  create_table "catalog_runs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "store_id", null: false
+    t.bigint "user_id"
+    t.string "operation", null: false
+    t.boolean "dry_run", default: true, null: false
+    t.string "state", default: "queued", null: false
+    t.string "lease"
+    t.string "failure"
+    t.boolean "discovered", default: false, null: false
+    t.integer "elapsed_ms", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["store_id", "state"], name: "index_catalog_runs_on_store_id_and_state"
+    t.index ["store_id"], name: "index_catalog_runs_on_store_id"
+    t.index ["user_id"], name: "index_catalog_runs_on_user_id"
   end
 
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -334,6 +363,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_122000) do
 
   add_foreign_key "alternatives", "alternative_groups", on_delete: :cascade
   add_foreign_key "alternatives", "items"
+  add_foreign_key "catalog_entries", "catalog_runs"
+  add_foreign_key "catalog_runs", "stores"
+  add_foreign_key "catalog_runs", "users", on_delete: :nullify
   add_foreign_key "favorite_items", "items", name: "fk_favorite_items_item_id", on_delete: :cascade
   add_foreign_key "favorite_items", "users", name: "fk_favorite_items_user_id", on_delete: :cascade
   add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade

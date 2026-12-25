@@ -4,6 +4,7 @@ require "net/http"
 
 class Retail::Client
   class Failure < StandardError; end
+  class Blocked < Failure; end
 
   MAX_BYTES = 4.megabytes
   RATE_LOCK = Mutex.new
@@ -31,6 +32,7 @@ class Retail::Client
     uri = URI(url)
     response, body = request(uri)
     case response
+    when Net::HTTPForbidden, Net::HTTPTooManyRequests then raise Blocked
     when Net::HTTPSuccess then Nokogiri::HTML(body, nil, "UTF-8")
     when Net::HTTPRedirection then get(uri.merge(response.fetch("location")).to_s, remaining: remaining - 1)
     else raise Failure
