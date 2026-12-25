@@ -5,7 +5,9 @@ export function displayName(name: string, pack: Pack) {
   const match = /^(.*?)[,\s]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|vnt|pcs)\.?\s*$/iu.exec(name)
   if (!match) return name
   const prefix = match[1]?.trim()
-  if (!prefix || /(?:[×x*]|\/|\d\s*[-–])$/i.test(prefix)) return name
+  if (!prefix || /(?:[×*/]|\d\s*[-–])$/.test(prefix)) return name
+  // A final x can be part of a word (ARIMEX) or a pack multiplier (4x or 4 x).
+  if (/(?:^|[^\p{L}\p{M}])x$/iu.test(prefix)) return name
   const value = Number(match[2]?.replace(",", "."))
   const unit = match[3]?.toLowerCase()
   const expected =
