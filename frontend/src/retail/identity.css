@@ -1,3 +1,16 @@
+.review-warning {
+  padding: 0.6rem 0.8rem;
+  border-inline-start: 0.25rem solid #a35411;
+  color: #734208;
+  background: #fff5e3;
+  border-radius: 0.3rem;
+  overflow-wrap: anywhere;
+}
+.narrow details > summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
 .identity {
   table-layout: fixed;
   width: 100%;

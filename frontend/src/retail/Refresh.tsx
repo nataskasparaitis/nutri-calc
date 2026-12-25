@@ -1,3 +1,4 @@
+import "./identity.css"
 import { ArrowLeft } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
@@ -24,10 +25,13 @@ type Status = {
   stale_after_hours: number
 }
 const stamp = (date: string | null) => (date ? when(date) : "None recorded")
+function stalePrice(row: Observation, hours: number) {
+  return !row.price || Date.parse(row.price.checked_at) < Date.now() - hours * 3600000
+}
 function LastCheck({ row, hours }: { row: Observation; hours: number }) {
   const p = row.price
   if (!p) return <p>No recorded price.</p>
-  const stale = Date.parse(p.checked_at) < Date.now() - hours * 3600000
+  const stale = stalePrice(row, hours)
   const ended = p.valid_until && Date.parse(p.valid_until) <= Date.now()
   const previous = row.failure || stale || !p.available
   const offer = p.discount_price_cents ?? p.advertised_price_cents
@@ -51,6 +55,7 @@ function LastCheck({ row, hours }: { row: Observation; hours: number }) {
 function Dashboard({ store }: { store: Store }) {
   const { id } = useAccount()
   const [page, select] = useState(1)
+  const [filter, show] = useState("all")
   const [selected, choose] = useState<number[]>([])
   const [outcomes, report] = useState<Record<number, Outcome>>({})
   const [busy, lock] = useState(false)
@@ -64,7 +69,7 @@ function Dashboard({ store }: { store: Store }) {
     active.current = controller
     lock(true)
     report({})
-    for (const row of rows.filter((r) => selected.includes(r.id))) {
+    for (const row of rows) {
       const outcome = await recheck(row, controller.signal)
       if (controller.signal.aborted) return
       report((old) => ({ ...old, [row.id]: outcome }))
@@ -82,6 +87,17 @@ function Dashboard({ store }: { store: Store }) {
   if (!result.data) return <Loading />
   const { refresh: r, listings, pagination, capacity, stale_after_hours } = result.data
   const states = Object.values(outcomes)
+  const failed = (row: Observation) => outcomes[row.id] === "Failed" || !!row.failure
+  const failures = listings.filter(failed)
+  const stale = listings.filter((row) => stalePrice(row, stale_after_hours))
+  const visible =
+    filter === "failed"
+      ? failures
+      : filter === "stale"
+        ? stale
+        : [...failures, ...listings.filter((row) => !failed(row))]
+  const chosen = listings.filter((row) => selected.includes(row.id))
+  const retry = listings.filter((row) => outcomes[row.id] === "Failed")
   return (
     <>
       <div className="card stack">
@@ -89,24 +105,45 @@ function Dashboard({ store }: { store: Store }) {
         <p>
           {capacity.listings} listings · Every {capacity.interval_minutes} minutes
         </p>
-        <small>
-          Last attempt · {stamp(r.last_attempt_at)}
-          <br />
-          Last success · {stamp(r.last_success_at)}
-          <br />
-          Last failure · {stamp(r.last_failure_at)}
-          <br />
-          Next check · {stamp(r.next_check_at)}
-        </small>
+        <details>
+          <summary>Check schedule and history</summary>
+          <small>
+            Last attempt · {stamp(r.last_attempt_at)}
+            <br />
+            Last success · {stamp(r.last_success_at)}
+            <br />
+            Last failure · {stamp(r.last_failure_at)}
+            <br />
+            Next check · {stamp(r.next_check_at)}
+          </small>
+        </details>
         {capacity.over_capacity && (
           <p role="alert">Some listings may go stale before the next pass.</p>
         )}
+        <label className="field">
+          Show on this page
+          <select value={filter} onChange={(event) => show(event.target.value)}>
+            <option value="all">All listings ({listings.length})</option>
+            <option value="failed">Failed checks ({failures.length})</option>
+            <option value="stale">Stale or missing prices ({stale.length})</option>
+          </select>
+        </label>
+        <small>
+          {chosen.length} selected on this page ·{" "}
+          {visible.filter((row) => selected.includes(row.id)).length} shown. Changing pages clears
+          selection.
+        </small>
         <Button
-          disabled={busy || !selected.length || !store.imports_available}
-          onClick={() => void run(listings)}
+          disabled={busy || !chosen.length || !store.imports_available}
+          onClick={() => void run(chosen)}
         >
-          {busy ? "Checking…" : "Recheck selected (" + selected.length + ")"}
+          {busy ? "Checking…" : "Recheck selected (" + chosen.length + ")"}
         </Button>
+        {!busy && !!retry.length && !chosen.length && store.imports_available && (
+          <Button className="soft" onClick={() => void run(retry)}>
+            Retry failed checks ({retry.length})
+          </Button>
+        )}
         {!store.imports_available && <small>Manual checks unavailable for this source.</small>}
         {!!states.length && (
           <p role="status">
@@ -116,7 +153,8 @@ function Dashboard({ store }: { store: Store }) {
           </p>
         )}
       </div>
-      {listings.map((row) => (
+      {visible.length === 0 && <p>No listings match on this page.</p>}
+      {visible.map((row) => (
         <article key={row.id} className="card stack">
           <label className="row">
             <input
@@ -128,12 +166,23 @@ function Dashboard({ store }: { store: Store }) {
             />
             {row.original_name}
           </label>
-          {row.failure && (
-            <strong>
+          {row.failure ? (
+            <strong className="review-warning">
               Last check failed · {row.failure} · {stamp(row.failed_at)}
             </strong>
+          ) : (
+            outcomes[row.id] === "Failed" && (
+              <strong className="review-warning">Manual check failed</strong>
+            )
           )}
-          <LastCheck row={row} hours={stale_after_hours} />
+          {failed(row) || stalePrice(row, stale_after_hours) || !row.price?.available ? (
+            <LastCheck row={row} hours={stale_after_hours} />
+          ) : (
+            <details>
+              <summary>Price and conditions · {stamp(row.price.checked_at)}</summary>
+              <LastCheck row={row} hours={stale_after_hours} />
+            </details>
+          )}
           <div className="row spread wrap">
             <Source url={row.source_url} />
             <strong>{outcomes[row.id]}</strong>
@@ -145,6 +194,7 @@ function Dashboard({ store }: { store: Store }) {
           page={pagination}
           select={(n) => {
             choose([])
+            report({})
             select(n)
           }}
         />

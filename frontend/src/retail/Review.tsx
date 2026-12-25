@@ -14,7 +14,7 @@ import { publish, type Row, type Selection } from "./publication"
 function Product({ row }: { row: Row }) {
   const p = row.proposal
   const price = p?.price
-  return (
+  const details = (
     <>
       <div className="row">
         <FoodPhoto source={p?.image_url} size="picker" />
@@ -42,21 +42,34 @@ function Product({ row }: { row: Row }) {
           </p>
         </div>
       )}
-      {p && row.state === "preview" && (
+      {p && (row.state === "preview" || row.state === "published") && (
         <>
           <small>
             Per 100 g · {keys.map((k) => names[k] + " " + (p[`${k}_per_100g`] ?? "—")).join(" · ")}
           </small>
-          <span>
-            {row.evidence?.conflicts.length
-              ? "Review required · " + row.evidence.conflicts.join(", ")
-              : row.evidence?.candidates[0]
-                ? "Possible match · " + row.evidence.candidates[0].name
-                : "No suggested match"}
-          </span>
+          {row.state === "preview" && (
+            <span>
+              {row.evidence?.conflicts.length
+                ? "Review required · " + row.evidence.conflicts.join(", ")
+                : row.evidence?.candidates[0]
+                  ? "Possible match · " + row.evidence.candidates[0].name
+                  : "No suggested match"}
+            </span>
+          )}
         </>
       )}
     </>
+  )
+  if (row.state !== "published") return details
+  return (
+    <details>
+      <summary>
+        {p?.name || "Row #" + row.id} · Published
+        {p && " · " + pack(p)}
+        {price && " · Regular " + euro(price.price_cents)}
+      </summary>
+      <div className="stack">{details}</div>
+    </details>
   )
 }
 export function useReview(path: string) {
@@ -86,15 +99,45 @@ export function Review({
   const { confirm, chosen, set, selected } = review
   const [match, inspect] = useState<Row>()
   const [editor, edit] = useState<Row>()
+  const [filter, show] = useState("all")
   const busy = confirm.isPending || !ready
   const results = confirm.data ?? []
+  const attention = (row: Row) =>
+    row.state === "failed" ||
+    results.some((r) => r.id === row.id && r.status === "failed") ||
+    (row.state === "preview" && !chosen[row.id] && !!row.evidence?.conflicts.length)
+  const issues = rows.filter(attention)
+  const other = rows.filter((r) => !attention(r))
+  const pending = rows.filter((r) => r.state === "preview" && !chosen[r.id])
+  const picked = rows.filter((r) => chosen[r.id])
+  const visible =
+    filter === "issues"
+      ? issues
+      : filter === "pending"
+        ? pending
+        : filter === "picked"
+          ? picked
+          : [...issues, ...other]
   const statuses = [...new Set(results.map((r) => r.status))]
   return (
     <>
       <div className="card stack">
+        <label className="field">
+          Show on this page
+          <select value={filter} onChange={(event) => show(event.target.value)}>
+            <option value="all">All rows ({rows.length})</option>
+            <option value="issues">Conflicts or failures ({issues.length})</option>
+            <option value="pending">Awaiting selection ({pending.length})</option>
+            <option value="picked">Selected ({picked.length})</option>
+          </select>
+        </label>
+        <strong>
+          {selected.length} of 100 selected across all pages ·{" "}
+          {visible.filter((row) => chosen[row.id]).length} shown
+        </strong>
         <small>
-          Unselected rows are skipped. Select up to 100 across pages before confirming. A dash means
-          the label value is unknown.
+          Confirm includes hidden selections. Unselected rows are skipped. A dash means the label
+          value is unknown.
         </small>
         <Button
           disabled={busy || !selected.length || !!confirm.error?.uncertain}
@@ -115,8 +158,18 @@ export function Review({
           </p>
         )}
       </div>
-      {rows.map((r) => (
+      {!visible.length && rows.length > 0 && (
+        <Button className="plain" onClick={() => show("all")}>
+          No matching rows here · Show all
+        </Button>
+      )}
+      {visible.map((r) => (
         <article key={r.id} className="card stack">
+          {attention(r) && (
+            <strong className="review-warning">
+              {r.state === "failed" ? "Preview failed" : "Needs review"}
+            </strong>
+          )}
           <Product row={r} />
           {r.proposal && (r.state === "preview" || r.state === "published") && (
             <Button
