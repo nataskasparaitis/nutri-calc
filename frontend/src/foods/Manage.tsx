@@ -87,10 +87,18 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
       </div>
       <div>
         <h2>Serving size{!hasServing && " (optional)"}</h2>
-        <p className="muted small">
-          A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2 slices
-          adds 80 g to your diary.
-        </p>
+        {hasServing ? (
+          <p className="small">
+            <strong>
+              Saved serving · {food?.serving_name} · {food?.serving_grams} g
+            </strong>
+          </p>
+        ) : (
+          <p className="muted small">
+            A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2
+            slices adds 80 g to your diary.
+          </p>
+        )}
         <p className="muted small">
           {hasServing
             ? "Keep both fields filled in or remove the serving to log by grams only."
