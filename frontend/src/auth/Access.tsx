@@ -1,3 +1,4 @@
+import { Recovery } from "./Recovery"
 import { useState, type SubmitEvent } from "react"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
 import { useWrite } from "../api/client"
@@ -9,6 +10,7 @@ import bowl from "./bowl.svg"
 import "./access.css"
 
 export function Access({ onLogin }: { onLogin: (user: User) => void }) {
+  const [recover, setRecover] = useState(false)
   const [register, setRegister] = useState(false)
   return (
     <main className="access">
@@ -19,12 +21,23 @@ export function Access({ onLogin }: { onLogin: (user: User) => void }) {
       </section>
       <div className="welcome">
         <Brand />
-        <LoginForm
-          key={String(register)}
-          register={register}
-          toggle={() => setRegister(!register)}
-          onLogin={onLogin}
-        />
+        {recover ? (
+          <Recovery back={() => setRecover(false)} />
+        ) : (
+          <>
+            <LoginForm
+              key={String(register)}
+              register={register}
+              toggle={() => setRegister(!register)}
+              onLogin={onLogin}
+            />
+            {!register && (
+              <Button className="plain" onClick={() => setRecover(true)}>
+                Forgot password?
+              </Button>
+            )}
+          </>
+        )}
       </div>
     </main>
   )
