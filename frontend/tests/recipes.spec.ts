@@ -56,15 +56,30 @@ test("recipe library opens a saved recipe from someone else read only", async ({
     }),
   )
   await page.route("**/public_recipes/100000", (route) =>
-    route.fulfill({ json: { recipe: { ...recipe, ingredients: [], total: {}, weight_grams: 0 } } }),
+    route.fulfill({
+      json: {
+        recipe: {
+          ...recipe,
+          ingredients: [{ item_id: 1, name: "Oats", grams: 50 }],
+          total: {},
+          weight_grams: 50,
+        },
+      },
+    }),
   )
   await page.route("**/favorite_recipes/membership?*", (route) =>
     route.fulfill({ json: { favorite_id: 7 } }),
   )
-  await page.goto("/recipes?view=favorites")
+  await page.goto("/recipes?view=favorites&log=1&meal=lunch&date=2026-03-16")
   await register(page)
   await page.getByRole("link", { name: "Porridge" }).click()
   await expect(page.getByRole("button", { name: "Remove favorite" })).toBeVisible()
+  await page.route("**/recipes/100000/duplicate", (route) =>
+    route.fulfill({ json: { recipe: { id: 12345 } } }),
+  )
+  await page.getByText("Copy privately and log").click()
+  await page.getByText("Continue to portion").click()
+  await expect(page).toHaveURL(/\/recipes\/12345\?date=2026-03-16&meal=lunch&log=1$/)
   await expect(page.getByRole("button", { name: "Edit recipe" })).toHaveCount(0)
 })
 

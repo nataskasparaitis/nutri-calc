@@ -1,9 +1,11 @@
-import { useContext } from "react"
-import { Link, useLocation, useParams } from "react-router-dom"
+import { useContext, useState } from "react"
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { Account } from "../auth/session"
 import { useRead } from "../api/client"
 import { Failure } from "../api/Failure"
-import { Empty, Loading } from "../ui/controls"
+import { RecipeForm } from "./RecipeForm"
+import { diaryQuery } from "../diary/portion"
+import { Button, Empty, Loading } from "../ui/controls"
 import { RecipePhoto } from "./RecipePhoto"
 import { LabelValues } from "../foods/Preview"
 import { missing, type Nutrition } from "../diary/model"
@@ -19,6 +21,8 @@ type Shared = Omit<Recipe, "user_id" | "visibility"> & {
 
 export function PublicRecipe() {
   const { id } = useParams()
+  const navigate = useNavigate()
+  const [copy, setCopy] = useState(false)
   const { search, state } = useLocation()
   const user = useContext(Account)
   const valid = /^[1-9]\d*$/.test(id ?? "") && Number.isSafeInteger(Number(id))
@@ -45,6 +49,17 @@ export function PublicRecipe() {
               <h1>{recipe.name}</h1>
               <RecipeFavorite id={recipe.id} />
             </div>
+            {user && recipe.ingredients.length > 0 && (
+              <Button onClick={() => setCopy(true)}>Copy privately and log</Button>
+            )}
+            {user && copy && (
+              <RecipeForm
+                copy="public"
+                recipe={recipe}
+                close={() => setCopy(false)}
+                saved={(id) => void navigate("/recipes/" + id + diaryQuery(search, true))}
+              />
+            )}
             {(recipe.image_url || !!recipe.ingredient_image_urls?.length) && (
               <div className="shared-cover">
                 <RecipePhoto recipe={recipe} />

@@ -55,6 +55,23 @@ RSpec.describe "Api::V1::Users::FavoriteRecipes" do
     expect(response).to have_http_status(:forbidden)
   end
 
+  it "copies only a still-public, loggable recipe into the caller's private library" do
+    source = create(:recipe, visibility: "public", cooked_weight_grams: 250)
+    url = "#{root}/recipes/#{source.id}/duplicate"
+    post url, params: { name: "Shared" }
+    expect(response).to have_http_status(:not_found)
+    source.recipe_items.create!(item: item, grams: 200)
+    post url, params: { name: "Shared" }
+    expect(response).to have_http_status(:created)
+    copy = user.recipes.find(json.dig("recipe", "id"))
+    expect(copy).to have_attributes(visibility: "private", cooked_weight_grams: 250)
+    expect(copy.recipe_items.sole).to have_attributes(item: item, grams: 200)
+    expect(source.reload.visibility).to eq("public")
+    source.update!(visibility: "private")
+    post url, params: { name: "Hidden" }
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "duplicates serving data and independent ingredients, rolling back invalid copies" do
     original = create(:recipe_item, recipe: recipe, item: item)
     url = "#{root}/recipes/#{recipe.id}/duplicate"

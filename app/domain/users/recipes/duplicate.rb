@@ -9,9 +9,11 @@ class Users::Recipes::Duplicate
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
     Recipe.transaction do
-      original = user.recipes.active.lock.find(id)
+      original = Recipe.visible_to(user).lock.find(id)
+      raise ActiveRecord::RecordNotFound if original.user_id != user.id && original.recipe_items.empty?
+
       copy = original.dup
-      copy.update!(name: name, visibility: "private")
+      copy.update!(user: user, name: name, visibility: "private")
       original.recipe_items.includes(:item).each do |ingredient|
         copy.recipe_items.create!(item: ingredient.item, grams: ingredient.grams)
       end
