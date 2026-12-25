@@ -28,3 +28,36 @@
 .market-options input[type="checkbox"] {
   flex-shrink: 0;
 }
+
+.offer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.offer-main,
+.offer-cost,
+.offer-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.offer-cost strong {
+  font-size: 1.16rem;
+  color: var(--green);
+}
+.deal {
+  border-radius: 8px;
+  padding: 0.2rem 0.55rem;
+  background: #fff0d6;
+  color: #783c00;
+  font-weight: 650;
+  font-size: 0.88rem;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.55rem 0;
+  font-weight: 650;
+}

@@ -238,11 +238,16 @@ export function FoodPicker() {
   return (
     <div className={part ? "narrow stack food-screen" : "stack catalog"}>
       {part ? (
-        <div>
+        <div className="row spread">
           <Button className="plain" onClick={() => go("")}>
             <ArrowLeft size={18} />
             Back to foods
           </Button>
+          {/^\d+$/.test(part) && (
+            <Link className="btn plain" to={"/prices/" + part + search}>
+              Prices
+            </Link>
+          )}
         </div>
       ) : (
         <div className="row wrap spread">

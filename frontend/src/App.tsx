@@ -21,6 +21,9 @@ import { Account, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
+const ProductPrices = lazy(() =>
+  import("./prices/ProductPrices").then((m) => ({ default: m.ProductPrices })),
+)
 const Prices = lazy(() => import("./prices/Preferences").then((m) => ({ default: m.Prices })))
 function Shopping({ children }: { children: React.ReactNode }) {
   return <Market.Provider value={useState(defaults)}>{children}</Market.Provider>
@@ -130,6 +133,14 @@ function Site() {
               element={
                 <Suspense fallback={<Loading />}>
                   <Groceries />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/prices/:id"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <ProductPrices />
                 </Suspense>
               }
             />
