@@ -1,5 +1,5 @@
 import { QueryClient, useQuery, useMutation } from "@tanstack/react-query"
-type Method = "GET" | "PATCH" | "POST" | "DELETE"
+type Method = "GET" | "PUT" | "PATCH" | "POST" | "DELETE"
 type Options = {
   method?: Method
   body?: object

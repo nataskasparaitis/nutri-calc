@@ -1,3 +1,4 @@
+import { Goals } from "./Goals"
 import { Flame } from "lucide-react"
 import { keys, names, amount, type Daily, type Nutrient } from "./model"
 function remaining(data: Daily, k: Nutrient) {
@@ -10,7 +11,10 @@ export function NutritionSummary({ data }: { data: Daily }) {
   const progress = calories.goal ? Math.min(100, (calories.consumed / calories.goal) * 100) : 0
   return (
     <section className="card stack summary">
-      <h2>Daily nutrition</h2>
+      <div className="row spread wrap">
+        <h2>Daily nutrition</h2>
+        <Goals />
+      </div>
       <div className="energy">
         <div className="ring">
           <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -31,8 +35,14 @@ export function NutritionSummary({ data }: { data: Daily }) {
         <div>
           <small>Daily goal</small>
           <strong>{calories.goal == null ? "No goal" : amount(calories.goal, "kcal")}</strong>
-          <small>Remaining</small>
-          <strong>{remaining(data, "calories")}</strong>
+          <small>
+            {calories.remaining != null && calories.remaining < 0 ? "Over goal" : "Remaining"}
+          </small>
+          <strong>
+            {calories.remaining != null && calories.remaining < 0
+              ? amount(-calories.remaining, "kcal")
+              : remaining(data, "calories")}
+          </strong>
         </div>
       </div>
       <table>
