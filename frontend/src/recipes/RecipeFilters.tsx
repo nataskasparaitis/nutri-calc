@@ -1,3 +1,4 @@
+import { NutritionFilters, limits } from "./NutritionFilters"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { X } from "lucide-react"
@@ -26,8 +27,8 @@ export function RecipeFilters() {
   const ids = ingredients(params)
   const [picking, setPicker] = useState(false)
   const [term, set] = useState(params.get("search") ?? "")
-  function apply(nextIds: string[]) {
-    const next = withPage(params, 1)
+  function apply(nextIds: string[], bounds = limits(params).clean) {
+    const next = withPage(bounds ?? new URLSearchParams(), 1)
     if (term.trim()) next.set("search", term.trim())
     else next.delete("search")
     if (nextIds.length) next.set("item_ids", nextIds.join(","))
@@ -55,6 +56,9 @@ export function RecipeFilters() {
           Add ingredient
         </Button>
       </form>
+      <div className="row wrap">
+        <NutritionFilters params={params} apply={(next) => apply(ids, next)} />
+      </div>
       {!!ids.length && (
         <div className="row wrap">
           <strong>Must include</strong>
@@ -63,7 +67,7 @@ export function RecipeFilters() {
           ))}
         </div>
       )}
-      {(ids.length > 0 || params.has("search")) && (
+      {recipeQuery(params).size > 0 && (
         <div>
           <Button
             className="plain"
@@ -98,7 +102,7 @@ export function ingredients(params: URLSearchParams) {
   ].slice(0, 50)
 }
 export function recipeQuery(params: URLSearchParams) {
-  const query = new URLSearchParams()
+  const query = limits(params).clean ?? new URLSearchParams()
   const ids = ingredients(params)
   if (ids.length) query.set("item_ids", ids.join(","))
   const term = params.get("search")?.trim()
