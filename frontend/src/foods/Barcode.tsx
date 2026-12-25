@@ -43,11 +43,11 @@ export function Barcode({ text }: { text: string }) {
     <>
       <Button
         className="plain"
-        aria-label="Look up barcode"
-        title="Look up barcode"
+        aria-label="Scan or look up barcode"
+        title="Scan or look up barcode"
         onClick={() => set(true)}
       >
-        <ScanBarcode size={23} />
+        <ScanBarcode size={21} /> Scan
       </Button>
       {open && <Lookup initial={/^\d+$/.test(text) ? text : ""} close={() => set(false)} />}
     </>

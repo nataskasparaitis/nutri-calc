@@ -29,7 +29,7 @@ test("release assets, deep links, barcode fallback, logging and sign-out", async
   await page.goto(origin + "/foods?page=1")
   await login(page, account)
   await page.reload()
-  await page.getByRole("button", { name: "Look up barcode", exact: true }).click()
+  await page.getByRole("button", { name: "Scan or look up barcode", exact: true }).click()
   await page.getByLabel("Product barcode").fill("4006381333931")
   await page.getByText("Find in catalog").click()
   await expect(page.getByText("Check Open Food Facts")).toBeVisible()

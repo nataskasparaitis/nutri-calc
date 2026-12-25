@@ -15,7 +15,7 @@ test("barcode lookup is local first and separates unavailable and missing produc
       json: { status: external && shared === 1 ? "unavailable" : "not_found" },
     })
   })
-  await btn("Look up barcode").click()
+  await btn("Scan or look up barcode").click()
   const code = page.getByLabel("Product barcode")
   await code.fill("00000000")
   await btn("Find in catalog").click()
@@ -53,7 +53,7 @@ test("barcode lookup verifies a suggestion before saving and resolves locally af
   await login(page)
   const btn = (name: string) => page.getByRole("button", { name, exact: true })
   async function lookup() {
-    await btn("Look up barcode").click()
+    await btn("Scan or look up barcode").click()
     await page.getByLabel("Product barcode").fill(barcode)
     await btn("Find in catalog").click()
   }
