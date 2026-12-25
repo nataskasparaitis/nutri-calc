@@ -1,3 +1,5 @@
+import { Weight } from "./Weight"
+import { Button } from "../ui/controls"
 import { useSearchParams } from "react-router-dom"
 import { useRead } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -97,10 +99,29 @@ function NutritionProgress() {
 }
 
 export function Progress() {
+  const [params, update] = useSearchParams()
+  const weight = params.get("view") === "weight"
   return (
     <div className="stack">
       <h1>Progress</h1>
-      <NutritionProgress />
+      <div className="row wrap" role="group" aria-label="Progress views">
+        {["Nutrition", "Weight"].map((label, i) => (
+          <Button
+            key={label}
+            aria-pressed={weight === !!i}
+            className={weight === !!i ? "soft" : "plain"}
+            onClick={() => {
+              const next = new URLSearchParams(params)
+              if (i) next.set("view", "weight")
+              else next.delete("view")
+              void update(next)
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {weight ? <Weight /> : <NutritionProgress />}
     </div>
   )
 }
