@@ -40,6 +40,14 @@ RSpec.describe Catalog::Runner do
     expect(work).to have_received(:discover).once
   end
 
+  it "skips withdrawn listings without sleeping or holding the store" do
+    allow(work).to receive(:prepare).with(rows.first).and_raise(Retail::Client::Missing)
+    runner.call
+    expect(runner).not_to have_received(:sleep)
+    expect(batch.reload.state).to eq("completed")
+    expect(batch.details["counts"]).to eq("unavailable" => 1, "created" => 1)
+  end
+
   it "retries transient errors and retains failures for a manual retry" do
     allow(work).to receive(:prepare).with(rows.last).and_raise(Retail::Client::Failure)
     runner.call

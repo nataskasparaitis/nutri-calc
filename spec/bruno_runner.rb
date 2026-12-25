@@ -42,11 +42,19 @@ class BrunoRunner
     end
   ensure
     @server&.stop(true)
+    clean_catalog_runs if @admin
     @admin&.created_items&.update_all(deleted_at: Time.current)
     @admin&.destroy!
   end
 
   private
+
+  # A failed assertion must not leave the next test run with a reserved store.
+  def clean_catalog_runs
+    runs = CatalogRun.where(user: @admin)
+    CatalogEntry.where(catalog_run_id: runs.select(:id)).delete_all
+    runs.delete_all
+  end
 
   def prepare_collection(directory)
     source = Rails.root.join("bruno")

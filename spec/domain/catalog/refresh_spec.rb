@@ -24,6 +24,13 @@ RSpec.describe Catalog::Refresh do
     expect(run.reload.details["counts"]).to eq("verified" => 1)
   end
 
+  it "checks listing identity without searching the catalog for alternative foods" do
+    expect_any_instance_of(Retail::Match).not_to receive(:suggestions)
+    expect(work.prepare(input).call).to eq("verified")
+    data[:name] = "A different product"
+    expect(work.prepare(input).call).to eq("review")
+  end
+
   it "guards stale entries and unsupported offers" do
     expect(work.prepare(input.merge(item_id: -1)).call).to eq("review")
     data.delete(:price)
@@ -93,6 +100,20 @@ RSpec.describe Catalog::Refresh do
   context "with a shared flyer" do
     let(:store) { Store.find_or_create_by!(source: "maxima", area: "") }
     let(:url) { "https://www.maxima.lt/pasiulymai#123" }
+
+    it "keeps old prices when an offer disappears from a new flyer" do
+      create(:item_price, store_item: listing, checked_at: 1.day.ago)
+      allow(Retail::Maxima).to receive(:entries).and_return([])
+      expect { Catalog::Launch.perform(run.id) }.not_to change(ItemPrice, :count)
+      expect(run.reload.details).to include("state" => "completed", "counts" => { "unavailable" => 1 })
+    end
+
+    it "retries a failed download but caches a withdrawn flyer" do
+      expect(Retail::Maxima).to receive(:entries).ordered.and_raise(Retail::Client::Failure)
+      expect(Retail::Maxima).to receive(:entries).ordered.and_raise(Retail::Client::Missing)
+      expect { work.prepare(input) }.to raise_error(Retail::Client::Failure)
+      2.times { expect { work.prepare(input) }.to raise_error(Retail::Client::Missing) }
+    end
 
     it "reuses a download and stops on a retailer refusal" do
       allow(Retail::Maxima).to receive(:entries).and_return([ data ])
