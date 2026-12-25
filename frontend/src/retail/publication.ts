@@ -30,27 +30,17 @@ export type Selection = {
   corrections: Record<string, string | number | null>
 }
 export async function publish(path: string, choices: Selection[]) {
-  const approved = []
-  const results: { id: number; status: string }[] = []
-  for (const choice of choices) {
-    const { id, revision, item_id, corrections } = choice
-    try {
-      const receipt = await api<{ revision: number }>("listing_reviews", {
-        method: "POST",
-        body: { row_id: id, revision, item_id, decision: item_id ? "link" : "separate" },
-      })
-      approved.push({ id, revision: receipt.revision, corrections })
-    } catch {
-      results.push({ id, status: "failed" })
-    }
-  }
-  if (approved.length) {
-    const confirmed = await api<{ results: typeof results }>(path + "/confirm", {
-      method: "POST",
-      body: { rows: approved },
-      timeout: 60000,
-    })
-    results.push(...confirmed.results)
-  }
-  return results
+  const rows = choices.map(({ id, revision, item_id, corrections }) => ({
+    id,
+    revision,
+    item_id,
+    corrections,
+    decision: item_id ? "link" : "separate",
+  }))
+  const response = await api<{ results: { id: number; status: string }[] }>(path + "/confirm", {
+    method: "POST",
+    body: { rows },
+    timeout: 60000,
+  })
+  return response.results
 }

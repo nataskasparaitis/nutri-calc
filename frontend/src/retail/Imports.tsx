@@ -20,6 +20,35 @@ type Job = {
   counts: Record<string, number>
 }
 type Preview = { import: Job; rows: Row[]; pagination: Page }
+type RecentJob = Pick<Job, "id" | "store_id" | "state" | "url"> & { created_at: string }
+function RecentImports() {
+  const { id } = useAccount()
+  const { all } = useMarket()
+  const result = useRead<{ imports: RecentJob[] }>(id, "retail_imports", true, 0)
+  if (result.error) return <Failure error={result.error} retry={result.refetch} />
+  if (!result.data) return <Loading />
+  if (!result.data.imports.length) return null
+  return (
+    <section className="card stack">
+      <h2>Recent previews</h2>
+      {result.data.imports.map((job) => {
+        const store = all.find((s) => s.id === job.store_id)
+        return (
+          <Link key={job.id} to={"/imports/" + job.id} className="stack preview-link">
+            <strong>
+              {store ? label(store) : "Store #" + job.store_id} · #{job.id}
+            </strong>
+            <small>
+              {job.state} · {new Date(job.created_at).toLocaleString("en-GB")}
+            </small>
+            <small>{job.url}</small>
+          </Link>
+        )
+      })}
+    </section>
+  )
+}
+
 function Start() {
   const navigate = useNavigate()
   const { all, source } = useMarket()
@@ -167,7 +196,7 @@ function JobStatus({ id }: { id: number }) {
             </Button>
           )}
         <Failure error={retry.error} />
-        <Link to="/imports">Start another preview</Link>
+        <Link to="/imports">All previews</Link>
       </div>
       <Review review={review} rows={rows} ready={job.state === "ready"} />
       <Pager page={pagination} select={(n) => select({ page: String(n) })} />
@@ -181,9 +210,12 @@ export function Imports() {
     <div className="narrow stack">
       <Link to="/prices">Stores &amp; offers</Link>
       <h1>Import preview</h1>
-      <p>Previews leave the catalog and prices unchanged. Save the preview link to return later.</p>
+      <p>Previews leave the catalog and prices unchanged until you confirm.</p>
       {!id ? (
-        <Start />
+        <>
+          <Start />
+          <RecentImports />
+        </>
       ) : /^[1-9]\d*$/.test(id) && Number.isSafeInteger(+id) ? (
         <JobStatus key={id} id={+id} />
       ) : (

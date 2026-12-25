@@ -21,7 +21,7 @@ Rails.application.routes.draw do
       end
       post "retail/validate", to: "retail#validate_link"
       post "retail/matches", to: "retail#matches"
-      resources :retail_imports, only: %i[create show] do
+      resources :retail_imports, only: %i[index create show] do
         post :retry_failed, on: :member
         post :confirm, on: :member
       end

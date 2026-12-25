@@ -3,6 +3,11 @@
 class Api::V1::RetailImportsController < Api::V1::CatalogController
   before_action :require_admin
 
+  def index
+    recent = RetailImport.where(user: Current.user).order(id: :desc).limit(10)
+    respond({ imports: recent.as_json(only: %i[id state store_id url created_at]) })
+  end
+
   def create
     batch = RetailImport.create!(user: Current.user, store: Store.find(food_id(:store_id)),
       url: params.expect(:url), max_products: params.fetch(:max_products, 5))
@@ -15,7 +20,7 @@ class Api::V1::RetailImportsController < Api::V1::CatalogController
   end
 
   def confirm
-    rows = params.expect(rows: [ [ :id, :revision, { corrections: Retail::Publish::FIELDS } ] ])
+    rows = params.expect(rows: [ [ :id, :revision, :decision, :item_id, { corrections: Retail::Publish::FIELDS } ] ])
     raise ActionController::ParameterMissing, :rows if rows.size > 100
 
     results = rows.map do |input|
