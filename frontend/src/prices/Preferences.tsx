@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { SearchList } from "../foods/FoodPicker"
 import { RotateCcw, LayoutDashboard, ListChecks, Import, ArrowLeft, Store } from "lucide-react"
 import { useAccount } from "../auth/session"
 import { useMutation } from "@tanstack/react-query"
@@ -6,8 +8,8 @@ import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
 import { diaryQuery } from "../diary/portion"
-import { Link, useLocation } from "react-router-dom"
-import { Button, Field, Loading } from "../ui/controls"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { Button, Field, Loading, Dialog } from "../ui/controls"
 import { Failure } from "../api/Failure"
 import { defaults, label, programs, toggle, useMarket, type StoredChoices } from "./market"
 import "./prices.css"
@@ -99,9 +101,18 @@ export function Preferences() {
       </div>
       <fieldset className="market-options">
         <legend>Stores</legend>
+        <div className="row wrap">
+          <Button
+            className={choice.stores.length ? "plain" : "soft"}
+            aria-pressed={!choice.stores.length}
+            onClick={() => change({ ...choice, stores: [] })}
+          >
+            All matching stores ({available.length})
+          </Button>
+          {choice.stores.length > 0 && <strong>Custom selection</strong>}
+        </div>
         <small>
-          Select specific stores or leave all unchecked to include every match. Deals only means
-          other prices are unknown.
+          Check stores below to narrow the results. Deals only means other prices are unknown.
         </small>
         {available.map((s) => (
           <label className="row" key={s.id}>
@@ -166,13 +177,38 @@ export function MarketSettings() {
     <details className="card">
       <summary>
         <Store aria-hidden="true" size={18} />
-        Stores &amp; offers · {selected.length} selected
+        Stores &amp; offers ·{" "}
+        {choice.stores.length
+          ? selected.length + " selected"
+          : "All " + selected.length + " matching"}
       </summary>
       <p>
         {choice.area || "All areas"} · {terms}
       </p>
       <Preferences />
     </details>
+  )
+}
+function FindPrices() {
+  const [open, show] = useState(false)
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  return (
+    <>
+      <Button icon={Store} onClick={() => show(true)}>
+        Find a food to compare
+      </Button>
+      {open && (
+        <Dialog title="Find a food to compare" close={() => show(false)}>
+          <SearchList
+            active
+            choose={(id) =>
+              void navigate("/prices/" + id + diaryQuery(search), { state: { fromStores: true } })
+            }
+          />
+        </Dialog>
+      )}
+    </>
   )
 }
 export function Prices() {
@@ -183,6 +219,9 @@ export function Prices() {
         Back to foods
       </Link>
       <h1>Stores &amp; offers</h1>
+      <FindPrices />
+      <Inbox />
+      <Watches />
       <div className="market-grid">
         {useAccount().admin && (
           <>
@@ -202,8 +241,7 @@ export function Prices() {
         )}
         <ManageGroups />
       </div>
-      <Inbox />
-      <Watches />
+      <h2>Price preferences</h2>
       <p>
         Choose which prices to include while you browse. Save your choices to use them next time.
       </p>
