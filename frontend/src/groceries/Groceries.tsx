@@ -3,7 +3,7 @@ import "./groceries.css"
 import { Members } from "./Members"
 import { useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
-import { ChevronRight, ShoppingBasket } from "lucide-react"
+import { ChevronRight, ShoppingBasket, Plus, Pencil, Trash2, ArrowLeft } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
@@ -73,7 +73,9 @@ function Index() {
     <>
       <div className="row wrap spread">
         <h1>Grocery lists</h1>
-        <Button onClick={() => show(true)}>New list</Button>
+        <Button icon={Plus} onClick={() => show(true)}>
+          New list
+        </Button>
       </div>
       {creating && <ListForm close={() => show(false)} />}
       {result.isPending ? (
@@ -120,10 +122,10 @@ function Owner({ list }: { list: List }) {
   })
   return (
     <div className="row wrap">
-      <Button className="soft" onClick={() => show("rename")}>
+      <Button icon={Pencil} className="soft" onClick={() => show("rename")}>
         Rename
       </Button>
-      <Button className="plain" onClick={() => show("delete")}>
+      <Button icon={Trash2} className="plain" onClick={() => show("delete")}>
         Delete list
       </Button>
       {action === "rename" && <ListForm list={list} close={() => show(undefined)} />}
@@ -150,7 +152,10 @@ function Details({ id }: { id: string }) {
   const list = result.data?.list
   return (
     <>
-      <Link to="/groceries">All grocery lists</Link>
+      <Link className="icon-link" to="/groceries">
+        <ArrowLeft aria-hidden="true" size={18} />
+        All grocery lists
+      </Link>
       {!valid || result.error?.status === 404 ? (
         <Empty title="List unavailable">
           <p>It may have been deleted or you may no longer have access.</p>

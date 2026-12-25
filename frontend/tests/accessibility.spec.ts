@@ -84,6 +84,30 @@ test("layout regression matrix", async ({ page }, info) => {
   await expect(page.getByLabel("Weight (g)", { exact: true })).toBeInViewport()
   await fits(page)
 })
+test("main navigation stays centered when the Diary action disappears", async ({ page }, info) => {
+  await page.goto("/")
+  if (info.project.name === "desktop") await login(page)
+  else await register(page)
+  const nav = page.getByRole("navigation", { name: "Main" })
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [993, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const link of await nav.getByRole("link").all()) {
+      await link.click()
+      await expect(link).toHaveAttribute("aria-current", "page")
+      const offset = await nav.evaluate((element) => {
+        const tabs = element.getBoundingClientRect()
+        const header = element.closest("header")!.getBoundingClientRect()
+        return {
+          x: Math.abs(tabs.left - header.left + (tabs.width - header.width) / 2),
+          y: Math.abs(tabs.top - header.top + (tabs.height - header.height) / 2),
+        }
+      })
+      expect(offset.x).toBeLessThanOrEqual(1)
+      expect(offset.y).toBeLessThanOrEqual(1)
+    }
+  }
+})
 async function tabTo(page: Page, target: Locator) {
   await target.waitFor()
   for (let i = 0; i < 35; i++) {

@@ -1,3 +1,4 @@
+import { ChartLine, Table2, BookOpen } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { amount, keys, names, type Nutrient, type Nutrition } from "../diary/model"
@@ -28,7 +29,7 @@ export function History({ days }: { days: Day[] }) {
     <>
       <div className="row spread wrap">
         <h2>Daily trend</h2>
-        <Button className="soft" onClick={() => toggle(!table)}>
+        <Button icon={table ? ChartLine : Table2} className="soft" onClick={() => toggle(!table)}>
           {table ? "Show chart" : "Show table"}
         </Button>
       </div>
@@ -101,7 +102,10 @@ export function History({ days }: { days: Day[] }) {
               <strong role="status">
                 {selected.date} · {label(selected)}
               </strong>
-              <Link to={"/?date=" + selected.date}>Open diary</Link>
+              <Link className="icon-link" to={"/?date=" + selected.date}>
+                <BookOpen aria-hidden="true" size={18} />
+                Open diary
+              </Link>
             </div>
           )}
         </>

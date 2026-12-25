@@ -9,7 +9,7 @@ import {
   type Favorite,
 } from "./Favorites"
 import { lazy, Suspense, useEffect, useRef } from "react"
-import { ArrowLeft, Search, Plus, X, Ellipsis } from "lucide-react"
+import { ArrowLeft, Search, Plus, X, Ellipsis, Store, ChefHat, Tags } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
@@ -207,7 +207,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
         </div>
         <DetailFavorite food={food} />
         {managing && (
-          <Button className="plain" onClick={() => go("/" + id)}>
+          <Button icon={Plus} className="plain" onClick={() => go("/" + id)}>
             Log food
           </Button>
         )}
@@ -257,6 +257,7 @@ export function FoodPicker() {
           {/^\d+$/.test(part) && (
             <div className="row">
               <Link className="btn plain" to={"/prices/" + part + search}>
+                <Tags aria-hidden="true" size={18} />
                 Prices
               </Link>
               {user.admin && (
@@ -275,21 +276,21 @@ export function FoodPicker() {
       ) : (
         <div className="row wrap spread catalog-actions">
           <h1>Foods</h1>
-          <Link to={"/prices" + diaryQuery(search)}>Stores &amp; offers</Link>
-          <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
-            Log a recipe
-          </Link>
-          {user.admin === true && (
-            <Button
-              className="soft create-food"
-              title="Create food"
-              aria-label="Create food"
-              onClick={() => go("/new")}
-            >
-              <Plus size={19} />
-              <span>Create food</span>
+          {user.admin && (
+            <Button icon={Plus} className="soft create-food" onClick={() => go("/new")}>
+              Create food
             </Button>
           )}
+          <div className="row wrap catalog-shortcuts">
+            <Link className="btn plain" to={"/prices" + diaryQuery(search)}>
+              <Store aria-hidden="true" size={18} />
+              Stores &amp; offers
+            </Link>
+            <Link className="btn plain" to={"/recipes" + diaryQuery(search, true)}>
+              <ChefHat aria-hidden="true" size={18} />
+              Log a recipe
+            </Link>
+          </div>
         </div>
       )}
       <SearchList active={!part} gallery choose={(id) => go("/" + id)} />

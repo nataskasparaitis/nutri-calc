@@ -1,3 +1,4 @@
+import { Pencil, LogOut } from "lucide-react"
 import { AccountData } from "./AccountData"
 import { Sessions } from "./Sessions"
 import { useState } from "react"
@@ -25,6 +26,7 @@ export function Profile({ exit, update }: Actions) {
         {notice && <p role="status">{notice}</p>}
         <div className="row wrap">
           <Button
+            icon={Pencil}
             className="soft"
             onClick={() => {
               setNotice("")
@@ -34,6 +36,7 @@ export function Profile({ exit, update }: Actions) {
             Edit profile
           </Button>
           <Button
+            icon={LogOut}
             className="plain"
             disabled={logout.isPending}
             onClick={() => logout.mutate(undefined)}

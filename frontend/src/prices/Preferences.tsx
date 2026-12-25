@@ -1,3 +1,4 @@
+import { RotateCcw, LayoutDashboard, ListChecks, Import, ArrowLeft, Store } from "lucide-react"
 import { useAccount } from "../auth/session"
 import { useMutation } from "@tanstack/react-query"
 import { api } from "../api/client"
@@ -151,7 +152,7 @@ export function Preferences() {
         <span role="status">
           {selected.length} {selected.length === 1 ? "store" : "stores"} included
         </span>
-        <Button className="soft" onClick={() => change(defaults)}>
+        <Button icon={RotateCcw} className="soft" onClick={() => change(defaults)}>
           Reset choices
         </Button>
       </div>
@@ -163,7 +164,10 @@ export function MarketSettings() {
   const { terms, selected, choice } = useMarket()
   return (
     <details className="card">
-      <summary>Stores &amp; offers · {selected.length} selected</summary>
+      <summary>
+        <Store aria-hidden="true" size={18} />
+        Stores &amp; offers · {selected.length} selected
+      </summary>
       <p>
         {choice.area || "All areas"} · {terms}
       </p>
@@ -174,18 +178,24 @@ export function MarketSettings() {
 export function Prices() {
   return (
     <div className="narrow stack">
-      <Link to={"/foods" + diaryQuery(useLocation().search)}>Back to foods</Link>
+      <Link className="icon-link" to={"/foods" + diaryQuery(useLocation().search)}>
+        <ArrowLeft aria-hidden="true" size={18} />
+        Back to foods
+      </Link>
       <h1>Stores &amp; offers</h1>
       <div className="market-grid">
         {useAccount().admin && (
           <>
             <Link className="btn soft" to="/catalog">
+              <LayoutDashboard aria-hidden="true" size={18} />
               Catalog dashboard
             </Link>
             <Link className="btn soft" to="/price-checks">
+              <ListChecks aria-hidden="true" size={18} />
               Price checks
             </Link>
             <Link className="btn soft" to="/imports">
+              <Import aria-hidden="true" size={18} />
               Import products
             </Link>
           </>

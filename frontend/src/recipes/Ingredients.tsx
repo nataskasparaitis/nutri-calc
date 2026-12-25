@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useState } from "react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -28,7 +29,9 @@ export function Ingredients({ path }: { path: string }) {
     <section className="card stack">
       <div className="row wrap spread">
         <h2>Ingredients</h2>
-        <Button onClick={() => setPicker(true)}>Add ingredient</Button>
+        <Button icon={Plus} onClick={() => setPicker(true)}>
+          Add ingredient
+        </Button>
       </div>
       {result.isPending ? (
         <Loading />

@@ -6,11 +6,22 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react"
-import { X } from "lucide-react"
+import { X, type LucideIcon } from "lucide-react"
 import { useBlocker } from "react-router-dom"
 
-export function Button({ className = "", type = "button", ...props }: ComponentProps<"button">) {
-  return <button type={type} className={"btn " + className} {...props} />
+export function Button({
+  className = "",
+  type = "button",
+  icon: Icon,
+  children,
+  ...props
+}: ComponentProps<"button"> & { icon?: LucideIcon }) {
+  return (
+    <button type={type} className={"btn " + className} {...props}>
+      {Icon && <Icon aria-hidden="true" size={18} />}
+      {children}
+    </button>
+  )
 }
 export function Field({
   label,

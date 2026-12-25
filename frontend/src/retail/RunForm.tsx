@@ -1,3 +1,4 @@
+import { Eye, Check } from "lucide-react"
 import { useState } from "react"
 import { useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -94,10 +95,10 @@ export function RunForm({ runs, refresh }: { runs: Run[]; refresh: () => void })
       ) : (
         <>
           <div className="catalog-actions">
-            <Button disabled={disabled} onClick={() => submit(true)}>
+            <Button icon={Eye} disabled={disabled} onClick={() => submit(true)}>
               Preview
             </Button>
-            <Button className="soft" disabled={disabled} onClick={() => ask(true)}>
+            <Button icon={Check} className="soft" disabled={disabled} onClick={() => ask(true)}>
               Apply changes…
             </Button>
           </div>

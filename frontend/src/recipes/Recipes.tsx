@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
-import { ImagePlus } from "lucide-react"
+import { ImagePlus, Plus, BookOpen, Heart, TrendingUp } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { externalImage } from "../api/external"
 import { Failure } from "../api/Failure"
@@ -118,10 +118,13 @@ export function Recipes() {
     <div className="stack">
       <div className="row spread wrap">
         <h1>{params.get("log") === "1" ? "Choose a recipe" : "My recipes"}</h1>
-        <Button onClick={() => create(true)}>New recipe</Button>
+        <Button icon={Plus} onClick={() => create(true)}>
+          New recipe
+        </Button>
       </div>
       <div className="row wrap">
         <Button
+          icon={BookOpen}
           className={favorites ? "plain" : "soft"}
           aria-pressed={!favorites}
           onClick={() => switchView(false)}
@@ -129,6 +132,7 @@ export function Recipes() {
           My collection
         </Button>
         <Button
+          icon={Heart}
           className={favorites ? "soft" : "plain"}
           aria-pressed={favorites}
           onClick={() => switchView(true)}
@@ -136,6 +140,7 @@ export function Recipes() {
           Favorites
         </Button>
         <Link className="btn plain" to="/recipes/popular">
+          <TrendingUp aria-hidden="true" size={18} />
           Popular recipes
         </Link>
       </div>

@@ -1,3 +1,4 @@
+import { ChefHat } from "lucide-react"
 import { RecipeFilters, recipeQuery } from "./RecipeFilters"
 import { useEffect, useRef } from "react"
 import { Link, useSearchParams, useLocation } from "react-router-dom"
@@ -47,7 +48,10 @@ export function Popular() {
     <div className="stack">
       <div className="row wrap spread">
         <h1>Popular recipes</h1>
-        <Link to="/recipes">My recipes</Link>
+        <Link className="icon-link" to="/recipes">
+          <ChefHat aria-hidden="true" size={18} />
+          My recipes
+        </Link>
       </div>
       <p className="muted">Public recipes ranked by the number of people who saved them.</p>
       <RecipeFilters key={params.get("search") ?? ""} />

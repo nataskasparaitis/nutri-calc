@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react"
 import { useState } from "react"
 import { useRead, useWrite, type Page } from "../api/client"
 import { useAccount } from "../auth/session"
@@ -66,7 +67,10 @@ export function Watches() {
   )
   return (
     <details onToggle={(e) => show(e.currentTarget.open)} className="card">
-      <summary>My price watches</summary>
+      <summary>
+        <Eye aria-hidden="true" size={18} />
+        My price watches
+      </summary>
       {open &&
         (result.error ? (
           <Failure error={result.error} retry={result.refetch} />

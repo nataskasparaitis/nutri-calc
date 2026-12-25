@@ -1,3 +1,4 @@
+import { Target } from "lucide-react"
 import { useState, type SubmitEvent } from "react"
 import { cache, useRead, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -101,7 +102,7 @@ export function Goals() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button className="plain" onClick={() => setOpen(true)}>
+      <Button icon={Target} className="plain" onClick={() => setOpen(true)}>
         Edit goals
       </Button>
       {open && <GoalDialog close={() => setOpen(false)} />}

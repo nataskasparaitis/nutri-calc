@@ -1,3 +1,4 @@
+import { Apple, Scale } from "lucide-react"
 import { Weight } from "./Weight"
 import { Button } from "../ui/controls"
 import { useSearchParams } from "react-router-dom"
@@ -104,6 +105,7 @@ export function Progress() {
         {["Nutrition", "Weight"].map((label, i) => (
           <Button
             key={label}
+            icon={i ? Scale : Apple}
             aria-pressed={weight === !!i}
             className={weight === !!i ? "soft" : "plain"}
             onClick={() => {

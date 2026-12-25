@@ -1,3 +1,4 @@
+import { ShoppingBasket } from "lucide-react"
 import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { useRead } from "../api/client"
@@ -184,7 +185,12 @@ export function Basket({ path, revision }: Props) {
   const [open, show] = useState(false)
   return (
     <>
-      <Button className="soft" aria-expanded={open} onClick={() => show(!open)}>
+      <Button
+        icon={ShoppingBasket}
+        className="soft"
+        aria-expanded={open}
+        onClick={() => show(!open)}
+      >
         {open ? "Hide basket" : "Compare basket"}
       </Button>
       {open && <Estimate path={path} revision={revision} />}

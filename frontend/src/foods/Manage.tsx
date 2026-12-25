@@ -1,3 +1,4 @@
+import { Pencil, Archive, Tags } from "lucide-react"
 import { StoreEditor } from "../prices/StoreEditor"
 import { useLocation } from "react-router-dom"
 import { useAccount } from "../auth/session"
@@ -145,14 +146,14 @@ export function Manage({ food, go }: { food: Food; go: Go }) {
   })
   return (
     <div className="row wrap">
-      <Button className="soft" onClick={() => go("/" + food.id + "/edit")}>
+      <Button icon={Pencil} className="soft" onClick={() => go("/" + food.id + "/edit")}>
         Edit food
       </Button>
-      <Button className="plain" onClick={() => set(true)}>
+      <Button icon={Archive} className="plain" onClick={() => set(true)}>
         Retire food
       </Button>
       {account.admin && (
-        <Button className="soft" onClick={() => show(true)}>
+        <Button icon={Tags} className="soft" onClick={() => show(true)}>
           Store prices
         </Button>
       )}

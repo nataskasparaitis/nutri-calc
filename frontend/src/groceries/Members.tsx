@@ -1,3 +1,4 @@
+import { Users } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -11,7 +12,7 @@ export function Members({ path, owner }: { path: string; owner: boolean }) {
   const [open, show] = useState(false)
   return (
     <>
-      <Button className="soft" onClick={() => show(true)}>
+      <Button icon={Users} className="soft" onClick={() => show(true)}>
         {owner ? "Share list" : "Members"}
       </Button>
       {open && (

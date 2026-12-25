@@ -1,3 +1,4 @@
+import { Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
@@ -30,7 +31,10 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
         </p>
       ))}
       {!result.data.food_log_entries.length && <p>No entries found</p>}
-      <Link to={"/?date=" + date}>View diary</Link>
+      <Link className="icon-link" to={"/?date=" + date}>
+        <BookOpen aria-hidden="true" size={18} />
+        View diary
+      </Link>
       <Button className="soft" onClick={reset}>
         I checked. Allow another attempt
       </Button>
@@ -125,7 +129,7 @@ export function Log({ food, batch }: Source) {
       )}
       <Failure error={request.error} />
       {request.error?.uncertain && <CheckSave date={draft.date} reset={request.reset} />}
-      <Button type="submit" disabled={locked || !result}>
+      <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
     </form>
@@ -143,7 +147,11 @@ export function Receipt({ day }: { day: string }) {
       <span>
         {entryName(entry)} logged · {entry.grams} g · {amount(entry.nutrition?.calories, "kcal")}
       </span>
-      <Link to={"/foods?date=" + day + (entry.meal ? "&meal=" + entry.meal : "")}>
+      <Link
+        className="icon-link"
+        to={"/foods?date=" + day + (entry.meal ? "&meal=" + entry.meal : "")}
+      >
+        <Plus aria-hidden="true" size={18} />
         Add another food
       </Link>
     </div>

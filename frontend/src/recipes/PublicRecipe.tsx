@@ -1,3 +1,4 @@
+import { Copy, ArrowLeft } from "lucide-react"
 import { useContext, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { Account } from "../auth/session"
@@ -32,9 +33,15 @@ export function PublicRecipe() {
     <article className="narrow stack">
       {user &&
         (state?.popular ? (
-          <Link to={"/recipes/popular" + search + "#recipe-" + id}>Back to popular recipes</Link>
+          <Link className="icon-link" to={"/recipes/popular" + search + "#recipe-" + id}>
+            <ArrowLeft aria-hidden="true" size={18} />
+            Back to popular recipes
+          </Link>
         ) : (
-          <Link to={"/recipes" + search}>Back to recipes</Link>
+          <Link className="icon-link" to={"/recipes" + search}>
+            <ArrowLeft aria-hidden="true" size={18} />
+            Back to recipes
+          </Link>
         ))}
       {!valid || result.error?.status === 404 ? (
         <Empty title="Recipe unavailable">This recipe may be private or no longer available.</Empty>
@@ -50,7 +57,9 @@ export function PublicRecipe() {
               <RecipeFavorite id={recipe.id} />
             </div>
             {user && recipe.ingredients.length > 0 && (
-              <Button onClick={() => setCopy(true)}>Copy privately and log</Button>
+              <Button icon={Copy} onClick={() => setCopy(true)}>
+                Copy privately and log
+              </Button>
             )}
             {user && copy && (
               <RecipeForm

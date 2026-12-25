@@ -1,3 +1,4 @@
+import { ArrowLeftRight, Plus } from "lucide-react"
 import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -143,7 +144,7 @@ export function ManageGroups() {
   if (!useAccount().admin) return null
   return (
     <>
-      <Button className="soft" onClick={() => show(true)}>
+      <Button icon={ArrowLeftRight} className="soft" onClick={() => show(true)}>
         Manage alternatives
       </Button>
       {open && (
@@ -182,7 +183,7 @@ export function ManageGroups() {
             ) : (
               <>
                 <GroupPicker current={group} choose={select} />
-                <Button className="plain" onClick={() => create(true)}>
+                <Button icon={Plus} className="plain" onClick={() => create(true)}>
                   New group
                 </Button>
                 {group && <Members key={group.id} group={group} />}

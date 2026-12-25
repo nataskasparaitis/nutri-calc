@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { X } from "lucide-react"
+import { X, SlidersHorizontal } from "lucide-react"
 import { keys, names, type Nutrient } from "../diary/model"
 import { Button, Field, Dialog } from "../ui/controls"
 
@@ -34,7 +34,7 @@ export function NutritionFilters({ params, apply }: Props) {
   const result = limits(draft ?? current)
   return (
     <>
-      <Button className="soft" onClick={() => set(current)}>
+      <Button icon={SlidersHorizontal} className="soft" onClick={() => set(current)}>
         Nutrients
       </Button>
       {keys.map((k) =>

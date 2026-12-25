@@ -58,6 +58,29 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   expect(itemReads).toBe(0)
 })
 
+test("food shortcuts keep their labels, icons and diary context on narrow screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.goto("/foods?date=2026-03-29&meal=lunch")
+  await register(page)
+  const shortcut = (name: string) => page.getByRole("link", { name, exact: true })
+  for (const name of ["Stores & offers", "Log a recipe"]) {
+    const link = shortcut(name)
+    await expect(link).toHaveText(name)
+    await expect(link.locator('svg[aria-hidden="true"]')).toBeInViewport()
+  }
+  await expect(page.getByRole("button", { name: "Create food" })).toHaveCount(0)
+  await shortcut("Stores & offers").click()
+  await expect(page.getByRole("heading", { name: "Stores & offers" })).toBeVisible()
+  await shortcut("Back to foods").click()
+  await shortcut("Log a recipe").click()
+  await expect(page.getByRole("heading", { name: "Choose a recipe" })).toBeVisible()
+  const params = new URL(page.url()).searchParams
+  expect(params.get("date")).toBe("2026-03-29")
+  expect(params.get("meal")).toBe("lunch")
+})
+
 test("regular users can log foods but cannot open the creation form", async ({ page }) => {
   await page.goto("/")
   await register(page)
