@@ -2,8 +2,12 @@
 
 class Api::V1::PriceWatchesController < Api::V1::CatalogController
   def index
-    page = Paginate.for(scope: watches.order(:id), page: params[:page], per_page: params[:per_page])
-    respond({ watches: page[:records], pagination: page[:pagination] })
+    page = Paginate.for(scope: watches.includes(:item, :alternative_group).order(id: :desc), page: params[:page], per_page: params[:per_page])
+    rows = page[:records].map do |watch|
+      target = watch.item ? Items::Serialize.for(item: watch.item) : watch.alternative_group
+      watch.attributes.merge(target: target)
+    end
+    respond({ watches: rows, pagination: page[:pagination] })
   end
 
   def create
@@ -45,7 +49,9 @@ class Api::V1::PriceWatchesController < Api::V1::CatalogController
     end
 
     result = params.permit(:unit, :area, :target_cents, :cards, :coupons, :paused).to_h
-    result[:store] = Store.find(food_id(:store_id)) if params.key?(:store_id)
+    if params.key?(:store_id)
+      result[:store] = params[:store_id].nil? ? nil : Store.find(food_id(:store_id))
+    end
     result
   end
 end

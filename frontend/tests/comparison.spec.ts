@@ -205,3 +205,42 @@ test("protein cost retains the price per kg and works from the keyboard", async 
   }
   await expect(page.getByText(/unknown or zero protein/)).toBeVisible()
 })
+
+test("personal price watch validates price, saves, pauses, edits and deletes", async ({ page }) => {
+  await setup(page)
+  let watch: Record<string, unknown> | null = null
+  await page.route("**/api/v1/price_watches**", (r) => {
+    const req = r.request()
+    if (req.method() === "GET")
+      return r.fulfill({ json: { watches: watch ? [watch] : [], pagination: { total_pages: 1 } } })
+    if (req.method() === "DELETE") {
+      watch = null
+      return r.fulfill({ status: 204 })
+    }
+    watch = { id: 1, target: food, ...watch, ...req.postDataJSON() }
+    return r.fulfill({ json: { watch } })
+  })
+  await page.goto("/prices/1")
+  await register(page)
+  await page.getByText("Watch price").click()
+  await page.getByLabel("Notify me about").selectOption("price")
+  const target = page.getByLabel("Target (€)")
+  await target.fill("0")
+  await expect(page.getByText("Save watch")).toBeDisabled()
+  await target.fill("5,00")
+  await page.getByRole("combobox", { name: "Per", exact: true }).selectOption("kg")
+  await page.getByText("Save watch").click()
+  await expect(page.getByText("Watch saved")).toBeVisible()
+  expect(watch).toMatchObject({ unit: "kg", target_cents: 500, item_id: 1 })
+  await page.goto("/prices")
+  await page.getByText("My price watches").click()
+  await page.getByText("Pause", { exact: true }).click()
+  await page.getByText("Resume").click()
+  await page.getByText("Edit watch").click()
+  await page.getByLabel("Notify me about").selectOption("sale")
+  await page.getByText("Save watch").click()
+  await expect(page.getByText(/New discount ·/)).toBeVisible()
+  await page.getByText("Delete watch").click()
+  await page.getByText("Confirm deletion").click()
+  await expect(page.getByText(/No watches yet/)).toBeVisible()
+})

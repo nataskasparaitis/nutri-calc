@@ -15,5 +15,6 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.watches).to.have.length(1);
+    expect(body.watches[0].target.name).to.be.a("string");
   });
 }

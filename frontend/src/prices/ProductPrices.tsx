@@ -1,3 +1,4 @@
+import { WatchButton } from "./WatchForm"
 import { Alternatives } from "./Alternatives"
 import { Button } from "../ui/controls"
 import { useState } from "react"
@@ -51,6 +52,7 @@ export function ProductPrices() {
         </p>
       </div>
       <div className="row wrap">
+        {!similar && <WatchButton target={food} />}
         <Button className="soft" aria-pressed={similar} onClick={() => switchMode(!similar)}>
           {similar ? "Show exact product" : "Compare alternatives"}
         </Button>
