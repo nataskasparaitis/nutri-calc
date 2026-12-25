@@ -7,10 +7,13 @@ class Api::V1::Users::NutritionController < Api::V1::Users::PrivateController
   end
 
   def history
-    history = report.map do |date, day|
+    days = report
+    history = days.map do |date, day|
       day.merge(date: date.iso8601, totals: Nutrition::Calculate.numbers(day[:totals]))
     end
-    render json: { code: Api::ResponseCodes::OK, history: history }
+    result = { code: Api::ResponseCodes::OK, history: history }
+    result[:summary] = Users::Nutrition::Summary.for(days: days) if params[:summary] == "true"
+    render json: result
   end
 
   def daily

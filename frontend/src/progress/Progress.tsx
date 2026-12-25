@@ -60,8 +60,10 @@ function NutritionProgress() {
   const range = rangeFor(params)
   const query = "?" + new URLSearchParams(range)
   const base = "users/" + id + "/nutrition/"
-  const summary = useRead<Report>(id, base + "summary" + query)
-  const history = useRead<{ history: Day[] }>(id, base + "history" + query)
+  const report = useRead<{ history: Day[]; summary: Report }>(
+    id,
+    base + "history" + query + "&summary=true",
+  )
   return (
     <>
       <RangePicker
@@ -74,26 +76,20 @@ function NutritionProgress() {
           void update(next)
         }}
       />
-      <div className="reports">
-        <section className="card stack">
-          {summary.isPending ? (
-            <Loading />
-          ) : summary.error ? (
-            <Failure error={summary.error} retry={summary.refetch} />
-          ) : (
-            <Summary data={summary.data} />
-          )}
-        </section>
-        <section className="card stack">
-          {history.isPending ? (
-            <Loading />
-          ) : history.error ? (
-            <Failure error={history.error} retry={history.refetch} />
-          ) : (
-            <History key={query} days={history.data.history} />
-          )}
-        </section>
-      </div>
+      {report.isPending ? (
+        <Loading />
+      ) : report.error ? (
+        <Failure error={report.error} retry={report.refetch} />
+      ) : (
+        <div className="reports">
+          <section className="card stack">
+            <Summary data={report.data.summary} />
+          </section>
+          <section className="card stack">
+            <History key={query} days={report.data.history} />
+          </section>
+        </div>
+      )}
     </>
   )
 }

@@ -20,16 +20,27 @@ class Users::FoodLogEntries::Copy
         next receipt.entry_ids
       end
 
-      entries = user.food_log_entries.lock
+      entries = user.food_log_entries.preload(:item, :recipe).lock
       sources = id ? [ entries.find(id) ] : entries.where(eaten_on: from).order(:id)
-      ids = sources.map do |source|
-        copy = source.dup
-        copy.eaten_on = to
-        copy.save!
-        copy.id
+      receipt = FoodLogCopy.create!(user: user, request_key: key, operation: operation, entry_ids: [])
+      sources.each_slice(250) do |batch|
+        FoodLogEntry.insert_all!(batch.map { |source| attributes_for(source, receipt) })
       end
-      FoodLogCopy.create!(user: user, request_key: key, operation: operation, entry_ids: ids)
+      ids = user.food_log_entries.where(food_log_copy_id: receipt.id).order(:id).ids
+      receipt.update!(entry_ids: ids)
       ids
     end
+  end
+
+  private
+
+  def attributes_for(source, receipt)
+    # Validate against current ownership and retirement before bulk insertion.
+    # Preserve the snapshot rather than recalculating it from today's labels.
+    copy = FoodLogEntry.new(user: user, item: source.item, recipe: source.recipe, eaten_on: to,
+      meal: source.meal, grams: source.grams, nutrition_snapshot: source.nutrition_snapshot)
+    copy.validate!
+    copy.attributes.slice("user_id", "item_id", "recipe_id", "eaten_on", "meal", "grams", "nutrition_snapshot")
+      .merge("food_log_copy_id" => receipt.id)
   end
 end
