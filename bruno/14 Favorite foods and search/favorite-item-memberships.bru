@@ -1,0 +1,22 @@
+meta {
+  name: Check favorites for visible foods
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items/membership?item_ids={{itemId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  item_ids: {{itemId}}
+}
+
+tests {
+  test("Find the saved membership by food ID", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().memberships[bru.getVar("itemId")]).to.equal(Number(bru.getVar("favoriteId")));
+  });
+}

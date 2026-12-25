@@ -1,7 +1,14 @@
 # frozen_string_literal: true
 
-class Api::V1::Users::FavoriteItemsController < ApplicationController
-  include FoodParameters
+class Api::V1::Users::FavoriteItemsController < Api::V1::Users::PrivateController
+  # Return only the current page's matches, even for large collections.
+  def membership
+    ids = params.expect(:item_ids).to_s
+    raise ActionController::ParameterMissing, :item_ids unless ids.match?(/\A[1-9]\d{0,18}(?:,[1-9]\d{0,18}){0,99}\z/)
+
+    matches = Current.user.favorite_items.joins(:item).merge(Item.active).where(item_id: ids.split(","))
+    render json: { code: Api::ResponseCodes::OK, memberships: matches.pluck(:item_id, :id).to_h }
+  end
 
   def index
     result = Users::FavoriteItems::Index.for(

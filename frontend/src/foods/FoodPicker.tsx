@@ -1,6 +1,13 @@
+import {
+  FavoriteButton,
+  DetailFavorite,
+  FoodViews,
+  useMemberships,
+  type Favorite,
+} from "./Favorites"
 import { canEdit } from "./attributes"
 import { lazy, Suspense, useEffect, useRef } from "react"
-import { ArrowLeft, ChevronRight, Search, Plus, X } from "lucide-react"
+import { ArrowLeft, Search, Plus, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
@@ -32,7 +39,7 @@ function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
     </span>
   )
 }
-type Results = { items: Food[]; pagination: Page }
+type Results = ({ items: Food[] } | { favorite_items: Favorite[] }) & { pagination: Page }
 export function SearchList({
   choose,
   active,
@@ -43,33 +50,56 @@ export function SearchList({
   gallery?: boolean
 }) {
   const user = useAccount()
-  const { text, page, change, select, waiting } = useFoodFilters(gallery)
+  const { text, page, change, select, waiting, view } = useFoodFilters(gallery)
+  const source =
+    view === "all"
+      ? "items"
+      : "users/" + user.id + "/" + (view === "favorites" ? "favorite_items" : "items/" + view)
   const results = useRead<Results>(
     user.id,
-    "items?" + new URLSearchParams({ search: text, page: String(page), per_page: "20" }),
+    source +
+      "?" +
+      new URLSearchParams({
+        ...(view === "all" && { search: text }),
+        page: String(page),
+        per_page: "20",
+      }),
     active && !waiting,
   )
+  const favorites =
+    results.data && "favorite_items" in results.data ? results.data.favorite_items : undefined
+  const items =
+    results.data && "items" in results.data
+      ? results.data.items
+      : (favorites?.map((f) => f.item) ?? [])
+  const check = useMemberships(items, active && !waiting && !favorites)
+  const matches = favorites
+    ? Object.fromEntries(favorites.map((f) => [f.item.id, f.id]))
+    : check.data?.memberships
   const selected = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     if (active && selected.current) selected.current.focus()
   }, [active])
   return (
     <div hidden={!active}>
-      <div className="search">
-        <Search size={20} />
-        <input
-          aria-label="Search foods"
-          type="text"
-          placeholder="Food name or barcode"
-          value={text}
-          onChange={(e) => change(e.target.value)}
-        />
-        {text && (
-          <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
-            <X size={20} />
-          </Button>
-        )}
-      </div>
+      <FoodViews view={view} choose={(next) => select(1, next)} />
+      {view === "all" && (
+        <div className="search">
+          <Search size={20} />
+          <input
+            aria-label="Search foods"
+            type="text"
+            placeholder="Food name or barcode"
+            value={text}
+            onChange={(e) => change(e.target.value)}
+          />
+          {text && (
+            <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
+              <X size={20} />
+            </Button>
+          )}
+        </div>
+      )}
       {waiting || results.isPending ? (
         <Loading>Finding foods…</Loading>
       ) : results.error ? (
@@ -79,25 +109,49 @@ export function SearchList({
           <p role="status" className="small muted">
             {results.data.pagination.total_entries} foods
           </p>
-          {results.data.items.length === 0 && (
-            <Empty title="No foods found">
-              <p>Try a different name or barcode.</p>
+          {check.error && !favorites && (
+            <Button className="plain" onClick={() => void check.refetch()}>
+              Retry favorite status
+            </Button>
+          )}
+          {items.length === 0 && (
+            <Empty
+              title={
+                page > 1
+                  ? "No foods on this page"
+                  : view === "all"
+                    ? "No foods found"
+                    : view === "favorites"
+                      ? "No favorites yet"
+                      : "No foods logged yet"
+              }
+            >
+              {page === 1 && (
+                <p>
+                  {view === "all"
+                    ? "Try a different name or barcode."
+                    : view === "favorites"
+                      ? "Tap the heart on a food to save it here."
+                      : "Foods you log will appear here."}
+                </p>
+              )}
             </Empty>
           )}
           <div className={gallery ? "food-grid" : undefined}>
-            {results.data.items.map((food) => (
-              <button
-                type="button"
-                className={gallery ? "food-row food-tile" : "food-row row spread"}
-                key={food.id}
-                onClick={(e) => {
-                  selected.current = e.currentTarget
-                  choose(food.id, food)
-                }}
-              >
-                <FoodName food={food} size={gallery ? "catalog" : "picker"} />
-                {!gallery && <ChevronRight size={19} />}
-              </button>
+            {items.map((food) => (
+              <div className="food-card" key={food.id}>
+                <button
+                  type="button"
+                  className={gallery ? "food-row food-tile" : "food-row row spread"}
+                  onClick={(e) => {
+                    selected.current = e.currentTarget
+                    choose(food.id, food)
+                  }}
+                >
+                  <FoodName food={food} size={gallery ? "catalog" : "picker"} />
+                </button>
+                <FavoriteButton food={food} matches={matches} />
+              </div>
             ))}
           </div>
           <Pager
@@ -136,6 +190,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
             </small>
           )}
         </div>
+        <DetailFavorite food={food} />
         {owner && (
           <Button className="plain" onClick={() => go("/" + id + (managing ? "" : "/manage"))}>
             {managing ? "Log food" : "Manage"}

@@ -59,6 +59,7 @@ Rails.application.routes.draw do
         get "export", to: "users/exports#show"
         get "favorite_recipes/membership", to: "users/favorite_recipes#membership"
         resources :favorite_items, only: %i[index create show destroy], constraints: { id: /\d+/ }, module: :users
+        get "favorite_items/membership", to: "users/favorite_items#membership"
         resources :food_log_entries, only: %i[index create show destroy update], constraints: { id: /\d+/ }, module: :users do
           post :duplicate, on: :member
           post :copy_day, on: :collection

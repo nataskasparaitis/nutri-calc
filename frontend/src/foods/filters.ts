@@ -2,14 +2,26 @@ import { pageNumber, withPage } from "../ui/pageParams"
 import { useEffect, useState } from "react"
 import { useLocation, useSearchParams } from "react-router-dom"
 
-type Filters = { text: string; page: number }
+export const views = {
+  all: "All foods",
+  favorites: "Favorites",
+  recent: "Recent",
+  frequent: "Frequent",
+}
+export type View = keyof typeof views
+type Filters = { text: string; page: number; view?: View }
 
 export function foodFilters(params: URLSearchParams): Filters {
+  const view = params.get("view")
+  if (view === "favorites" || view === "recent" || view === "frequent")
+    return { view, text: "", page: pageNumber(params) }
   return { text: params.get("search") ?? "", page: pageNumber(params) }
 }
 
-export function foodParams(current: URLSearchParams, { text, page }: Filters) {
+export function foodParams(current: URLSearchParams, { text, page, view }: Filters) {
   const params = withPage(current, page)
+  if (view && view !== "all") params.set("view", view)
+  else params.delete("view")
   if (text) params.set("search", text)
   else params.delete("search")
   return params
@@ -38,13 +50,15 @@ export function useFoodFilters(gallery: boolean) {
     return () => window.clearTimeout(timer)
   }, [draft, gallery, params, setParams])
 
-  function select(page: number) {
-    const next = { ...filters, page }
+  function select(page: number, view?: View) {
+    setDraft(null)
+    const next = view ? { view, text: "", page } : { ...filters, page }
     if (gallery) void setParams(foodParams(params, next))
     else setLocal(next)
   }
   return {
     ...filters,
+    view: filters.view ?? "all",
     text: draft?.text ?? filters.text,
     waiting: !!draft,
     change: (text: string) => setDraft({ text, key }),

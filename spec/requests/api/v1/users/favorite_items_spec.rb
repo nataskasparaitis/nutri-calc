@@ -32,6 +32,36 @@ RSpec.describe "Api::V1::Users::FavoriteItems" do
     end
   end
 
+  describe "favorite membership for a page of foods" do
+    def check(ids, owner: user)
+      get "/api/v1/users/#{owner.id}/favorite_items/membership", params: { item_ids: ids }
+    end
+
+    it "only exposes the owner's requested memberships" do
+      check(item.id)
+      expect(response).to have_http_status(:unauthorized)
+      log_in
+      check(item.id, owner: create(:user))
+      expect(response).to have_http_status(:forbidden)
+
+      saved = create(:favorite_item, user: user)
+      create(:favorite_item, user: user)
+      create(:favorite_item, item: item)
+      check("#{item.id},#{saved.item_id}")
+      expect(response.parsed_body.fetch("memberships")).to eq(saved.item_id.to_s => saved.id)
+      check(item.id)
+      expect(response.parsed_body.fetch("memberships")).to eq({})
+    end
+
+    it "rejects malformed or oversized pages" do
+      log_in
+      [ "1,x", "0", "1,", Array.new(101, "1").join(",") ].each do |ids|
+        check(ids)
+        expect(response).to have_http_status(:bad_request)
+      end
+    end
+  end
+
   describe "POST /api/v1/users/:user_id/favorite_items" do
     def add(id = item.id, owner: user)
       post api_v1_user_favorite_items_path(owner), params: { item_id: id }, as: :json
