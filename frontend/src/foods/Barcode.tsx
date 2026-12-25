@@ -1,0 +1,181 @@
+import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { ScanBarcode } from "lucide-react"
+import { useNavigate, useLocation } from "react-router-dom"
+import { api, type ApiError } from "../api/client"
+import { Failure } from "../api/Failure"
+import { useAccount } from "../auth/session"
+import { keys, type Nutrition } from "../diary/model"
+import { Dialog, Field, Button } from "../ui/controls"
+import { LabelValues } from "./Preview"
+import type { Food } from "./food"
+import { barcodeError } from "./barcodeCheck"
+
+type Suggestion = {
+  name?: string
+  brands?: string
+  nutrition_data_per?: string
+  nutriments: Record<string, number>
+}
+type Result =
+  | { status: "local"; item: Food }
+  | { status: "not_found" | "unavailable" }
+  | { status: "suggestion"; source: string; source_url: string; suggestion: Suggestion }
+const mapping = {
+  calories: "energy-kcal",
+  carbohydrate: "carbohydrates",
+  protein: "proteins",
+  fat: "fat",
+  salt: "salt",
+  fiber: "fiber",
+}
+function values(item: Suggestion) {
+  return Object.fromEntries(
+    keys.map((k) => [k, item.nutriments[mapping[k] + "_100g"] ?? null]),
+  ) as Nutrition
+}
+
+export function Barcode({ text }: { text: string }) {
+  const [open, set] = useState(false)
+  return (
+    <>
+      <Button
+        className="plain"
+        aria-label="Look up barcode"
+        title="Look up barcode"
+        onClick={() => set(true)}
+      >
+        <ScanBarcode size={23} />
+      </Button>
+      {open && <Lookup initial={/^\d+$/.test(text) ? text : ""} close={() => set(false)} />}
+    </>
+  )
+}
+
+function Lookup({ initial, close }: { initial: string; close: () => void }) {
+  const user = useAccount()
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const [code, setCode] = useState(initial)
+  const [checked, verify] = useState(false)
+  const [attempted, attempt] = useState(false)
+  const lookup = useMutation<Result, ApiError, boolean>({
+    mutationFn: (external) =>
+      api("items/barcode_lookup?barcode=" + code + (external ? "&external=true" : "")),
+  })
+  const error = barcodeError(code)
+  function check(external = false) {
+    attempt(true)
+    if (error || lookup.isPending) return
+    lookup.mutate(external, {
+      onSuccess: (result) => {
+        if (result.status === "local") {
+          close()
+          void navigate("/foods/" + result.item.id + search)
+        }
+      },
+    })
+  }
+  function change(value: string) {
+    setCode(value.trim())
+    lookup.reset()
+    attempt(false)
+    verify(false)
+  }
+  const result = lookup.data
+  const suggested = result?.status === "suggestion" ? result.suggestion : undefined
+  function draft() {
+    const nutrition = suggested && checked ? values(suggested) : null
+    const defaults = {
+      barcode: code,
+      name: suggested?.name,
+      ...(nutrition && Object.fromEntries(keys.map((k) => [k + "_per_100g", nutrition[k]]))),
+    }
+    close()
+    void navigate("/foods/new" + search, { state: { draft: defaults, owner: user.id } })
+  }
+  return (
+    <Dialog title="Find by barcode" close={close}>
+      <div className="stack">
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            check()
+          }}
+        >
+          <Field
+            label="Product barcode"
+            inputMode="numeric"
+            autoComplete="off"
+            disabled={lookup.isPending}
+            value={code}
+            error={attempted ? error : undefined}
+            hint="Enter all 8, 12, 13 or 14 digits, including any leading zeros."
+            onChange={(e) => change(e.target.value)}
+          />
+          <Button type="submit" disabled={lookup.isPending}>
+            {lookup.isPending ? "Looking up…" : "Find in catalog"}
+          </Button>
+        </form>
+        <Failure error={lookup.error} />
+        {result && result.status !== "local" && (
+          <>
+            {result.status === "not_found" && !lookup.variables && (
+              <>
+                <p>
+                  No local match. You can send just this barcode to Open Food Facts to check their
+                  public database.
+                </p>
+                <Button className="soft" onClick={() => check(true)}>
+                  Check Open Food Facts
+                </Button>
+              </>
+            )}
+            {result.status === "not_found" && lookup.variables && (
+              <p>No match in Open Food Facts.</p>
+            )}
+            {result.status === "unavailable" && (
+              <>
+                <p>Open Food Facts is unavailable.</p>
+                <Button className="soft" onClick={() => check(true)}>
+                  Retry Open Food Facts
+                </Button>
+              </>
+            )}
+            {result.status === "suggestion" && (
+              <>
+                <div>
+                  <h3>{result.suggestion.name || "Unnamed product"}</h3>
+                  {result.suggestion.brands && <small>{result.suggestion.brands} · </small>}
+                  <a href={result.source_url} target="_blank" rel="noreferrer">
+                    {result.source}
+                  </a>
+                </div>
+                <small>
+                  Unverified values per 100 g or 100 ml. Compare these with the package.
+                </small>
+                <LabelValues values={values(result.suggestion)} />
+                {user.admin && (
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      className="use-label"
+                      checked={checked}
+                      onChange={(e) => verify(e.target.checked)}
+                    />
+                    I verified these values are per 100 g, not 100 ml. Include them in the draft.
+                  </label>
+                )}
+              </>
+            )}
+            {user.admin && <Button onClick={draft}>Review food draft</Button>}
+          </>
+        )}
+        <Button className="plain" onClick={close}>
+          Back to search
+        </Button>
+      </div>
+    </Dialog>
+  )
+}

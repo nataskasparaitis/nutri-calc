@@ -1,3 +1,4 @@
+import { Barcode } from "./Barcode"
 import {
   FavoriteButton,
   DetailFavorite,
@@ -84,20 +85,23 @@ export function SearchList({
     <div hidden={!active}>
       <FoodViews view={view} choose={(next) => select(1, next)} />
       {view === "all" && (
-        <div className="search">
-          <Search size={20} />
-          <input
-            aria-label="Search foods"
-            type="text"
-            placeholder="Food name or barcode"
-            value={text}
-            onChange={(e) => change(e.target.value)}
-          />
-          {text && (
-            <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
-              <X size={20} />
-            </Button>
-          )}
+        <div className="food-query">
+          <div className="search">
+            <Search size={20} />
+            <input
+              aria-label="Search foods"
+              type="text"
+              placeholder="Food name or barcode"
+              value={text}
+              onChange={(e) => change(e.target.value)}
+            />
+            {text && (
+              <Button aria-label="Clear search" className="plain" onClick={() => change("")}>
+                <X size={20} />
+              </Button>
+            )}
+          </div>
+          {gallery && <Barcode text={text} />}
         </div>
       )}
       {waiting || results.isPending ? (

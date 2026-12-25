@@ -1,3 +1,5 @@
+import { useLocation } from "react-router-dom"
+import { useAccount } from "../auth/session"
 import { useRef, useState, type SubmitEvent } from "react"
 import { cache, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -7,6 +9,10 @@ import { attributes } from "./attributes"
 import type { Food } from "./food"
 type Go = (path: string) => void
 export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
+  const { state } = useLocation()
+  const user = useAccount()
+  const draft: Partial<Food> | undefined =
+    !food && state?.owner === user.id ? state.draft : undefined
   const hasServing = Boolean(food?.serving_name)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
@@ -30,7 +36,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   function props(key: keyof Food) {
     return {
       name: key,
-      defaultValue: food?.[key] ?? "",
+      defaultValue: food?.[key] ?? draft?.[key] ?? "",
       error: errors[key] ?? request.error?.field(key),
     }
   }
@@ -38,6 +44,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     <form className="card stack" onSubmit={submit} onChange={() => setDirty(true)}>
       <Unsaved dirty={dirty} bypass={saved} />
       <h1>{food ? "Edit food" : "Create food"}</h1>
+      {draft && <p>Verify the package details and all amounts per 100 g before saving.</p>}
       <Field label="Food name" required maxLength={191} {...props("name")} />
       <Field
         label="Image URL (optional)"
