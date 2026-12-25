@@ -20,6 +20,7 @@ import { Account, useSession, useAccount } from "./auth/session"
 import { cache, useWrite } from "./api/client"
 import { Failure } from "./api/Failure"
 
+const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
 const Recipes = lazy(() =>
   import("./recipes/Recipes").then((module) => ({ default: module.Recipes })),
 )
@@ -84,7 +85,7 @@ function Site() {
     )
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell day={"?date=" + day} sections={["/", "/foods", "/recipes", "/account"]}>
+      <Shell day={"?date=" + day} sections={["/", "/foods", "/recipes", "/progress", "/account"]}>
         <Routes>
           <Route path="/" element={<Diary />} />
           <Route
@@ -96,6 +97,14 @@ function Site() {
             }
           />
           <Route path="/add/*" element={<LegacyAdd />} />
+          <Route
+            path="/progress"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Progress />
+              </Suspense>
+            }
+          />
           <Route path="/foods/*" element={<FoodPicker />} />
           <Route
             path="/recipes"

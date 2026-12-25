@@ -1,0 +1,103 @@
+import { useState } from "react"
+import { Link } from "react-router-dom"
+import { amount, keys, names, type Nutrient, type Nutrition } from "../diary/model"
+import { Button } from "../ui/controls"
+
+export type Day = {
+  date: string
+  totals: Nutrition
+  missing_counts: Record<Nutrient, number>
+  unknown_entries: number
+}
+export function History({ days }: { days: Day[] }) {
+  const [metric, select] = useState<Nutrient>("calories")
+  const [table, toggle] = useState(false)
+  const [selected, inspect] = useState(days.at(-1))
+  const max = Math.max(1, ...days.map((d) => d.totals[metric] ?? 0))
+  function label(d: Day) {
+    return (
+      amount(d.totals[metric], metric === "calories" ? "kcal" : "g") +
+      (d.missing_counts[metric] ? " (partial)" : "")
+    )
+  }
+  return (
+    <>
+      <div className="row spread wrap">
+        <h2>Daily trend</h2>
+        <Button className="soft" onClick={() => toggle(!table)}>
+          {table ? "Show chart" : "Show table"}
+        </Button>
+      </div>
+      <label className="field">
+        Nutrient
+        <select value={metric} onChange={(e) => select(e.target.value as Nutrient)}>
+          {keys.map((k) => (
+            <option key={k} value={k}>
+              {names[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {table ? (
+        <div className="report-scroll" tabIndex={0} role="region" aria-label="Daily values">
+          <table className="report">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>{names[metric]}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d.date}>
+                  <th scope="row">
+                    <Link to={"/?date=" + d.date}>{d.date}</Link>
+                  </th>
+                  <td>{label(d)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <div className="bars" role="group" aria-label={names[metric] + " by day"}>
+            {days.map((d, i) => (
+              <button
+                type="button"
+                key={d.date}
+                aria-label={d.date + ", " + label(d)}
+                aria-pressed={selected?.date === d.date}
+                onClick={() => inspect(d)}
+                ref={(node) => {
+                  if (node && i === days.length - 1 && node.parentElement && selected === d)
+                    node.parentElement.scrollLeft = node.parentElement.scrollWidth
+                }}
+              >
+                <span>
+                  <i
+                    className={d.missing_counts[metric] ? "partial" : ""}
+                    style={{ height: (100 * (d.totals[metric] ?? 0)) / max + "%" }}
+                  />
+                </span>
+                <small>
+                  {d.date.slice(8)}
+                  <br />
+                  {new Date(d.date + "T12:00").toLocaleString("en-GB", { month: "short" })}
+                </small>
+              </button>
+            ))}
+          </div>
+          {selected && (
+            <div className="row spread wrap">
+              <strong role="status">
+                {selected.date} · {label(selected)}
+              </strong>
+              <Link to={"/?date=" + selected.date}>Open diary</Link>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
