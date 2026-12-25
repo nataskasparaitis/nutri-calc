@@ -50,7 +50,7 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
       }),
   })
   const failed =
-    toggle.error && (toggle.error.status !== 422 || !saved) && toggle.error.status !== 404
+    toggle.error && (toggle.error.status !== 400 || !saved) && toggle.error.status !== 404
   return (
     <>
       <Button
