@@ -314,3 +314,11 @@ main.container:has(> .food-screen) {
   min-height: 1.35rem;
   accent-color: var(--green);
 }
+
+dialog video {
+  width: 100%;
+  max-height: 34dvh;
+  background: #153329;
+  border-radius: 0.9rem;
+  object-fit: contain;
+}
