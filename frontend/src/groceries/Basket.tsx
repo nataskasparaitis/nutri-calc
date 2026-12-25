@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { useRead } from "../api/client"
 import { Failure } from "../api/Failure"
-import { Button, Loading } from "../ui/controls"
+import { Button, Loading, Dialog } from "../ui/controls"
 import { MarketSettings } from "../prices/Preferences"
 import { label, useMarket, type Store } from "../prices/market"
 import { euro, conditions, pack, type Pack, type Quote } from "../prices/format"
@@ -105,12 +105,26 @@ function Quotes({ data }: { data: BasketData }) {
   if (!lines.length) return <p>No unchecked items.</p>
   return (
     <>
+      {!data.split && lowest != null && ranked[0] && (
+        <div className="card stack basket-best">
+          <h3>
+            {euro(lowest)} · {tied ? "Best single-store price" : label(ranked[0].store)}
+          </h3>
+          <span>
+            Full coverage · {ranked.length} of {ranked.length + incomplete.length} stores
+          </span>
+        </div>
+      )}
+      {data.split && <Plan split={data.split} lines={lines} />}
       <p>
         Whole packs for {lines.length} unchecked {lines.length === 1 ? "line" : "lines"}. Delivery
         and travel excluded.
       </p>
-      {data.split && <Plan split={data.split} lines={lines} />}
-      {!ranked.length && <p>No store covers the full list.</p>}
+      {!ranked.length && (
+        <p>
+          No store covers the full list. Check missing items and links before comparing subtotals.
+        </p>
+      )}
       {[...ranked, ...incomplete].map((q) => (
         <details className="card" key={q.store.id}>
           <summary>
@@ -157,7 +171,7 @@ function Estimate({ path, revision }: Props) {
     revision,
   )
   return (
-    <section className="stack">
+    <section className="stack basket-options">
       <MarketSettings />
       <div className="row wrap spread">
         <small>{terms}</small>
@@ -188,12 +202,19 @@ export function Basket({ path, revision }: Props) {
       <Button
         icon={ShoppingBasket}
         className="soft"
-        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => show(!open)}
       >
         {open ? "Hide basket" : "Compare basket"}
       </Button>
-      {open && <Estimate path={path} revision={revision} />}
+      {open && (
+        <Dialog title="Compare basket" close={() => show(false)}>
+          <Estimate path={path} revision={revision} />
+          <Button className="plain" onClick={() => show(false)}>
+            Back to checklist
+          </Button>
+        </Dialog>
+      )}
     </>
   )
 }
