@@ -28,7 +28,7 @@ class Catalog::Publisher
     return "excluded" if price_required? && !(price && price.current?(Time.current))
 
     outcome = item.new_record? ? "created" : "linked"
-    save(listing, price) unless @run.dry_run
+    save(listing, price, outcome) unless @run.dry_run
     outcome
   rescue Ambiguous, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     "review"
@@ -69,9 +69,10 @@ class Catalog::Publisher
     ItemPrice.new(price.slice(*ItemPrice::FIELDS).merge(checked_at: checked_at, store_item: listing))
   end
 
-  def save(listing, price)
+  def save(listing, price, outcome)
     ApplicationRecord.transaction(requires_new: true) do
       listing.save!
+      CatalogSnapshot.capture!(listing) if outcome == "created"
       price&.save!
     end
   end

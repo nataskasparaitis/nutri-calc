@@ -12,6 +12,12 @@ class Retail::Refresh
 
     observed_at = Time.current
     data = read(provider)
+    record(data, observed_at)
+  rescue Retail::Client::Failure, ActiveRecord::RecordInvalid
+    fail_check(:unavailable)
+  end
+
+  def record(data, observed_at)
     @listing.with_lock do
       return fail_check(:ambiguous) unless compatible?(data) && data[:price]
 
@@ -19,11 +25,7 @@ class Retail::Refresh
       @listing.update!(failed_at: nil, failure: nil)
       :verified
     end
-  rescue Retail::Client::Failure, ActiveRecord::RecordInvalid
-    fail_check(:unavailable)
   end
-
-  private
 
   def read(provider)
     url = @listing.source_url
@@ -36,6 +38,8 @@ class Retail::Refresh
 
   def load_flyer(provider, base)
     provider.entries(base).reject { |entry| entry[:excluded] }.index_by { |entry| entry[:source_url] }
+  rescue Retail::Client::Blocked
+    raise
   rescue Retail::Client::Failure
     {}
   end
@@ -45,6 +49,10 @@ class Retail::Refresh
 
     Retail::Match.new(@listing.store, data).call[:matched_id] == @listing.item_id
   end
+
+  private :load_flyer
+
+  private
 
   def fail_check(reason)
     @listing.with_lock do
