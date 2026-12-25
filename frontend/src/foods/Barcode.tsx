@@ -109,7 +109,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            check()
+            if (!result) check()
           }}
         >
           <Field
@@ -122,9 +122,16 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
             hint="Enter all 8, 12, 13 or 14 digits, including any leading zeros."
             onChange={(e) => change(e.target.value)}
           />
-          <Button icon={Search} type="submit" disabled={lookup.isPending}>
-            {lookup.isPending ? "Looking up…" : "Find in catalog"}
-          </Button>
+          {!result && (
+            <Button
+              icon={Search}
+              type="submit"
+              className={code ? "" : "soft"}
+              disabled={lookup.isPending}
+            >
+              {lookup.isPending ? "Looking up…" : "Find in catalog"}
+            </Button>
+          )}
         </form>
         {scanning ? (
           <Suspense
@@ -150,7 +157,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                 Use the camera to read a package barcode on this device. No images are saved or
                 sent.
               </small>
-              <Button icon={CameraIcon} className="soft" onClick={() => scan(true)}>
+              <Button icon={CameraIcon} className={code ? "soft" : ""} onClick={() => scan(true)}>
                 Scan with camera
               </Button>
             </div>
@@ -165,20 +172,18 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                   No local match. You can send just this barcode to Open Food Facts to check their
                   public database.
                 </p>
-                <Button icon={Globe} className="soft" onClick={() => check(true)}>
+                <Button icon={Globe} onClick={() => check(true)}>
                   Check Open Food Facts
                 </Button>
               </>
             )}
             {result.status === "not_found" && lookup.variables?.external && (
-              <p>No match in Open Food Facts.</p>
+              <p role="status">No match in Open Food Facts.</p>
             )}
             {result.status === "unavailable" && (
               <>
                 <p>Open Food Facts is unavailable.</p>
-                <Button className="soft" onClick={() => check(true)}>
-                  Retry Open Food Facts
-                </Button>
+                <Button onClick={() => check(true)}>Retry Open Food Facts</Button>
               </>
             )}
             {result.status === "suggestion" && (
@@ -207,7 +212,16 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                 )}
               </>
             )}
-            {user.admin && <Button onClick={draft}>Review food draft</Button>}
+            {user.admin && (
+              <Button
+                className={
+                  result.status === "unavailable" || !lookup.variables?.external ? "soft" : ""
+                }
+                onClick={draft}
+              >
+                Review food draft
+              </Button>
+            )}
           </>
         )}
         <Button icon={ArrowLeft} className="plain" onClick={close}>

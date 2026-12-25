@@ -124,7 +124,7 @@ export function Camera({ found, cancel }: { found: (code: string) => void; cance
       <div className="row wrap">
         {(error || hint) && (
           <Button
-            className="soft"
+            className="plain"
             onClick={() => {
               setError("")
               advise(false)
