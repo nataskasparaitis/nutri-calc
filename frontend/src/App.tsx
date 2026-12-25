@@ -19,6 +19,9 @@ import { Account, useSession } from "./auth/session"
 
 import { cache } from "./api/client"
 
+const Groceries = lazy(() =>
+  import("./groceries/Groceries").then((m) => ({ default: m.Groceries })),
+)
 const Progress = lazy(() => import("./progress/Progress").then((m) => ({ default: m.Progress })))
 const Popular = lazy(() => import("./recipes/Popular").then((m) => ({ default: m.Popular })))
 const PublicRecipe = lazy(() =>
@@ -92,7 +95,10 @@ function Site() {
     )
   return (
     <Account.Provider value={user} key={user.id}>
-      <Shell day={"?date=" + day} sections={["/", "/foods", "/recipes", "/progress", "/account"]}>
+      <Shell
+        day={"?date=" + day}
+        sections={["/", "/foods", "/recipes", "/groceries", "/progress", "/account"]}
+      >
         <Routes>
           <Route path="/" element={<Diary />} />
           <Route
@@ -109,6 +115,14 @@ function Site() {
             element={
               <Suspense fallback={<Loading />}>
                 <Progress />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/groceries/:id?"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Groceries />
               </Suspense>
             }
           />
