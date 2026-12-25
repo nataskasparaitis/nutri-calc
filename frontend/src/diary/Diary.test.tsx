@@ -25,8 +25,8 @@ it("distinguishes partial totals, no target and zero targets", () => {
     />,
   )
   expect(screen.getByText("Over goal")).toBeVisible()
-  expect(screen.getByText("5 kcal")).toBeVisible()
+  expect(screen.getByText("Over goal").parentElement).toHaveTextContent("5 kcal")
   expect(screen.getByText("0 kcal")).toBeVisible()
   expect(screen.getByText("Unknown")).toBeVisible()
-  expect(screen.getAllByText("No goal")).toHaveLength(4)
+  expect(screen.queryByText("No goal")).not.toBeInTheDocument()
 })

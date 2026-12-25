@@ -54,10 +54,10 @@ test("register, log servings, move, remove, isolate and sign out", async ({ page
 test("independent daily totals, permissions and literal search", async ({ page }) => {
   await page.goto("/?date=2025-03-30")
   await login(page)
-  await expect(page.getByText("27500", { exact: true })).toBeVisible()
+  await expect(page.getByText("27500 kcal eaten")).toBeVisible()
   await page.getByRole("button", { name: "Next", exact: true }).click()
   await expect(page.getByText("2 of 7")).toBeVisible()
-  await expect(page.getByText("27500", { exact: true })).toBeVisible()
+  await expect(page.getByText("27500 kcal eaten")).toBeVisible()
   await page.getByRole("link", { name: "Foods" }).click()
   await expect(page.getByRole("button", { name: "Create food" })).toBeVisible()
   await bread(page)

@@ -98,12 +98,12 @@ function GoalDialog({ close }: { close: () => void }) {
   )
 }
 
-export function Goals() {
+export function Goals({ configured }: { configured: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button icon={Target} className="plain" onClick={() => setOpen(true)}>
-        Edit goals
+        {configured ? "Edit goals" : "Set goals"}
       </Button>
       {open && <GoalDialog close={() => setOpen(false)} />}
     </>

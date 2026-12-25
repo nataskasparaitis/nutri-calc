@@ -1,62 +1,107 @@
 import { Goals } from "./Goals"
-import { Flame } from "lucide-react"
+import { ChevronDown } from "lucide-react"
+import { useState } from "react"
+import { Button } from "../ui/controls"
 import { keys, names, amount, type Daily, type Nutrient } from "./model"
 function remaining(data: Daily, k: Nutrient) {
   const { remaining, goal } = data.nutrition[k]
-  if (goal == null) return "No goal"
+  if (goal == null) return "—"
   return data.missing_counts[k] > 0 || remaining == null
     ? "Unknown"
     : amount(remaining, k === "calories" ? "kcal" : "g")
 }
-export function NutritionSummary({ data }: { data: Daily }) {
-  const { calories } = data.nutrition
+const setting = "diary.expandNutrients"
+function expandedByDefault() {
+  try {
+    return localStorage.getItem(setting) === "yes"
+  } catch {
+    return false
+  }
+}
+
+function Energy({ data }: { data: Daily }) {
+  const { consumed, goal, remaining } = data.nutrition.calories
   const partial = data.missing_counts.calories > 0
-  const progress =
-    !partial && calories.goal ? Math.min(100, (calories.consumed / calories.goal) * 100) : 0
+  const showBalance = !partial && goal != null && remaining != null
+  return (
+    <div className="energy">
+      {showBalance && (
+        <strong>
+          {amount(Math.abs(remaining), "kcal")} <span>{remaining < 0 ? "Over goal" : "left"}</span>
+        </strong>
+      )}
+      <div className={showBalance ? "small" : "energy-total"}>
+        {consumed} kcal {partial ? "known*" : "eaten"}
+        {goal != null && (
+          <>
+            {" "}
+            of <span>{amount(goal, "kcal")}</span>
+          </>
+        )}
+      </div>
+      {showBalance && goal > 0 && (
+        <progress
+          aria-label="Energy goal"
+          value={Math.min(goal, Math.max(0, consumed))}
+          max={goal}
+        />
+      )}
+    </div>
+  )
+}
+
+export function NutritionSummary({ data }: { data: Daily }) {
+  const [expanded, setExpanded] = useState(expandedByDefault)
+  const { protein } = data.nutrition
+  const configured = keys.some((k) => data.nutrition[k].goal != null)
+  function toggle() {
+    setExpanded(!expanded)
+    try {
+      localStorage.setItem(setting, expanded ? "no" : "yes")
+    } catch {
+      /* Storage is optional. */
+    }
+  }
   return (
     <section className="card stack summary">
       <div className="row spread wrap">
         <h2>Daily nutrition</h2>
-        <Goals />
+        <Goals configured={configured} />
       </div>
-      <div className="energy">
-        <div className="ring">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="54" pathLength="100" stroke="#d8edde" />
-            <circle
-              cx="60"
-              cy="60"
-              r="54"
-              pathLength="100"
-              stroke="var(--green)"
-              strokeDasharray={progress + " 100"}
-            />
-          </svg>
-          <Flame color="#ce641a" fill="#ffdf92" size={23} />
-          <strong>{calories.consumed}</strong>
-          <small>{partial ? "kcal known*" : "kcal eaten"}</small>
-        </div>
-        <div>
-          <small>Daily goal</small>
-          <strong>{calories.goal == null ? "No goal" : amount(calories.goal, "kcal")}</strong>
-          <small>
-            {!partial && calories.remaining != null && calories.remaining < 0
-              ? "Over goal"
-              : "Remaining"}
-          </small>
-          <strong>
-            {!partial && calories.remaining != null && calories.remaining < 0
-              ? amount(-calories.remaining, "kcal")
-              : remaining(data, "calories")}
-          </strong>
-        </div>
+      <Energy data={data} />
+      <div className="compact-nutrients">
+        {!expanded && (
+          <div className="row spread wrap">
+            <strong>Protein</strong>
+            <span>
+              {amount(protein.consumed)}
+              {data.missing_counts.protein > 0 ? " known*" : ""}
+              {protein.goal != null && (
+                <>
+                  {" "}
+                  of <span>{amount(protein.goal)}</span>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+        <Button
+          className="plain"
+          aria-expanded={expanded}
+          aria-controls="daily-nutrients"
+          onClick={toggle}
+        >
+          All nutrients <ChevronDown size={18} />
+        </Button>
       </div>
-      <table>
+      <table id="daily-nutrients" className={expanded ? "" : "compact-hidden"}>
         <thead>
           <tr>
-            {["Nutrient", "Eaten", "Goal", "Left"].map((s) => (
-              <th key={s}>{s}</th>
-            ))}
+            {(configured ? ["Nutrient", "Eaten", "Goal", "Left"] : ["Nutrient", "Eaten"]).map(
+              (s) => (
+                <th key={s}>{s}</th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -70,8 +115,12 @@ export function NutritionSummary({ data }: { data: Daily }) {
                 {amount(data.nutrition[k].consumed)}
                 {data.missing_counts[k] > 0 ? "*" : ""}
               </td>
-              <td>{data.nutrition[k].goal == null ? "—" : amount(data.nutrition[k].goal)}</td>
-              <td>{remaining(data, k)}</td>
+              {configured && (
+                <>
+                  <td>{data.nutrition[k].goal == null ? "—" : amount(data.nutrition[k].goal)}</td>
+                  <td>{remaining(data, k)}</td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>
