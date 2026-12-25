@@ -6,11 +6,16 @@ import { Button, Dialog, Field } from "../ui/controls"
 import { useAccount } from "../auth/session"
 import { recipesPath, type Recipe } from "./model"
 
-type Props = { recipe?: Recipe; copy?: boolean; close: () => void; saved: (id: number) => void }
+type Props = {
+  recipe?: Pick<Recipe, "name" | "id" | "description"> & Partial<Pick<Recipe, "visibility">>
+  copy?: boolean | "public"
+  close: () => void
+  saved: (id: number) => void
+}
 export function RecipeForm({ recipe, copy, close, saved }: Props) {
   const user = useAccount()
   const start = recipe?.name ?? ""
-  const [name, set] = useState(copy ? "" : start)
+  const [name, set] = useState(copy === true ? "" : start)
   const [description, describe] = useState(recipe?.description ?? "")
   const [visibility, setVisibility] = useState<Recipe["visibility"]>(
     copy ? "private" : (recipe?.visibility ?? "private"),
@@ -44,8 +49,12 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
             })
         }}
       >
-        {copy && (
-          <p>Give your private copy of {start} a new name. Ingredients will be copied too.</p>
+        {copy === "public" ? (
+          <p>This creates a private recipe in your library. Choose your portion next.</p>
+        ) : (
+          copy && (
+            <p>Give your private copy of {start} a new name. Ingredients will be copied too.</p>
+          )
         )}
         <Field
           label="Recipe name"
@@ -82,9 +91,19 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
         <Failure error={request.error} />
         <Button
           type="submit"
-          disabled={!name.trim() || (name.trim() === start && !changed) || request.isPending}
+          disabled={
+            !name.trim() ||
+            (copy !== "public" && name.trim() === start && !changed) ||
+            request.isPending
+          }
         >
-          {copy ? "Create copy" : edit ? "Save recipe" : "Create recipe"}
+          {copy === "public"
+            ? "Continue to portion"
+            : copy
+              ? "Create copy"
+              : edit
+                ? "Save recipe"
+                : "Create recipe"}
         </Button>
       </form>
     </Dialog>
