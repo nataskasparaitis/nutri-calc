@@ -43,6 +43,9 @@ RSpec.describe "Whole pack shopping" do
     price(first, item, 100)
     price(second, other, 200)
     get path, params: { split: true }
+    expect(json["lines"].pluck("name")).to contain_exactly(item.name, other.name)
+    expect(json.dig("split", "stores", first.id.to_s, 0, "pack", "package_weight_grams")).to eq(500)
+    expect(json.dig("split", "stores", first.id.to_s, 0, "eur_per", "kg")).to eq(2)
     expect(json["split"]).to include("total_cents" => 400, "savings_cents" => nil)
     missing = list.grocery_items.create!(name: "Flowers")
     get path, params: { split: true }

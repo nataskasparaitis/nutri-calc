@@ -1,3 +1,4 @@
+import { Basket } from "./Basket"
 import { LinkGrocery, type Line as Item } from "./LinkGrocery"
 import { Comments } from "./Comments"
 import { MessageCircle } from "lucide-react"
@@ -99,6 +100,7 @@ export function GroceryItems({ listPath }: { listPath: string }) {
           Add to list
         </Button>
       </form>
+      <Basket path={listPath} />
       <Failure error={add.error} />
       {result.isPending && <Loading />}
       <Failure error={result.error} retry={refresh} />
