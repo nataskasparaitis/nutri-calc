@@ -414,3 +414,37 @@ dialog video {
     min-width: 44px;
   }
 }
+
+.portion-editor form .btn[type="submit"] {
+  width: 100%;
+}
+.saved-nutrition {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.saved-nutrition summary {
+  cursor: pointer;
+  padding: 0.65rem 0;
+  color: var(--green-dark);
+  font-weight: 650;
+}
+.saved-nutrition .values {
+  margin: 0.75rem 0;
+}
+@media (min-width: 62rem) {
+  .portion-editor.narrow {
+    max-width: 60rem;
+  }
+  .portion-editor > section.card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .portion-editor > section > h2 {
+    grid-column: 1/-1;
+  }
+  .portion-editor > section > form {
+    grid-row: 2/4;
+    grid-column: 1;
+  }
+}
