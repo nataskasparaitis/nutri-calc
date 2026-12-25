@@ -1,6 +1,26 @@
 # frozen_string_literal: true
 
 namespace :catalog do
+  desc "Discover new groceries for one source or all. Set ADMIN_EMAIL and use APPLY=1 to publish"
+  task :import, [ :source ] => :environment do |_, args|
+    Catalog::Command.start("import", args[:source])
+  end
+
+  desc "Pause at the last committed checkpoint"
+  task :pause, [ :id ] => :environment do |_, args|
+    CatalogRun.find(args.fetch(:id)).pause!
+  end
+
+  desc "Resume a paused or stale catalog run"
+  task :resume, [ :id ] => :environment do |_, args|
+    Catalog::Command.resume(args.fetch(:id))
+  end
+
+  desc "Release a paused or stale catalog run without undoing completed work"
+  task :cancel, [ :id ] => :environment do |_, args|
+    CatalogRun.find(args.fetch(:id)).cancel!
+  end
+
   desc "Show recent catalog checkpoints and estimated seconds remaining"
   task status: :environment do
     puts JSON.pretty_generate(CatalogRun.includes(:store).order(id: :desc).limit(20).map(&:details))

@@ -31,7 +31,7 @@ class Retail::RimiProduct
 
   def metadata
     @page.css('script[type="application/ld+json"]').filter_map do |script|
-      JSON.parse(script.text)
+      JSON.parse(script.text.tr("\r\n\t", "   "))
     rescue JSON::ParserError
       nil
     end.find { |row| row.is_a?(Hash) && row["sku"].to_s == @id }
