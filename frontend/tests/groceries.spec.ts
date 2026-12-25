@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { isolated, register } from "./helpers"
 
 test("grocery list owner can create, rename and confirm deletion", async ({ page }) => {
@@ -75,6 +75,60 @@ test("list sharing by nickname supports leaving and removes revoked access", asy
     await btn("Remove").click()
     await expect(member.getByText("List unavailable")).toBeVisible({ timeout: 15000 })
     await expect(member.getByText("Family")).toHaveCount(0)
+  } finally {
+    await member.close()
+  }
+})
+
+async function share(page: Page, member: Page) {
+  await isolated(page)
+  await isolated(member)
+  await page.goto("/groceries")
+  await member.goto(page.url())
+  const second = await register(member)
+  const owner = await register(page)
+  await page.getByText("New list").click()
+  await page.getByLabel("List name").fill("Family")
+  await page.getByText("Create list").click()
+  await page.getByText("Share list").click()
+  await page.getByLabel("Exact nickname").fill(second.nickname)
+  await page.getByRole("button", { name: "Share", exact: true }).click()
+  await expect(page.getByText("Remove access")).toBeVisible()
+  await page.getByRole("button", { name: "Close" }).click()
+  await member.goto(page.url())
+  return owner
+}
+async function addItem(page: Page, name: string) {
+  await page.getByLabel("New item").fill(name)
+  await page.getByText("Add to list", { exact: true }).click()
+  await expect(page.getByRole("checkbox", { name })).toBeVisible()
+}
+
+test("shared grocery items sync without clearing drafts and recover from failed checks", async ({
+  page,
+  browser,
+}) => {
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    await share(page, member)
+    await member.getByLabel("New item").fill("Bread")
+    await addItem(page, "Milk")
+    const milk = member.getByRole("checkbox", { name: "Milk" })
+    await expect(milk).toBeVisible({ timeout: 12000 })
+    await expect(member.getByLabel("New item")).toHaveValue("Bread")
+    await member.getByText("Add to list").click()
+    await member.route("**/grocery_items/*", (route) => route.fulfill({ status: 500 }), {
+      times: 1,
+    })
+    await milk.click()
+    await expect(member.getByText("Retry", { exact: true })).toBeVisible()
+    await expect(milk).not.toBeChecked()
+    await member.getByText("Retry", { exact: true }).click()
+    await expect(page.getByRole("checkbox", { name: "Milk" })).toBeChecked({ timeout: 12000 })
+    await expect(page.getByText("Purchased · 1")).toBeVisible()
+    await expect(page.getByRole("checkbox", { name: "Bread" })).toBeVisible()
+    await page.getByRole("checkbox", { name: "Milk" }).press("Space")
+    await expect(page.getByText("To buy · 2")).toBeVisible()
   } finally {
     await member.close()
   }

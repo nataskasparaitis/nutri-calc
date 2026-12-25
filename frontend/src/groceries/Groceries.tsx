@@ -1,3 +1,5 @@
+import { GroceryItems } from "./GroceryItems"
+import "./groceries.css"
 import { Members } from "./Members"
 import { useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -153,7 +155,7 @@ function Details({ id }: { id: string }) {
         <Empty title="List unavailable">
           <p>It may have been deleted or you may no longer have access.</p>
         </Empty>
-      ) : result.error ? (
+      ) : result.error && !list ? (
         <Failure error={result.error} retry={result.refetch} />
       ) : !list ? (
         <Loading />
@@ -164,6 +166,7 @@ function Details({ id }: { id: string }) {
             {list.user_id === user.id && <Owner list={list} />}
             <Members path={path + "/" + id} owner={list.user_id === user.id} />
           </div>
+          <GroceryItems listPath={path + "/" + id} />
         </>
       )}
     </>
