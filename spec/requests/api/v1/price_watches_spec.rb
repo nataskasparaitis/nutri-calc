@@ -42,5 +42,7 @@ RSpec.describe "Private price watches" do
     group = AlternativeGroup.create!(unit: "kg", name: "Chicken")
     post path, params: { unit: "kg", alternative_group_id: group.id }
     expect(response).to have_http_status(:created)
+    get path
+    expect(json.dig("watches", 0, "target")).to include("name" => "Chicken", "unit" => "kg")
   end
 end
