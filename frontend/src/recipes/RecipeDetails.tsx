@@ -1,3 +1,4 @@
+import { SharedLink } from "./Sharing"
 import { Ingredients } from "./Ingredients"
 import { Batch } from "./Batch"
 import { useState } from "react"
@@ -73,6 +74,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           <RecipeFavorite id={recipe.id} />
         </div>
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}
+        <SharedLink recipe={recipe} />
         <div className="row wrap">
           <Button className="soft" onClick={() => show("edit")}>
             Edit recipe

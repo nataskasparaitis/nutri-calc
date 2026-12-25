@@ -1,3 +1,4 @@
+import { Visibility } from "./Sharing"
 import { useState } from "react"
 import { cache, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -11,7 +12,13 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
   const start = recipe?.name ?? ""
   const [name, set] = useState(copy ? "" : start)
   const [description, describe] = useState(recipe?.description ?? "")
-  const changed = !copy && description.trim() !== (recipe?.description ?? "")
+  const [visibility, setVisibility] = useState<Recipe["visibility"]>(
+    copy ? "private" : (recipe?.visibility ?? "private"),
+  )
+  const changed =
+    !copy &&
+    (description.trim() !== (recipe?.description ?? "") ||
+      visibility !== (recipe?.visibility ?? "private"))
   const edit = recipe && !copy
   const path = recipesPath(user.id) + (recipe ? "/" + recipe.id : "") + (copy ? "/duplicate" : "")
   const request = useWrite<{ recipe: Recipe }>(path, edit ? "PATCH" : "POST", ({ recipe }) => {
@@ -32,6 +39,7 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
           if (!request.isPending && name.trim())
             request.mutate({
               name: name.trim(),
+              ...(!copy && { visibility }),
               ...(changed && { description: description.trim() || null }),
             })
         }}
@@ -62,6 +70,14 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
               onChange={(e) => describe(e.target.value)}
             />
           </label>
+        )}
+        {!copy && (
+          <Visibility
+            value={visibility}
+            disabled={request.isPending}
+            change={setVisibility}
+            published={recipe?.visibility === "public"}
+          />
         )}
         <Failure error={request.error} />
         <Button
