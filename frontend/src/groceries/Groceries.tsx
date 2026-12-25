@@ -1,3 +1,4 @@
+import { Members } from "./Members"
 import { useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ChevronRight, ShoppingBasket } from "lucide-react"
@@ -88,7 +89,11 @@ function Index() {
             <Link className="card row spread" key={list.id} to={"/groceries/" + list.id}>
               <div className="row">
                 <ShoppingBasket />
-                <span>{list.name}</span>
+                <span>
+                  {list.name}
+                  <br />
+                  <small>{list.user_id === id ? "Your list" : "Shared with you"}</small>
+                </span>
               </div>
               <ChevronRight />
             </Link>
@@ -139,7 +144,7 @@ function Owner({ list }: { list: List }) {
 function Details({ id }: { id: string }) {
   const user = useAccount()
   const valid = /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))
-  const result = useRead<{ list: List }>(user.id, path + "/" + id, valid, 0)
+  const result = useRead<{ list: List }>(user.id, path + "/" + id, valid, 0, 6000)
   const list = result.data?.list
   return (
     <>
@@ -157,6 +162,7 @@ function Details({ id }: { id: string }) {
           <div className="row wrap spread">
             <h1>{list.name}</h1>
             {list.user_id === user.id && <Owner list={list} />}
+            <Members path={path + "/" + id} owner={list.user_id === user.id} />
           </div>
         </>
       )}
