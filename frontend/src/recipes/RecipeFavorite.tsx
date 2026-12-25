@@ -7,7 +7,8 @@ import { api, cache, useRead, type ApiError } from "../api/client"
 import { Button } from "../ui/controls"
 import { useAccount } from "../auth/session"
 
-export function RecipeFavorite({ id }: { id: number }) {
+type Props = { id: number; page?: { memberships: Record<number, number> } | null }
+export function RecipeFavorite({ id, page }: Props) {
   const user = useContext(Account)
   if (!user)
     return (
@@ -15,16 +16,17 @@ export function RecipeFavorite({ id }: { id: number }) {
         Sign in to favorite
       </Link>
     )
-  return <SavedRecipe key={id} id={id} />
+  return <SavedRecipe key={id} id={id} page={page} />
 }
-function SavedRecipe({ id }: { id: number }) {
+function SavedRecipe({ id, page }: Props) {
   const user = useAccount()
   const path = "users/" + user.id + "/favorite_recipes"
   const check = useRead<{ favorite_id: number | null }>(
     user.id,
     path + "/membership?recipe_id=" + id,
+    page === undefined,
   )
-  const favorite = check.data?.favorite_id
+  const favorite = page === undefined ? check.data?.favorite_id : page?.memberships[id]
   const toggle = useMutation<unknown, ApiError>({
     mutationFn: () =>
       favorite
@@ -39,7 +41,7 @@ function SavedRecipe({ id }: { id: number }) {
             error?.status === 404),
       }),
   })
-  if (check.error)
+  if (page === undefined && check.error)
     return (
       <Button className="plain" onClick={() => void check.refetch()}>
         Retry favorite status
@@ -50,7 +52,7 @@ function SavedRecipe({ id }: { id: number }) {
       <Button
         className="soft"
         aria-pressed={!!favorite}
-        disabled={!check.data || toggle.isPending}
+        disabled={(page === undefined ? !check.data : !page) || toggle.isPending}
         onClick={() => toggle.mutate()}
       >
         <Heart size={18} fill={favorite ? "currentColor" : "none"} />

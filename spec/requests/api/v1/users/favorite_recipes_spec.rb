@@ -16,6 +16,17 @@ RSpec.describe "Api::V1::Users::FavoriteRecipes" do
 
   before { log_in }
 
+  it "returns only visible memberships for the requested page" do
+    other = create(:recipe, visibility: "public")
+    saved = user.favorite_recipes.create!(recipe: recipe)
+    user.favorite_recipes.create!(recipe: other)
+    other.update!(visibility: "private")
+    get "#{path}/membership", params: { recipe_ids: "#{recipe.id},#{other.id}" }
+    expect(response.parsed_body.fetch("memberships")).to eq(recipe.id.to_s => saved.id)
+    get "#{path}/membership", params: { recipe_ids: "1,x" }
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "saves an owned recipe once and removes the favorite independently" do
     post path, params: { recipe_id: recipe.id }
     expect(response).to have_http_status(:created)

@@ -134,6 +134,9 @@ export function Recipes() {
         >
           Favorites
         </Button>
+        <Link className="btn plain" to="/recipes/popular">
+          Popular recipes
+        </Link>
       </div>
       {creating && (
         <RecipeForm

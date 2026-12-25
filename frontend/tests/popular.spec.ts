@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test"
+import { isolated, register } from "./helpers"
+
+test("popular recipes keep server rank and page, restore focus and refresh favorite counts", async ({
+  page,
+}) => {
+  await isolated(page)
+  let saved = false
+  const recipe = { id: 8, name: "Granola", ingredients: [], total: {}, weight_grams: 0 }
+  await page.route("**/public_recipes?*", (route) => {
+    const n = Number(new URL(route.request().url()).searchParams.get("page"))
+    return route.fulfill({
+      json: {
+        recipes:
+          n === 1
+            ? [
+                { id: 2, name: "Soup", favorite_count: 4 },
+                { id: 4, name: "Apples", favorite_count: 4 },
+              ]
+            : [{ ...recipe, favorite_count: saved ? 3 : 2 }],
+        pagination: { current_page: n, total_pages: 2, total_entries: 21, per_page: 20 },
+      },
+    })
+  })
+  await page.route("**/public_recipes/8", (route) => route.fulfill({ json: { recipe } }))
+  await page.route("**/favorite_recipes/membership?*", (route) =>
+    route.fulfill({
+      json: { memberships: saved ? { 8: 52 } : {}, favorite_id: saved ? 52 : null },
+    }),
+  )
+  await page.route("**/favorite_recipes", (route) => {
+    saved = true
+    return route.fulfill({ status: 201, json: { favorite_recipe: { id: 52, recipe } } })
+  })
+  await page.goto("/recipes")
+  await register(page)
+  await page.getByRole("link", { name: "Popular recipes" }).click()
+  await expect(page.getByRole("article").first()).toContainText("Soup")
+  await page.getByRole("button", { name: "Next" }).click()
+  await expect(page.getByText("2 favorites")).toBeVisible()
+  await page.getByRole("button", { name: "Favorite", exact: true }).click()
+  await expect(page.getByText("3 favorites")).toBeVisible()
+  const card = page.getByRole("link", { name: "Granola" })
+  await card.click()
+  await page.getByRole("link", { name: "Back to popular recipes" }).click()
+  await expect(page.getByText("2 of 2")).toBeVisible()
+  await expect(card).toBeFocused()
+})

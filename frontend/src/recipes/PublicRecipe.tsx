@@ -19,14 +19,19 @@ type Shared = Omit<Recipe, "user_id" | "visibility"> & {
 
 export function PublicRecipe() {
   const { id } = useParams()
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const user = useContext(Account)
   const valid = /^[1-9]\d*$/.test(id ?? "") && Number.isSafeInteger(Number(id))
   const result = useRead<{ recipe: Shared }>(user?.id ?? 0, "public_recipes/" + id, valid, 0)
   const recipe = result.data?.recipe
   return (
     <article className="narrow stack">
-      {user && <Link to={"/recipes" + search}>Back to recipes</Link>}
+      {user &&
+        (state?.popular ? (
+          <Link to={"/recipes/popular" + search + "#recipe-" + id}>Back to popular recipes</Link>
+        ) : (
+          <Link to={"/recipes" + search}>Back to recipes</Link>
+        ))}
       {!valid || result.error?.status === 404 ? (
         <Empty title="Recipe unavailable">This recipe may be private or no longer available.</Empty>
       ) : result.error ? (

@@ -52,3 +52,34 @@
   width: 100%;
   margin-inline: auto;
 }
+.popular-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.popular-grid article {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.9rem;
+  min-width: 0;
+}
+.popular-grid h2 {
+  font-size: 1.12rem;
+}
+.popular-grid .recipe-photo {
+  aspect-ratio: 3/2;
+}
+@media (max-width: 38rem) {
+  .popular-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .popular-grid .recipe-link {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .popular-grid .recipe-photo {
+    aspect-ratio: 1;
+  }
+}
