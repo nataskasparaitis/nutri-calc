@@ -1,3 +1,4 @@
+import { Sessions } from "./Sessions"
 import { useState } from "react"
 import { useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -41,6 +42,7 @@ export function Profile({ exit, update }: Actions) {
         </div>
         <Failure error={logout.error} />
       </section>
+      <Sessions exit={exit} />
       {editing && (
         <EditProfile
           close={() => edit(false)}
