@@ -8,7 +8,6 @@ import {
   useMemberships,
   type Favorite,
 } from "./Favorites"
-import { canEdit } from "./attributes"
 import { lazy, Suspense, useEffect, useRef } from "react"
 import { ArrowLeft, Search, Plus, X } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
@@ -183,8 +182,8 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
   if (result.error) return <Failure error={result.error} retry={result.refetch} />
   if (!result.data) return <Loading />
   const food = result.data.item
-  const owner = canEdit(food, user.id)
-  if (action && !owner) return <Empty title="Only the creator can manage this food" />
+  const canManage = user.admin === true
+  if (action && !canManage) return <Empty title="Only admins can manage this food" />
   if (action === "edit") return <FoodEditor food={food} go={go} />
   const managing = action === "manage"
   return (
@@ -200,7 +199,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           )}
         </div>
         <DetailFavorite food={food} />
-        {owner && (
+        {canManage && (
           <Button className="plain" onClick={() => go("/" + id + (managing ? "" : "/manage"))}>
             {managing ? "Log food" : "Manage"}
           </Button>

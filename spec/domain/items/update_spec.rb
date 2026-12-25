@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Items::Update do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, admin: true) }
   let!(:item) { create(:item, creator: user, name: "Apple", calories_per_100g: 52) }
 
   def update(id: item.id, **attributes)
@@ -32,13 +32,14 @@ RSpec.describe Items::Update do
   end
 
   it "raises AccessDenied for someone else's item" do
+    user.update!(admin: false)
     other_item = create(:item, creator: create(:user))
     expect { update(name: "Mine now", id: other_item.id) }.to raise_error(Users::Errors::AccessDenied)
   end
 
-  it "raises AccessDenied for an item without a creator" do
+  it "allows an admin to maintain foods after the original creator leaves" do
     orphan = create(:item, creator: nil)
-    expect { update(name: "Mine now", id: orphan.id) }.to raise_error(Users::Errors::AccessDenied)
+    expect(update(id: orphan.id, name: "Pear")).to eq(orphan)
   end
 
   it "raises RecordNotFound for a deleted item" do

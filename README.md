@@ -27,7 +27,7 @@ Check [server health](http://127.0.0.1:3000/up). The root URL has no web interfa
    ```sh
    ruby bin/rails users:make_admin EMAIL=you@example.com
    ```
-   Revoke it with `ruby bin/rails users:remove_admin EMAIL=you@example.com`. API requests cannot grant roles. Only the original creator can edit or retire a catalog item.
+   Revoke it with `ruby bin/rails users:remove_admin EMAIL=you@example.com`. API requests cannot grant roles. Any current admin may edit or retire shared catalog foods, including ones whose creator has left. Creator IDs are for attribution.
 3. For subsequent sessions use **Log in** with the same private variables. Use **Create item**, then **Create recipe** and **Create recipe item**, or **Log an item**. Bruno passes IDs between requests. To keep personal data, run individual requests. The automated test sequence includes deletions.
 
 ## API conventions

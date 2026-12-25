@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe Items::SoftDelete do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { create(:user) }
+  let(:user) { create(:user, admin: true) }
   let!(:item) { create(:item, creator: user) }
 
   def soft_delete(id: item.id)
@@ -41,6 +41,7 @@ RSpec.describe Items::SoftDelete do
   end
 
   it "raises AccessDenied for someone else's item and changes nothing" do
+    user.update!(admin: false)
     other_item = create(:item, creator: create(:user))
     create(:favorite_item, item: other_item)
 
@@ -49,9 +50,9 @@ RSpec.describe Items::SoftDelete do
     expect(FavoriteItem.where(item: other_item).count).to eq(1)
   end
 
-  it "raises AccessDenied for an item without a creator" do
+  it "allows an admin to maintain foods after the original creator leaves" do
     orphan = create(:item, creator: nil)
-    expect { soft_delete(id: orphan.id) }.to raise_error(Users::Errors::AccessDenied)
+    expect(soft_delete(id: orphan.id)).to eq(orphan)
   end
 
   it "raises RecordNotFound for an already deleted item" do

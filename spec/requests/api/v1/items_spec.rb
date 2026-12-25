@@ -165,6 +165,7 @@ RSpec.describe "Api::V1::Items" do
   end
 
   describe "PATCH /api/v1/items/:id" do
+    before { user.update!(admin: true) }
     let!(:item) do
       create(
         :item,
@@ -341,6 +342,7 @@ RSpec.describe "Api::V1::Items" do
       end
 
       context "when the item belongs to someone else" do
+        before { user.update!(admin: false) }
         let(:target) { create(:item, creator: create(:user)) }
 
         let(:params) { { name: "Mine now" } }
@@ -350,6 +352,7 @@ RSpec.describe "Api::V1::Items" do
       end
 
       context "when the item has no creator" do
+        before { user.update!(admin: false) }
         let(:target) { create(:item, creator: nil) }
 
         let(:params) { { name: "Mine now" } }
@@ -404,7 +407,24 @@ RSpec.describe "Api::V1::Items" do
       item.reload.attributes
     end
 
+    it "allows cross-admin maintenance and revokes both actions after demotion" do
+      user.update!(admin: true)
+      log_in
+      other = create(:item, creator: nil)
+      patch api_v1_item_path(other), params: { name: "Rye" }
+      expect(other.reload.name).to eq("Rye")
+      delete_item(other.id)
+      expect(response).to have_http_status(:no_content)
+      user.update!(admin: false)
+      patch api_v1_item_path(item), params: { name: "Pear" }
+      expect(response).to have_http_status(:forbidden)
+      delete_item
+      expect(response).to have_http_status(:forbidden)
+      expect(item.reload).to have_attributes(name: "Apple", deleted_at: nil)
+    end
+
     context "when deleting your own item" do
+      before { user.update!(admin: true) }
       before { log_in }
 
       it "responds with no content" do

@@ -1,9 +1,6 @@
 import { barcodeError } from "./barcodeCheck"
 import { keys } from "../diary/model"
-import { positive, decimal, type Food } from "./food"
-export function canEdit(food: Food, id: number) {
-  return food.creator_id === id
-}
+import { positive, decimal } from "./food"
 export function attributes(input: FormData) {
   const read = (key: string) => String(input.get(key) ?? "").trim()
   const errors: Record<string, string> = {}

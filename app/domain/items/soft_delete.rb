@@ -7,7 +7,7 @@ class Items::SoftDelete
 
   def run
     item = Item.active.find(id)
-    raise Users::Errors::AccessDenied unless user.id == item.creator_id
+    raise Users::Errors::AccessDenied unless user.admin?
 
     Item.transaction do
       item.update!(deleted_at: Time.current)

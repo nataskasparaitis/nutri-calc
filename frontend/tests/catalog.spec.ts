@@ -96,9 +96,7 @@ test("failed and missing photos leave selectable foods with an icon", async ({ p
   }
 })
 
-test("old links keep the diary context, and only the creator can manage a food", async ({
-  page,
-}) => {
+test("old links keep the diary context, and only admins can manage a food", async ({ page }) => {
   const context = "?date=2026-03-29&meal=lunch"
   await page.goto("/add" + context)
   await register(page)
@@ -113,7 +111,7 @@ test("old links keep the diary context, and only the creator can manage a food",
   await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
   for (const path of ["/manage", "/edit"]) {
     await page.goto(foodPath + path)
-    await expect(page.getByText("Only the creator can manage this food")).toBeVisible()
+    await expect(page.getByText("Only admins can manage this food")).toBeVisible()
     await expect(page.getByRole("button", { name: /Edit food|Retire food|Save food/ })).toHaveCount(
       0,
     )
