@@ -11,6 +11,11 @@ class Search::Phrase
     @patterns = @words.index_with { |word| pattern(word) }
     @phrase = /\b#{@patterns.values.join(" *")}\b/
     @fuzzy = @words.grep(/\A\p{L}{4,64}\z/).index_with { |word| Search::Similarity.new(word) }
+    @whole = @patterns.transform_values { |pattern| /\b#{pattern}\b/ }
+    @forms = Search::Lithuanian::FORMS.slice(*@fuzzy.keys)
+    @forms.each do |word, forms|
+      @patterns[word] = Regexp.union(@patterns.fetch(word), forms)
+    end
   end
 
   # Narrow candidates in MySQL before comparing words in Ruby. One edit leaves
@@ -38,7 +43,7 @@ class Search::Phrase
 
   def normalize(text)
     # Fast path for Lithuanian labels. Fold other accents and combining marks too.
-    value = text.downcase.tr("ąčęėįšųūž", "aceeisuuz")
+    value = Search::Lithuanian.fold(text.downcase)
     value = value.unicode_normalize(:nfd).gsub(/\p{M}/, "") unless value.ascii_only?
     value.gsub!(/(?<=\p{L})\p{Pd}+(?=\p{L})/, " ") if value.match?(/\p{Pd}/)
     value.gsub!(/\blyd(?:ytas|\.)?(?=\s|\z)/, "lyd") if value.include?("lyd")
@@ -51,7 +56,10 @@ class Search::Phrase
   end
 
   def literal_rank(text)
-    @words.length > 1 && @patterns.values.all? { |part| /\b#{part}\b/.match?(text) } ? 20 : 30
+    return 20 if @words.length > 1 && @whole.values.all? { |part| part.match?(text) }
+    return 25 if @forms.any? && @words.all? { |word| @whole.fetch(word).match?(text) || @forms[word]&.match?(text) }
+
+    30
   end
 
   def fuzzy_rank(text, missing)

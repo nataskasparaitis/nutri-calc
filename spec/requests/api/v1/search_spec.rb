@@ -10,6 +10,56 @@ RSpec.describe "Food and recipe search" do
     json.fetch("items").pluck("id")
   end
 
+  it "matches Lithuanian cases before pagination without widening the pack or the brand" do
+    juice = create(:item, name: "CIDO sultys", package_volume_ml: 1500)
+    drink = create(:item, name: "Įvairių vaisių sulčių gėrimas CIDO FRUTTO", package_volume_ml: 1500)
+    create(:favorite_item, item: drink)
+    create(:item, name: "CIDO sultinys", package_volume_ml: 1500)
+    create(:item, name: "Obuolių sulčių gėrimas", package_volume_ml: 1500)
+    create(:item, :deleted, name: "CIDO su sultimis", package_volume_ml: 1500)
+    create_list(:store_item, 2, item: drink, original_name: "Įv. vaisių sulčių gėrimas CIDO FRUTTO")
+
+    expect(foods("sultys cido")).to eq([ juice.id, drink.id ])
+    expect(foods("sultys cido", per_page: 1, page: 2)).to eq([ drink.id ])
+    expect(json.dig("pagination", "total_entries")).to eq(2)
+    expect(foods("SULČIŲ CIDO")).to eq([ drink.id, juice.id ])
+    expect(foods("sultys cido frutto 1,5L")).to eq([ drink.id ])
+    expect(foods("cido sultys frutto 1500 ml")).to eq([ drink.id ])
+    expect(foods("sultys cido 1.5kg")).to be_empty
+    expect(foods("sultys cido 1l")).to be_empty
+    expect(foods("sultys cido 1,5", category: "bakery")).to be_empty
+  end
+
+  it "combines inflections, typos and shop labels while preferring whole words" do
+    drink = create(:item, name: "Vaisinis kokteilis")
+    create(:store_item, item: drink, original_name: "Obuolių ir kriaušių sulčių gėrimas")
+    create(:item, name: "Obuolių sultinys")
+    create(:item, name: "Obuolių presulčių")
+    expect(foods("obuolys sultys")).to eq([ drink.id ])
+    expect(foods("sultys kriause obuoliu")).to eq([ drink.id ])
+    expect(foods("obouliu sultys")).to eq([ drink.id ])
+    expect(foods("obuolys sul%")).to be_empty
+
+    cheese = create(:item, name: "Sūrio lazdelės PIK-NIK")
+    create(:item, name: "Pienas PIK-NIK")
+    expect(foods("suris piknik")).to eq([ cheese.id ])
+  end
+
+  it "searches inflected recipe names and descriptions only in the requested collection" do
+    sign_in_as(viewer)
+    mine = create(:recipe, user: viewer, name: "Vištienos ir bulvių sriuba")
+    shared = create(:recipe, name: "Troškinys", description: "Su bulvėmis ir vištiena", visibility: "public")
+    create(:recipe, name: "Bulvės su vištiena")
+    create(:recipe, :deleted, user: viewer, name: "Bulvės ir vištiena")
+    viewer.favorite_recipes.create!(recipe: shared)
+    get "#{root}/recipes", params: { search: "vistiena bulves" }
+    expect(json.fetch("recipes").pluck("id")).to eq([ mine.id ])
+    get "#{root}/favorite_recipes", params: { search: "vištienos bulvių" }
+    expect(json.fetch("favorite_recipes").sole.dig("recipe", "id")).to eq(shared.id)
+    get "/api/v1/public_recipes", params: { search: "bulves vistienos" }
+    expect(json.fetch("recipes").pluck("id")).to eq([ shared.id ])
+  end
+
   it "finds split brands before longer prefixes, regardless of favorites, shop duplicates or page" do
     bread = create(:item, name: "Pikniko duonelės su sūriu", category: "bakery")
     create(:favorite_item, item: bread)

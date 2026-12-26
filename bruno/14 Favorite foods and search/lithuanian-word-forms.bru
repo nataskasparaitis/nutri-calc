@@ -1,0 +1,24 @@
+meta {
+  name: Find sūrio lazdelės by searching for suris
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?search=suris piknik {{searchToken}} 500g
+  body: none
+  auth: none
+}
+
+params:query {
+  search: suris piknik {{searchToken}} 500g
+}
+
+tests {
+  test("Match a Lithuanian case, a joined brand and an exact pack", function () {
+    expect(res.getStatus()).to.equal(200);
+    const items = res.getBody().items;
+    expect(items.map(row => row.id)).to.deep.equal([Number(bru.getVar("itemId"))]);
+    expect(items[0].package_weight_grams).to.equal(500);
+  });
+}

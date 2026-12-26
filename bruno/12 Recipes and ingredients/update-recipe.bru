@@ -19,7 +19,8 @@ body:json {
 
 script:pre-request {
   const id = Date.now();
-  bru.setVar("recipeName", `Varškės apkepas ${id}`);
+  bru.setVar("recipeName", `Varškės apkepas su obuoliais ${id}`);
+  bru.setVar("recipeSearchToken", String(id));
 }
 
 tests {
