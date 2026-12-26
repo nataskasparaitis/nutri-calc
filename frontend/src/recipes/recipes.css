@@ -25,6 +25,14 @@
   align-self: flex-start;
   margin-top: auto;
 }
+.recipe-card .btn.edit-photo {
+  background: white;
+  border: 1px solid #b2c5da;
+  color: #2d5079;
+}
+.recipe-card .btn.edit-photo:hover {
+  background: #eaf2fa;
+}
 .recipe-card .recipe-photo {
   border: 1px solid var(--line);
 }
