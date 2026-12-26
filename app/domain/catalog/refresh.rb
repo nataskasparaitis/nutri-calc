@@ -3,6 +3,7 @@
 class Catalog::Refresh
   def initialize(run)
     @store = run.store
+    @nutrition = run.operation == "recover_nutrition"
     @prices = run.operation == "refresh_prices"
     @dry_run = run.dry_run
     @reader = Catalog::Reader.new(@store)
@@ -12,6 +13,7 @@ class Catalog::Refresh
 
   def discover(&block)
     scope = StoreItem.confirmed.where(store: @store)
+    scope = Catalog::RecoverNutrition.scope(scope) if @nutrition
     if @prices && @store.source == "barbora"
       Catalog::PriceCards.new(scope).each_page(&block)
     end
@@ -33,6 +35,8 @@ class Catalog::Refresh
       listing.lock!
       if listing.item_id != input[:item_id] || listing.source_url != input[:url] || !data || !verifier.compatible?(data)
         "review"
+      elsif @nutrition
+        Catalog::RecoverNutrition.call(listing, data, dry_run: @dry_run)
       elsif @prices
         observe(verifier, data, time)
       else

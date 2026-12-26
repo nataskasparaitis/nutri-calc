@@ -4,7 +4,7 @@ class CatalogRun < ApplicationRecord
   class Conflict < StandardError; end
   class Interrupted < StandardError; end
 
-  OPERATIONS = %w[import refresh_prices refresh_products].freeze
+  OPERATIONS = %w[import refresh_prices refresh_products recover_nutrition].freeze
   belongs_to :store
   belongs_to :user, optional: true
   has_many :entries, class_name: "CatalogEntry"

@@ -6,7 +6,7 @@ namespace :catalog do
     Catalog::Command.start("import", args[:source])
   end
 
-  %w[refresh_prices refresh_products].each do |operation|
+  %w[refresh_prices refresh_products recover_nutrition].each do |operation|
     desc "Run #{operation} for one store or all. Set ADMIN_EMAIL and use APPLY=1 to publish"
     task operation, [ :source ] => :environment do |_, args|
       Catalog::Command.start(operation, args[:source])

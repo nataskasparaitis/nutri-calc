@@ -167,3 +167,14 @@ The test database can retain sample products, prices and review history. Keep it
 ## Website
 
 See the [React workspace](frontend/README.md) for local setup, tests and build instructions.
+
+### Nutrition recovery
+
+Open the admin Catalog dashboard and choose **Missing nutrition** for a shop.
+Preview before applying. This can read every linked product page when only fiber is missing.
+The same checkpointed job runs with `bin/rails catalog:recover_nutrition[rimi]` and
+the usual `ADMIN_EMAIL` and optional `APPLY=1` settings. It does not update prices.
+Source labels, original values and fill decisions are retained in nutrition matches.
+Incomplete labels keep unknown values. Existing values, including zero, take priority.
+When a source provides only a volume label, use `millilitres` instead of `grams` in
+portion requests. A gram-based recipe needs both pack measurements to scale it.

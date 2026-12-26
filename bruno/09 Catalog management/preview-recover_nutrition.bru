@@ -1,0 +1,28 @@
+meta {
+  name: Preview linked nutrition recovery
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs
+  body: json
+  auth: none
+}
+
+body:json {
+  {"operation":"recover_nutrition","source":"rimi","dry_run":true}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("allowNutritionPreview") !== "recover_nutrition") bru.runner.skipRequest();
+}
+
+tests {
+  test("Preview linked nutrition recovery", function () {
+    expect(res.getStatus()).to.equal(202);
+    const run = res.getBody().runs[0];
+    expect(run.dry_run).to.equal(true);
+    expect(run.operation).to.equal("recover_nutrition");
+  });
+}
