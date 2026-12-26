@@ -42,6 +42,7 @@ class Api::V1::Users::RecipesController < ApplicationController
     result = Users::Recipes::Index.for(
       user: Current.user,
       user_id: params.expect(:user_id),
+      category: params.permit(:category)[:category],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )
@@ -95,6 +96,11 @@ class Api::V1::Users::RecipesController < ApplicationController
 
   def recipe_attributes
     attributes = serving_attributes
+    if params.key?(:category)
+      raise ActionController::ParameterMissing, :category unless params[:category].nil? || params[:category].is_a?(String)
+
+      attributes[:category] = params[:category]
+    end
     if params.key?(:image_url)
       raise ActionController::ParameterMissing, :image_url unless params[:image_url].nil? || params[:image_url].is_a?(String)
 

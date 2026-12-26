@@ -4,7 +4,7 @@ RSpec.describe Users::Recipes::Index do
   let(:user) { create(:user) }
 
   def index(user_id: user.id, page: nil, per_page: nil)
-    described_class.for(user: user, user_id: user_id, page: page, per_page: per_page)
+    described_class.for(user: user, user_id: user_id, page: page, per_page: per_page, category: nil)
   end
 
   it "returns an empty page for a new user" do

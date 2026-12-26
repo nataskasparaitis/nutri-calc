@@ -1,5 +1,6 @@
-import { diaryQuery } from "../diary/portion"
-import { ChefHat } from "lucide-react"
+import { Collections, RecipeCategories } from "./Collections"
+import { categoryFrom } from "../ui/CategoryFilter"
+import { recipeCategories } from "./categories"
 import { RecipeFilters, recipeQuery } from "./RecipeFilters"
 import { useEffect, useRef } from "react"
 import { Link, useSearchParams, useLocation } from "react-router-dom"
@@ -25,6 +26,7 @@ export function Popular() {
   const [params, update] = useSearchParams()
   const { search, hash } = useLocation()
   const query = recipeQuery(params)
+  const filtered = query.size > 0
   query.set("page", String(pageNumber(params)))
   query.set("per_page", "20")
   const result = useRead<Results>(id, "public_recipes?" + query, true, 0)
@@ -47,64 +49,68 @@ export function Popular() {
   }, [data, hash, result.isFetching])
   return (
     <div className="stack">
-      <div className="row wrap spread">
-        <h1>Popular recipes</h1>
-        <Link className="icon-link" to={"/recipes" + diaryQuery(search, params.get("log") === "1")}>
-          <ChefHat aria-hidden="true" size={18} />
-          My recipes
-        </Link>
-      </div>
+      <h1>Popular recipes</h1>
+      <Collections active="popular" />
       <p className="muted">Public recipes ranked by the number of people who saved them.</p>
-      <RecipeFilters key={params.get("search") ?? ""} />
-      {result.isPending ? (
-        <Loading />
-      ) : result.error ? (
-        <Failure error={result.error} retry={result.refetch} />
-      ) : (
-        data && (
-          <>
-            {check.error && (
-              <Button className="plain" onClick={() => void check.refetch()}>
-                Retry favorite status
-              </Button>
-            )}
-            {!data.recipes.length && (
-              <Empty title="No public recipes found">
-                <p>Try a shorter search or remove a filter.</p>
-              </Empty>
-            )}
-            <div className="popular-grid">
-              {data.recipes.map((recipe) => (
-                <article key={recipe.id} className="card">
-                  <Link
-                    id={"recipe-" + recipe.id}
-                    className="recipe-link"
-                    to={"/public/recipes/" + recipe.id + search}
-                    state={{ popular: true }}
-                  >
-                    <RecipePhoto recipe={recipe} />
-                    <h2>{recipe.name}</h2>
-                  </Link>
-                  <div className="row wrap spread">
-                    <small>
-                      {recipe.favorite_count}{" "}
-                      {recipe.favorite_count === 1 ? "favorite" : "favorites"}
-                    </small>
-                    <RecipeFavorite id={recipe.id} page={check.data ?? null} />
-                  </div>
-                </article>
-              ))}
-            </div>
-            <Pager
-              page={data.pagination}
-              select={(n) => {
-                void update(withPage(params, n))
-                window.scrollTo(0, 0)
-              }}
-            />
-          </>
-        )
-      )}
+      <div className="category-layout">
+        <RecipeCategories value={categoryFrom(params, recipeCategories)} />
+        <div className="stack">
+          <RecipeFilters key={params.get("search") ?? ""} />
+          {result.isPending ? (
+            <Loading />
+          ) : result.error ? (
+            <Failure error={result.error} retry={result.refetch} />
+          ) : (
+            data && (
+              <>
+                {check.error && (
+                  <Button className="plain" onClick={() => void check.refetch()}>
+                    Retry favorite status
+                  </Button>
+                )}
+                {!data.recipes.length && (
+                  <Empty title="No public recipes found">
+                    <p>
+                      {filtered
+                        ? "Try a shorter search or remove a filter."
+                        : "Recipes appear here when someone makes them public."}
+                    </p>
+                  </Empty>
+                )}
+                <div className="popular-grid">
+                  {data.recipes.map((recipe) => (
+                    <article key={recipe.id} className="card">
+                      <Link
+                        id={"recipe-" + recipe.id}
+                        className="recipe-link"
+                        to={"/public/recipes/" + recipe.id + search}
+                        state={{ popular: true }}
+                      >
+                        <RecipePhoto recipe={recipe} />
+                        <h2>{recipe.name}</h2>
+                      </Link>
+                      <div className="row wrap spread">
+                        <small>
+                          {recipe.favorite_count}{" "}
+                          {recipe.favorite_count === 1 ? "favorite" : "favorites"}
+                        </small>
+                        <RecipeFavorite id={recipe.id} page={check.data ?? null} />
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <Pager
+                  page={data.pagination}
+                  select={(n) => {
+                    void update(withPage(params, n))
+                    window.scrollTo(0, 0)
+                  }}
+                />
+              </>
+            )
+          )}
+        </div>
+      </div>
     </div>
   )
 }

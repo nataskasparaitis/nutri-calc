@@ -1,6 +1,11 @@
 class Recipe < ApplicationRecord
   include HasServing
 
+  CATEGORIES = %w[breakfast main soup salad side snack dessert baking drink sauce].freeze
+  normalizes :category, with: ->(value) { value.strip.presence }
+  validates :category, inclusion: { in: CATEGORIES }, allow_nil: true
+  scope :in_category, ->(category) { where(category: category) if category.present? }
+
   NAME_MAX_LENGTH = 191
 
   belongs_to :user
