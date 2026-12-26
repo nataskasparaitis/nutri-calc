@@ -216,7 +216,7 @@ const screens = [
   ["/progress?from=2025-03-29&to=2025-03-30", "Progress"],
   ["/account", "Account"],
   ["/groceries", "Grocery lists"],
-  ["/recipes/popular", "Popular recipes"],
+  ["/recipes/popular", "Recipes"],
   ["/prices", "Stores & offers"],
   ["/imports", "Import preview"],
   ["/catalog", "Catalog dashboard"],

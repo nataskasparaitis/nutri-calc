@@ -21,6 +21,26 @@ RSpec.describe "Recipe categories" do
     expect(user.recipes.create!(name: "Eggs", category: "").category).to be_nil
   end
 
+  it "only offers categories from the entire visible collection, including later pages" do
+    create(:recipe, user: user, category: "dessert")
+    create(:recipe, user: user, category: "soup")
+    create(:recipe, user: user, category: nil)
+    create(:recipe, :deleted, user: user, category: "main")
+    [ "side", "snack", "salad", "drink", nil ].each do |category|
+      recipe = create(:recipe, category: category, visibility: "public")
+      user.favorite_recipes.create!(recipe: recipe)
+      recipe.update!(visibility: "private") if category == "salad"
+      recipe.update!(deleted_at: Time.current) if category == "drink"
+    end
+    get "#{root}/recipes", params: { category: "dessert", per_page: 1 }
+    expect(response.parsed_body.fetch("available_categories")).to eq(%w[soup dessert])
+    get "#{root}/favorite_recipes", params: { category: "snack", per_page: 1 }
+    expect(response.parsed_body.fetch("available_categories")).to eq(%w[side snack])
+    user.favorite_recipes.destroy_all
+    get "#{root}/favorite_recipes"
+    expect(response.parsed_body.fetch("available_categories")).to eq([])
+  end
+
   it "filters before pagination without widening visibility or losing public search" do
     mine = user.recipes.create!(name: "Bean soup", category: "soup")
     public_soup = create(:recipe, name: "Onion soup", category: "soup", visibility: "public")

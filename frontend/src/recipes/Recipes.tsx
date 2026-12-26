@@ -1,24 +1,23 @@
 import { useState, type SubmitEvent } from "react"
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { mealName } from "../diary/model"
-import { asMeal, diaryQuery } from "../diary/portion"
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
+import { diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
-import { Collections, RecipeCategories } from "./Collections"
+import { Collections, NewRecipe, RecipeCategories } from "./Collections"
 import { categoryFrom } from "../ui/CategoryFilter"
 import { recipeCategories } from "./categories"
-import { ImagePlus, Pencil, Plus } from "lucide-react"
+import { ImagePlus, Pencil } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { externalImage } from "../api/external"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Button, Dialog, Empty, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
-import { RecipeForm } from "./RecipeForm"
 import { type Recipe, recipesPath } from "./model"
 import { RecipePhoto } from "./RecipePhoto"
 import "./recipes.css"
 
 type Results = ({ recipes: Recipe[] } | { favorite_recipes: { id: number; recipe: Recipe }[] }) & {
+  available_categories: string[]
   pagination: Page
 }
 
@@ -102,16 +101,20 @@ export function Recipes() {
   const page = pageNumber(params)
   const category = categoryFrom(params, recipeCategories)
   const [editing, setEditing] = useState<Recipe>()
-  const navigate = useNavigate()
   const { search } = useLocation()
-  const [creating, create] = useState(false)
   const logging = params.get("log") === "1"
-  const meal = asMeal(params.get("meal"))
   const favorites = params.get("view") === "favorites"
   const path = favorites ? "users/" + user.id + "/favorite_recipes" : recipesPath(user.id)
   const query = new URLSearchParams({ page: String(page) })
   if (category) query.set("category", category)
   const results = useRead<Results>(user.id, path + "?" + query)
+  const available = results.data?.available_categories
+  // A bookmark can outlive the last recipe in its category.
+  if (category && available && !available.includes(category)) {
+    const next = withPage(params, 1)
+    next.delete("category")
+    return <Navigate to={{ search: next.toString() }} replace />
+  }
   const recipes = results.data
     ? "recipes" in results.data
       ? results.data.recipes
@@ -119,30 +122,9 @@ export function Recipes() {
     : []
   return (
     <div className="stack">
-      <div className="row spread wrap">
-        <h1>
-          {logging ? "Choose a recipe" + (meal ? " for " + mealName(meal) : "") : "My recipes"}
-        </h1>
-        {(!logging || (results.data && !recipes.length && !favorites)) && (
-          <Button className={logging ? "soft" : ""} icon={Plus} onClick={() => create(true)}>
-            New recipe
-          </Button>
-        )}
-      </div>
       <Collections active={favorites ? "favorites" : "mine"} />
-      {creating && (
-        <RecipeForm
-          close={() => create(false)}
-          saved={(id) =>
-            void navigate(
-              "/recipes/" + id + (params.get("log") === "1" ? diaryQuery(search) : search),
-            )
-          }
-        />
-      )}
-
       <div className="category-layout">
-        <RecipeCategories value={category} />
+        <RecipeCategories value={category} available={available ?? []} />
         <div className="stack">
           {results.isPending && <Loading>Loading recipes…</Loading>}
           <Failure error={results.error} retry={results.refetch} />
@@ -165,6 +147,7 @@ export function Recipes() {
                         ? "Open a recipe and choose Favorite to save it here."
                         : "Start a recipe, then add ingredients and a photo."}
                   </p>
+                  {logging && !favorites && !category && <NewRecipe />}
                 </Empty>
               )}
               <div className={logging ? "recipe-gallery choose-recipe" : "recipe-gallery"}>

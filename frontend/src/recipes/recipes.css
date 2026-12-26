@@ -133,17 +133,29 @@
     gap: 0.7rem;
   }
 }
-.recipe-collections .btn[aria-pressed="true"],
+@media (min-width: 60rem) {
+  :root:has(.recipe-collections) {
+    scrollbar-gutter: stable;
+  }
+}
+.recipe-collections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  width: min(100%, 36rem);
+  gap: 0.25rem;
+}
+.recipe-collections .btn {
+  padding: 0.65rem 0.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+.recipe-collections .btn.soft[aria-pressed="true"],
 .recipe-collections .btn[aria-current="page"] {
+  font-weight: 700;
   box-shadow: inset 0 -3px var(--green);
 }
-@media (max-width: 35rem) {
-  .recipe-collections.row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 0.25rem;
-  }
+@media (max-width: 36rem) {
   .recipe-collections .btn {
     flex-direction: column;
     font-size: 0.875rem;

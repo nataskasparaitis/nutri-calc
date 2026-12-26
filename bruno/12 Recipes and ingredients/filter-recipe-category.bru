@@ -17,6 +17,7 @@ params:query {
 tests {
   test("Lists main dishes only", function () {
     expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().available_categories).to.include("main");
     const recipes = res.getBody().recipes;
     expect(recipes.length).to.be.greaterThan(0);
     expect(recipes.every(r => r.category === "main")).to.equal(true);
