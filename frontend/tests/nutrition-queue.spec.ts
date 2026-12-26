@@ -76,3 +76,59 @@ test("admins compare sources, handle a stale decision and fill only gaps", async
   await expect(page.getByText("No suggestions to review")).toBeVisible()
   expect(decisions).toEqual(["accept", "dismiss", "accept"])
 })
+test("admins see the attribution and explicitly choose to use an estimate", async ({ page }) => {
+  await isolated(page)
+  let approved = false
+  const match = {
+    id: 3,
+    item_id: 5,
+    name: "Obuolys",
+    pack: {},
+    source: "composition",
+    source_name: "Apple, unspecified, raw (06.758)",
+    source_url: "https://www.matvaretabellen.no/en/apple-unspecified-raw/",
+    reason: "generic_estimate",
+    unit: "g",
+    source_unit: "g",
+    current: {},
+    proposed: {
+      calories_per_100g: 46,
+      protein_per_100g: 0,
+      fat_per_100g: 0,
+      carbohydrate_per_100g: 10.1,
+      salt_per_100g: 0,
+    },
+    can_accept: true,
+  }
+  await page.route("**/nutrition_matches**", (r) => {
+    if (r.request().method() === "PATCH") {
+      expect(r.request().postDataJSON().decision).toBe("accept")
+      approved = true
+      return r.fulfill({ json: { state: "accepted" } })
+    }
+    return r.fulfill({
+      json: {
+        matches: approved ? [] : [match],
+        pagination: {
+          current_page: 1,
+          total_pages: 1,
+          total_entries: approved ? 0 : 1,
+          per_page: 5,
+        },
+      },
+    })
+  })
+  await page.goto("/catalog?review=nutrition")
+  await login(page)
+  await page.setViewportSize({ width: 320, height: 750 })
+  await expect(page.getByText("Estimate for raw produce")).toBeVisible()
+  await expect(page.getByRole("link", { name: /Apple, unspecified/ })).toHaveAttribute(
+    "href",
+    match.source_url,
+  )
+  await expect(page.getByRole("button", { name: "Fill missing values" })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.getByRole("button", { name: "Use estimate" }).click()
+  await expect(page.getByText("Saved estimate for Obuolys")).toBeVisible()
+  expect(approved).toBe(true)
+})

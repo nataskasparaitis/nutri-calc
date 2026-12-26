@@ -71,7 +71,7 @@ class Catalog::FindNutrition
   end
 
   def shop_candidate(item, id)
-    other = Item.active.find_by(id: id)
+    other = Item.active.find_by(id: id, nutrition_estimate: nil)
     return unless other
     return if item.gtin && other.gtin && item.gtin != other.gtin
     return if HasPackage::FIELDS.any? { |field| item[field] && other[field] && item[field] != other[field] }

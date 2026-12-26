@@ -22,6 +22,7 @@ import { Button, Loading, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { type Food, perHundred, labelUnit } from "./food"
 import { LabelValues } from "./Preview"
+import { EstimateSource } from "./EstimateSource"
 import "./foods.css"
 
 const FoodEditor = lazy(() => import("./Manage").then((module) => ({ default: module.FoodEditor })))
@@ -224,6 +225,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           </Button>
         )}
       </div>
+      {food.nutrition_estimate && <EstimateSource source={food.nutrition_estimate} />}
       {managing ? (
         <>
           <h2>Per 100 {labelUnit(food)}</h2>

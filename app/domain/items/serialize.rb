@@ -11,7 +11,8 @@ class Items::Serialize
       creator_id: item.creator_id,
       image_url: item.image_url,
       name: item.name
-    }.merge(nutrients).merge(item.package_attributes).merge(item.serving_attributes).merge({ barcode: item.barcode }.compact)
+    }.merge(nutrients).merge(item.package_attributes).merge(item.serving_attributes)
+      .merge({ barcode: item.barcode, nutrition_estimate: item.nutrition_estimate }.compact)
   end
 
   private

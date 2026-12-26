@@ -38,6 +38,7 @@ class FoodLogEntry < ApplicationRecord
       "totals" => basis[:totals].transform_values { |v| v&.to_s }
     }
     nutrition_snapshot["batch"] = batch.data if batch
+    nutrition_snapshot["estimated"] = true if batch ? batch.used_ingredients.any? { |row| row["estimate"] } : item.nutrition_estimate
   end
 
   private

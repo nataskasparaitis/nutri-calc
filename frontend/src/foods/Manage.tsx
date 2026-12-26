@@ -42,7 +42,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     setErrors(errors)
     if (!Object.keys(errors).length) request.mutate(fields)
   }
-  function props(key: keyof Food) {
+  function props(key: Exclude<keyof Food, "nutrition_estimate">) {
     return {
       name: key,
       defaultValue: food?.[key] ?? draft?.[key] ?? "",
@@ -54,6 +54,12 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
       <Unsaved dirty={dirty} bypass={saved} />
       <h1>{food ? "Edit food" : "Create food"}</h1>
       {draft && <p>Verify the package details and label basis before saving.</p>}
+      {food?.nutrition_estimate && (
+        <p>
+          These values are estimates. To replace them with a verified label, clear all nutrient
+          fields and save before entering the label.
+        </p>
+      )}
       <Field label="Food name" required maxLength={191} {...props("name")} />
       <div className="pair">
         <Field

@@ -33,7 +33,7 @@ class Catalog::Duplicates
   end
 
   def self.compatible?(item, data)
-    return false if item.deleted_at || item.package_attributes.empty?
+    return false if item.deleted_at || item.nutrition_estimate || item.package_attributes.empty?
     return false unless Retail::ProductKey.for(item.name, item.package_attributes) == Retail::ProductKey.for(data.fetch(:name), data)
     return false if data[:barcode] && data[:barcode].rjust(14, "0") != item.gtin
 

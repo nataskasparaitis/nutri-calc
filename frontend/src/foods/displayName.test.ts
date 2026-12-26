@@ -90,3 +90,14 @@ test("keeps serving information with known energy and never substitutes it for p
 test("groups counts and uses singular for one result", () => {
   expect([0, 1, 22786].map(foodCount)).toEqual(["0 foods", "1 food", "22,786 foods"])
 })
+test("distinguishes estimated food cards from product labels", () => {
+  expect(
+    foodSummary({
+      calories_per_100g: 46,
+      nutrition_estimate: {
+        name: "Apple",
+        url: "https://www.matvaretabellen.no/en/apple-unspecified-raw/",
+      },
+    }),
+  ).toBe("Estimated · 46 kcal per 100 g")
+})

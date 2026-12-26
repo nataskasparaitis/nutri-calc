@@ -14,6 +14,7 @@ export type Food = Label &
     creator_id: number | null
     image_url: string | null
     barcode?: string
+    nutrition_estimate?: { name: string; url: string }
     serving_name?: string
     serving_grams?: number
   }

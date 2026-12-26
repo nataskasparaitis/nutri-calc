@@ -16,6 +16,8 @@ class Catalog::OtherPack
   end
 
   def self.compatible?(item, other)
+    return false if other.nutrition_estimate
+
     target = parse(item.name)
     source = parse(other.name)
     return false unless target && source && target.first == source.first

@@ -216,3 +216,20 @@ size must match. A known barcode conflict, incompatible units or conflicting
 complete labels block a suggestion. The target size may only be present in its
 title. Check brand, variant and formulation before accepting. A different pack
 does not change the quantities on the per-100 label.
+
+### Optional raw produce estimates
+
+Run `bin/rails catalog:suggest_estimates` for a preview. Set `APPLY=1` to queue
+eligible foods. An admin must select **Use estimate** in **Review nutrition**
+before any values change. Use only for plain raw produce and weigh the edible
+part. Each linked listing must match a name in `config/raw_produce.yml`.
+Barcodes, volume packs and existing nutrients (including zero) exclude a food.
+
+The food and portion APIs include `nutrition_estimate` with the source name and URL.
+Diary entries retain an `estimated` flag even if the food later changes. To replace
+estimates, clear all nutrients and save before entering a verified label.
+
+Source: [Matvaretabellen 2026](https://www.matvaretabellen.no). Norwegian Food Safety Authority.
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [English food records](https://www.matvaretabellen.no/en/api/)
+were reduced to energy (kcal), fat, carbohydrate, protein and salt (g) per 100 g.
+Lithuanian lookup names were added. Values are unchanged.

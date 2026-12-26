@@ -35,7 +35,14 @@ export function displayName(name: string, pack: Pack) {
 }
 
 type CardDetails = Pack &
-  Pick<Food, "calories_per_100ml" | "calories_per_100g" | "serving_name" | "serving_grams">
+  Pick<
+    Food,
+    | "calories_per_100ml"
+    | "calories_per_100g"
+    | "serving_name"
+    | "serving_grams"
+    | "nutrition_estimate"
+  >
 
 export function foodSummary(food: CardDetails) {
   const size = formatPack(food, "")
@@ -50,7 +57,7 @@ export function foodSummary(food: CardDetails) {
     food.serving_name && food.serving_grams
       ? food.serving_name + " (" + amount(food.serving_grams) + ")"
       : null
-  return [size, energy, serving].filter(Boolean).join(" · ")
+  return [size, food.nutrition_estimate && "Estimated", energy, serving].filter(Boolean).join(" · ")
 }
 
 const counts = new Intl.NumberFormat("en-GB")

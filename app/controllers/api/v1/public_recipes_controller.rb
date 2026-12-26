@@ -16,7 +16,7 @@ class Api::V1::PublicRecipesController < Api::V1::CatalogController
     recipe = Recipe.published.preload(recipe_items: :item).find(params.expect(:id))
     details = Users::Recipes::Serialize.for(recipe: recipe).except(:user_id, :visibility)
     ingredients = recipe.recipe_items.sort_by(&:id).map do |line|
-      { item_id: line.item_id, name: line.item.name, grams: line.grams.to_f }
+      { item_id: line.item_id, name: line.item.name, grams: line.grams.to_f, estimate: line.item.nutrition_estimate }.compact
     end
     basis = Nutrition::Calculate.for(source: recipe)
     nutrition = Nutrition::Calculate.numbers(basis[:totals])

@@ -9,6 +9,7 @@ class Users::FoodLogEntries::Serialize
     values = entry.nutrition
     {
       id: entry.id,
+      **entry.nutrition_snapshot.slice("estimated").symbolize_keys,
       nutrition: values && Nutrition::Calculate.numbers(values),
       user_id: entry.user_id,
       **(entry.millilitres ? { millilitres: entry.millilitres.to_f } : { grams: entry.grams.to_f }),

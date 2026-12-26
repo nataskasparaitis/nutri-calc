@@ -48,14 +48,24 @@ class Catalog::MatchReview
 
     if donor_id
       donor = foods[donor_id]
-      raise Changed unless donor && donor.name == @match.source_name &&
+      raise Changed unless donor && !donor.nutrition_estimate && donor.name == @match.source_name &&
         @match.proposed.all? { |key, value| donor[key] == value.to_d }
       raise Changed if @match.reason == "different_pack" && !Catalog::OtherPack.compatible?(item, donor)
     end
-    item.update!(@match.additions)
+    values = @match.additions
+    if @match.source == "composition"
+      values[:nutrition_estimate] = { name: @match.source_name, url: @match.source_url }
+    end
+    item.update!(values)
   end
 
   def compatible?(item)
+    if @match.source == "composition"
+      record = Catalog::Composition.lookup(item)
+      return false unless record && record[:url] == @match.source_url && record[:name] == @match.source_name &&
+        record[:nutrients].stringify_keys == @match.proposed
+    end
+
     @match.baseline == NutritionMatch.baseline_for(item) &&
       (item.slice(*Item::LABEL_FIELDS).compact.empty? || unit(item) == source_unit)
   end

@@ -27,7 +27,8 @@ class Api::V1::ItemsController < ApplicationController
     basis = measure == :millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item)
     values = Nutrition::Calculate.portion(basis, amount)
 
-    render json: { code: Api::ResponseCodes::OK, measure => amount.to_f, nutrition: Nutrition::Calculate.numbers(values) }
+    render json: { code: Api::ResponseCodes::OK, measure => amount.to_f, nutrition: Nutrition::Calculate.numbers(values),
+      nutrition_estimate: item.nutrition_estimate }.compact
   end
 
   def create

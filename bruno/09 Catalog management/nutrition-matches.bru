@@ -16,6 +16,12 @@ tests {
     expect(res.getBody().matches).to.be.an("array");
     expect(res.getBody().pagination.current_page).to.equal(1);
     for (const match of res.getBody().matches) {
+      if (match.reason === "generic_estimate") {
+        expect(match.source).to.equal("composition");
+        expect(match.source_unit).to.equal("g");
+        expect(match.source_url).to.match(/^https:\/\/www\.matvaretabellen\.no\//);
+        expect(Object.keys(match.proposed)).to.have.lengthOf(5);
+      }
       if (match.reason === "different_pack") {
         expect(match.source).to.equal("catalog");
         expect(match.source_pack).to.be.an("object");
