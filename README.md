@@ -20,6 +20,10 @@ ruby bin/rails server -b 127.0.0.1
 
 Check [server health](http://127.0.0.1:3000/up). The root URL has no web interface.
 
+After pulling database changes, run `ruby bin/rails db:prepare`. Development reloads
+clear cached columns. If a running preview still reports an error after a migration,
+restart the Rails server and check the diary before submitting the entry again.
+
 ## Food categories
 
 Filter the catalog, favorites, recent and frequent foods with `category`, for example
