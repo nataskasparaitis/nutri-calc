@@ -13,7 +13,7 @@ class Catalog::Launch
 
   def self.perform(id)
     run = CatalogRun.find(id)
-    operation = run.operation == "import" ? Catalog::Importer : Catalog::Refresh
+    operation = { "import" => Catalog::Importer, "find_nutrition" => Catalog::FindNutrition }.fetch(run.operation, Catalog::Refresh)
     Catalog::Runner.new(run, operation.new(run)).call
     run.reload.details
   end

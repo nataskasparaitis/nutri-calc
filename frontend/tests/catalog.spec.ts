@@ -396,6 +396,8 @@ test("catalog dashboard previews, confirms publication and manages a checkpoint"
   const task = page.getByRole("combobox", { name: "Task", exact: true })
   await task.selectOption("recover_nutrition")
   await expect(page.getByText(/Only fill missing nutrients/)).toBeVisible()
+  await task.selectOption("find_nutrition")
+  await expect(page.getByText(/Similar names need review/)).toBeVisible()
   await task.selectOption("import")
   await page.getByRole("combobox", { name: "Store", exact: true }).selectOption("rimi")
   await button("Preview").click()

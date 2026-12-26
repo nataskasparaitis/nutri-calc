@@ -7,14 +7,15 @@ class Items::OpenFoodFacts
 
   HOST = "world.openfoodfacts.org"
   USER_AGENT = "NutriCalc/1.0 (https://github.com/nataskasparaitis/nutri-calc)"
-  FIELDS = "code,product_name,product_name_lt,brands,nutriments,nutrition_data_per"
+  FIELDS = "code,product_name,product_name_lt,brands,quantity,nutriments,nutrition_data_per"
   NUTRIENTS = %w[energy-kcal_100g fat_100g carbohydrates_100g fiber_100g proteins_100g salt_100g].freeze
 
   initialize_with_keyword_params :barcode
 
   def run
-    Rails.cache.fetch("open-food-facts/v3/#{barcode}", expires_in: 1.hour) do
+    Rails.cache.fetch("open-food-facts/v4/#{barcode}", expires_in: 1.hour) do
       response = fetch_product
+      return { status: "unavailable", blocked: true } if %w[403 429].include?(response.code)
       next { status: "not_found" } if response.code == "404"
       raise IOError unless response.code == "200"
 
@@ -44,21 +45,26 @@ class Items::OpenFoodFacts
     product = data["product"]
     raise IOError unless product.is_a?(Hash) && product["code"].to_s.rjust(14, "0") == barcode.rjust(14, "0")
 
+    {
+      status: "suggestion",
+      source: "Open Food Facts (ODbL)",
+      source_url: "https://#{HOST}/product/#{barcode}",
+      suggestion: self.class.suggestion(product, barcode)
+    }
+  end
+
+  def self.suggestion(product, barcode)
     # Open Food Facts uses the same keys for 100 g and 100 ml. Keep the source
     # fields separate from the verified, gram-based catalog values.
     nutrients = product["nutriments"]
     nutrients = {} unless nutrients.is_a?(Hash)
     {
-      status: "suggestion",
-      source: "Open Food Facts (ODbL)",
-      source_url: "https://#{HOST}/product/#{barcode}",
-      suggestion: {
-        barcode: barcode,
-        name: product["product_name_lt"].presence || product["product_name"],
-        brands: product["brands"],
-        nutrition_data_per: product["nutrition_data_per"],
-        nutriments: nutrients.slice(*NUTRIENTS).select { |_, value| value.is_a?(Numeric) && value.finite? && value >= 0 }
-      }
+      barcode: barcode,
+      name: product["product_name_lt"].presence || product["product_name"],
+      brands: product["brands"],
+      quantity: product["quantity"],
+      nutrition_data_per: product["nutrition_data_per"],
+      nutriments: nutrients.slice(*NUTRIENTS).select { |_, value| value.is_a?(Numeric) && value.finite? && value >= 0 }
     }
   end
 end

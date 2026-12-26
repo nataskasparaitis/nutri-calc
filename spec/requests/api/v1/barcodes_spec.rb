@@ -83,6 +83,11 @@ RSpec.describe "Catalog barcodes" do
       end.not_to change(Item, :count)
     end
 
+    it "stops background requests when the provider rate limits the client" do
+      allow(http).to receive(:get).and_return(reply("", "429"))
+      expect(lookup).to include("status" => "unavailable", "blocked" => true)
+    end
+
     it "distinguishes misses from errors and does not cache failures" do
       replies = [
         reply("", "503"), reply("not JSON"), reply("[]"), reply("{}"),

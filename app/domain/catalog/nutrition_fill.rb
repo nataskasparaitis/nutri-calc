@@ -8,7 +8,7 @@ class Catalog::NutritionFill
     @panel = nutrients.slice(*Item::LABEL_FIELDS).compact
   end
 
-  def call(dry_run:, reason: nil)
+  def call(dry_run:, reason: nil, origin: "linked_listing")
     @item.lock!
     return "review" if @item.deleted_at
     return "unchanged" if @panel.empty?
@@ -19,7 +19,7 @@ class Catalog::NutritionFill
     return "unchanged" if match.additions.empty?
 
     problem = reason || conflict(match.additions.keys)
-    match.assign_attributes(state: problem ? "pending" : "filled", reason: problem || "linked_listing")
+    match.assign_attributes(state: problem ? "pending" : "filled", reason: problem || origin)
     return "unchanged" unless dry_run || match.record!
 
     return "review" if problem
