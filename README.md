@@ -78,6 +78,15 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 
 Unreported nutrients stay null. In daily, history and summary responses, `missing_counts` counts incomplete entries separately for each nutrient. When the count is positive, consumed amounts and totals are known subtotals. Remaining targets and daily averages for that nutrient are null. A measured zero is complete.
 
+### Adjust ingredients for one diary entry
+
+Choose **Adjust ingredients** in the recipe log or diary editor. Enter grams for the entire batch, then choose the portion you ate. For example, 200 g of curd and 60 g of jam give a 260 g batch. A 130 g portion gets half the nutrients. If the recipe has a cooked weight, use the measured yield for this batch instead.
+
+- Read `batch` from `GET recipes/:id/nutrition` when creating an entry or from `GET food_log_entries/:id` when editing it. Send its `version` as `batch_version` and an `ingredient_grams` object keyed by item ID, such as `{"42":60}`. A stale version returns 409.
+- Omitted ingredients retain their amounts. Zero skips an ingredient. Keep at least one positive amount and use up to two decimals. An optional `cooked_weight_grams` applies only to this entry.
+- Supply `grams` or `servings` for a portion. With adjustments and no explicit portion, new and whole-batch entries follow the new yield. Partial entries keep their previous grams.
+- New recipe logs preserve ingredient weights and labels. Entries created before this change support reweighing only. The store estimate uses the saved recipe and is hidden while amounts differ.
+
 ## Store prices and shopping
 
 Run `ruby bin/rails db:seed` after migrating to create the six store directory entries. A store ID identifies one source and area. An empty area denotes the national listing. Prices are in euro cents and unit rates are in euros. A check stays fresh for at most 48 hours. A missing value conveys unknown data. Never use zero as a placeholder.

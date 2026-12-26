@@ -14,15 +14,7 @@ class Nutrition::Calculate
   def run
     return { weight: 100, totals: item_values(source) } if source.is_a?(Item)
 
-    ingredients = source.recipe_items.includes(:item).to_a
-    totals = NUTRIENTS.index_with { 0.to_d if ingredients.any? }
-    ingredients.each do |ingredient|
-      item_values(ingredient.item).each do |key, amount|
-        totals[key] = totals[key] && amount && totals[key] + amount * ingredient.grams / 100
-      end
-    end
-
-    { weight: source.cooked_weight_grams || ingredients.sum(&:grams), totals: totals }
+    Nutrition::RecipeBatch.capture(source).basis
   end
 
   def self.portion(basis, grams)

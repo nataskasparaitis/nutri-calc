@@ -5,10 +5,12 @@ export function PortionFields({
   draft,
   update,
   serving,
+  children,
 }: {
   draft: Draft
   update: (value: Draft) => void
   serving?: string
+  children?: import("react").ReactNode
 }) {
   return (
     <>
@@ -37,6 +39,7 @@ export function PortionFields({
           </select>
         </div>
       </div>
+      {children}
       <div className="pair">
         {serving && (
           <div className="field">
@@ -63,7 +66,9 @@ export function PortionFields({
             draft.unit === "millilitres"
               ? "Volume (ml)"
               : draft.unit === "grams"
-                ? "Weight (g)"
+                ? children
+                  ? "Portion weight (g)"
+                  : "Weight (g)"
                 : "Number of servings"
           }
           inputMode="decimal"

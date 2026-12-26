@@ -14,6 +14,8 @@ import { changes } from "./change"
 import type { Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
 import { CheckSave } from "./Log"
+import { useIngredientEdits } from "./IngredientFields"
+import { portionNutrition } from "./recipePortion"
 import { useDay } from "./date"
 
 export function Edit() {
@@ -57,8 +59,15 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const [food, setFood] = useState<Food>()
   const navigate = useNavigate()
   const saved = useRef(false)
-  const body = changes(entry, draft, food)
-  const quantity = positive(draft.quantity)
+  const edits = useIngredientEdits(food ? undefined : entry.batch, draft, update, original)
+  const quantity = positive(edits.current.quantity)
+  const portionChanges = changes(entry, edits.current, food)
+  const body =
+    !portionChanges || edits.invalid
+      ? null
+      : edits.adjusted
+        ? { ...portionChanges, ...edits.adjusted.body, grams: quantity }
+        : portionChanges
   const calories = entry.nutrition?.calories
   const estimate =
     calories != null && quantity && original > 0
@@ -90,8 +99,13 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       >
         <fieldset disabled={locked} className="stack">
           <legend className="sr">Update portion</legend>
-          <PortionFields draft={draft} update={update} />
-          {!body && (
+          <PortionFields draft={edits.current} update={edits.update}>
+            {edits.fields}
+          </PortionFields>
+          {!food && entry.recipe && !entry.batch && (
+            <small>This older entry only has totals. You can still change its portion size.</small>
+          )}
+          {!body && !edits.invalid && (
             <p role="status">Enter a valid day and a positive amount with up to two decimals.</p>
           )}
           {food ? (
@@ -108,7 +122,16 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
                 Keep original
               </Button>
             </>
+          ) : edits.adjusted && quantity ? (
+            <div className="stack" aria-live="polite">
+              <small>
+                Saved · {portionLabel(entry)} · {amount(calories, "kcal")}
+              </small>
+              <strong>New portion · {quantity} g</strong>
+              <LabelValues values={portionNutrition(edits.adjusted, quantity)} />
+            </div>
           ) : (
+            !edits.invalid &&
             quantity && (
               <div aria-live="polite">
                 <small>
@@ -127,7 +150,13 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
             )
           )}
         </fieldset>
-        <Failure error={patch.error} />
+        {patch.error?.status === 409 ? (
+          <p role="alert" className="error">
+            This entry changed. Reload the page to see the latest ingredients.
+          </p>
+        ) : (
+          <Failure error={patch.error} />
+        )}
         {patch.error?.uncertain && <CheckSave date={draft.date} reset={patch.reset} />}
         <div className="row wrap">
           <Button type="submit" disabled={!dirty || locked || !body}>

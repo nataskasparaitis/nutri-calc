@@ -11,6 +11,7 @@ class Users::FoodLogEntries::Create
     entry = user.food_log_entries.build
     Users::FoodLogEntries::Assign.for(entry: entry, attributes: attributes)
     user.recipes.active.find(entry.recipe_id) if entry.recipe_id
+    Users::FoodLogEntries::AdjustRecipe.call(entry, attributes)
     entry.save!
     entry
   end

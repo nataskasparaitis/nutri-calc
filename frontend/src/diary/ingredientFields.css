@@ -1,0 +1,38 @@
+.ingredient-adjust {
+  padding: 0.25rem 0.75rem;
+  background: var(--mint);
+  border-radius: 14px;
+}
+.ingredient-adjust > .btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 0.6rem;
+}
+.ingredient-adjust > .btn svg:last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ingredient-adjust > .btn[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.ingredient-adjust > div > p {
+  margin-top: 0.45rem;
+}
+.ingredient-adjust label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.25rem 0.8rem;
+  gap: 0.45rem;
+  align-items: center;
+  margin-block: 0.5rem;
+}
+.ingredient-adjust input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ingredient-adjust > div > .row {
+  border-top: 1px solid #c0dac7;
+  min-height: 46px;
+}
+.ingredient-adjust .small {
+  margin-bottom: 0.75rem;
+}

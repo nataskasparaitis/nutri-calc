@@ -10,6 +10,10 @@ get {
   auth: none
 }
 
+script:post-response {
+  if (res.getStatus() === 200) bru.setVar("recipeBatchVersion", res.getBody().batch.version);
+}
+
 tests {
   test("recipe nutrition", function () {
     expect(res.getStatus()).to.equal(200);

@@ -32,6 +32,14 @@ class FoodLogEntry < ApplicationRecord
     Nutrition::Calculate.portion(basis, millilitres || grams)
   end
 
+  def store_nutrition(basis, batch = nil)
+    self.nutrition_snapshot = {
+      "weight" => basis[:weight].to_s,
+      "totals" => basis[:totals].transform_values { |v| v&.to_s }
+    }
+    nutrition_snapshot["batch"] = batch.data if batch
+  end
+
   private
 
   def new_basis?
@@ -47,11 +55,12 @@ class FoodLogEntry < ApplicationRecord
   end
 
   def capture_nutrition
-    basis = millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item || recipe)
-    self.nutrition_snapshot = {
-      "weight" => basis[:weight].to_s,
-      "totals" => basis[:totals].transform_values { |v| v&.to_s }
-    }
+    if recipe
+      batch = Nutrition::RecipeBatch.capture(recipe)
+      store_nutrition(batch.basis, batch)
+    else
+      store_nutrition(millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item))
+    end
   end
 
   def item_or_recipe_but_not_both

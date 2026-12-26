@@ -1,0 +1,28 @@
+meta {
+  name: Change one ingredient in the diary
+  type: http
+  seq: 37
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{adjustedEntryId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "batch_version": "{{loggedBatchVersion}}",
+    "ingredient_grams": { "{{itemId}}": 100 }
+  }
+}
+
+tests {
+  test("Change one ingredient in the diary", function () {
+    expect(res.getStatus()).to.equal(200);
+    const entry = res.getBody().food_log_entry;
+    expect(entry.batch.ingredients[0].grams).to.equal(100);
+    expect(entry.grams).to.equal(50);
+    expect(entry.nutrition.calories).to.equal(40);
+  });
+}
