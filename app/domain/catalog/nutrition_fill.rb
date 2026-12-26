@@ -9,7 +9,7 @@ class Catalog::NutritionFill
   end
 
   def call(dry_run:, reason: nil, origin: "linked_listing")
-    @item.lock!
+    @item.lock! unless dry_run
     return "review" if @item.deleted_at
     return "unchanged" if @panel.empty?
     return "review" unless valid_panel?

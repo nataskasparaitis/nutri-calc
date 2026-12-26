@@ -22,7 +22,8 @@ test("admins compare sources, handle a stale decision and fill only gaps", async
     source: "catalog",
     source_name: "Milk 2.5%",
     source_url: "/foods/7",
-    reason: "similar_product",
+    reason: "different_pack",
+    source_pack: { package_volume_ml: 1500 },
     pack: { package_volume_ml: 500 },
     unit: "ml",
     source_unit: "ml",
@@ -60,6 +61,8 @@ test("admins compare sources, handle a stale decision and fill only gaps", async
   await page.setViewportSize({ width: 320, height: 750 })
   await page.getByRole("button", { name: "Review nutrition" }).click()
   const fill = page.getByRole("button", { name: "Fill missing values" })
+  await expect(page.getByText("Source pack · 1.5 L")).toBeVisible()
+  await expect(page.getByText("500 ml", { exact: true })).toBeVisible()
   await expect(page.getByRole("row", { name: /Salt/ })).toContainText("0 g")
   await expect(page.getByRole("row", { name: /Protein/ }).locator("strong")).toContainText("3 g")
   await expect(page.getByRole("link", { name: /Milk 2.5/ })).toHaveAttribute("href", "/foods/7")

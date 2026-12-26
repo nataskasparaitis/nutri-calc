@@ -18,6 +18,7 @@ type Match = {
   item_id: number
   name: string
   pack: Pack
+  source_pack?: Pack
   source: string
   source_name: string
   source_url: string
@@ -30,6 +31,7 @@ type Match = {
 }
 const reasons: Record<string, string> = {
   similar_product: "Possible product match",
+  different_pack: "Same name · different pack size",
   different_values: "Label values differ",
   previously_cleared: "Previously cleared",
   different_units: "Different label units",
@@ -110,13 +112,18 @@ function Suggestion({
         <small>{source}</small>
         <br />
         <a target="_blank" rel="noreferrer" href={m.source_url}>
-          {m.source_name} <ExternalLink size={15} aria-hidden="true" />
+          {m.source_pack ? displayName(m.source_name, m.source_pack) : m.source_name}{" "}
+          <ExternalLink size={15} aria-hidden="true" />
         </a>
+        {m.source_pack && <p>Source pack · {pack(m.source_pack)}</p>}
       </div>
       <Compare match={m} />
       {m.can_accept ? (
         <p className="small">
-          Check the flavour, pack and label. Only missing values shown in bold will be added.
+          {m.source_pack
+            ? "Check that the brand, flavour and ingredients match across both sizes."
+            : "Check the flavour, pack and label."}{" "}
+          Only missing values shown in bold will be added.
         </p>
       ) : (
         <p className="small">

@@ -51,6 +51,11 @@ namespace :catalog do
     puts JSON.pretty_generate(CatalogRun.includes(:store).order(id: :desc).limit(20).map(&:details))
   end
 
+  desc "Preview matching labels on other package sizes. APPLY=1 queues suggestions for admin review"
+  task suggest_sizes: :environment do
+    puts JSON.pretty_generate(Catalog::OtherPack.suggest(apply: ENV["APPLY"] == "1"))
+  end
+
   desc "Preview explicit package weights on volume listings. Set APPLY=1 to fill missing weights"
   task repair_packs: :environment do
     puts JSON.pretty_generate(Catalog::PackRepair.call(apply: ENV["APPLY"] == "1"))

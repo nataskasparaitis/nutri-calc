@@ -234,3 +234,10 @@ stay unchanged. A change to the target or the suggested catalog label blocks
 acceptance. The API exposes the queue at `GET /api/v1/nutrition_matches` and
 takes `{"decision":"accept"}` or `{"decision":"dismiss"}` at
 `PATCH /api/v1/nutrition_matches/:id`. Both calls require an administrator.
+
+Preview other pack sizes with `bin/rails catalog:suggest_sizes`. Run with
+`APPLY=1` to queue suggestions only. The entire wording before a single trailing
+size must match. A known barcode conflict, incompatible units or conflicting
+complete labels block a suggestion. The target size may only be present in its
+title. Check brand, variant and formulation before accepting. A different pack
+does not change the quantities on the per-100 label.

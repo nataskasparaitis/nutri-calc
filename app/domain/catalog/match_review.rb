@@ -13,6 +13,7 @@ class Catalog::MatchReview
     {
       id: @match.id, item_id: item.id, name: item.name, pack: item.package_attributes,
       source: @match.source, source_name: @match.source_name, source_url: @match.source_url,
+      source_pack: (Catalog::OtherPack.parse(@match.source_name).last if @match.reason == "different_pack"),
       reason: @match.reason, current: current.transform_values(&:to_f),
       proposed: @match.proposed.transform_values(&:to_f), source_unit: source_unit,
       unit: current.empty? ? source_unit : unit(item), can_accept: compatible?(item)
@@ -49,6 +50,7 @@ class Catalog::MatchReview
       donor = foods[donor_id]
       raise Changed unless donor && donor.name == @match.source_name &&
         @match.proposed.all? { |key, value| donor[key] == value.to_d }
+      raise Changed if @match.reason == "different_pack" && !Catalog::OtherPack.compatible?(item, donor)
     end
     item.update!(@match.additions)
   end
