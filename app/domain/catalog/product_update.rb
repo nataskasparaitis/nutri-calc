@@ -17,13 +17,24 @@ class Catalog::ProductUpdate
     end
 
     changes = baseline.changes_for(@data)
+    if @data[:barcode] && item.barcode.nil?
+      return "review" unless Catalog::BarcodeRecovery.compatible?(@listing, @data)
+
+      item.barcode = @data[:barcode]
+    end
     package = @data.slice(*HasPackage::FIELDS).compact.select { |key, _| item[key].nil? }
     item.assign_attributes(changes.merge(package))
     return "unchanged" unless item.changed?
     return "review" unless item.valid?
 
     unless dry_run
-      item.save!
+      recovered = item.barcode_changed?
+      begin
+        item.save!
+      rescue ActiveRecord::RecordNotUnique
+        return "review"
+      end
+      @listing.update!(barcode: item.barcode) if recovered
       baseline.recorded = baseline.recorded.merge(item.attributes.slice(*changes.keys.map(&:to_s)))
       baseline.save!
     end
