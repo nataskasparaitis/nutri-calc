@@ -15,6 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.available_categories).to.include(body.items[0].category);
     expect(body.items[0].id).to.equal(Number(bru.getVar('itemId')));
   });
 }

@@ -12,10 +12,9 @@ class Users::FavoriteItems::Index
     scope = collection.merge(Item.in_category(category)).order(id: :desc)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
-    {
+    ::Items::Category.filters_for(collection).merge(
       favorite_items: result[:records].map { |favorite_item| Users::FavoriteItems::Serialize.for(favorite_item: favorite_item) },
-      has_other_foods: collection.merge(Item.in_category("other")).exists?,
       pagination: result[:pagination]
-    }
+    )
   end
 end

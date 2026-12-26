@@ -20,6 +20,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.available_categories).to.include(body.favorite_items[0].item.category);
     expect(body.favorite_items.map(row => row.id)).to.include(Number(bru.getVar("favoriteId")));
     expect(body.pagination.current_page).to.equal(1);
   });

@@ -14,10 +14,9 @@ class Users::Items::Ranked
     scope = scope.order("food_usage.last_day DESC", id: :desc)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
-    {
+    ::Items::Category.filters_for(collection).merge(
       items: result[:records].map { |item| ::Items::Serialize.for(item: item) },
-      has_other_foods: collection.in_category("other").exists?,
       pagination: result[:pagination]
-    }
+    )
   end
 end

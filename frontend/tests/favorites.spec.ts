@@ -66,6 +66,14 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
   await page.goto("/foods?view=favorites&page=2")
   const heart = page.getByRole("button", { name: "Favorite food", exact: true })
   await expect(heart).toHaveAttribute("aria-pressed", "true")
+  const choices = page.getByRole("complementary", { name: "Categories" }).locator("option")
+  const expected = new Set(items.map((item: { category: string }) => item.category))
+  await expect(choices).toHaveCount(expected.size + 1)
+  expect(
+    new Set(
+      await choices.evaluateAll((options) => options.map((node) => node.getAttribute("value"))),
+    ),
+  ).toEqual(new Set(["", ...expected]))
   await heart.click()
   await expect(page.getByText("Page unavailable")).toBeVisible()
   await page.getByRole("button", { name: "Previous" }).click()

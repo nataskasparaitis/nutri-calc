@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { isolated, login } from "./helpers"
+import { isolated, login, register } from "./helpers"
 
 test("filters the catalog, keeps a meal and resets on each collection", async ({ page }) => {
   await isolated(page)
@@ -16,7 +16,7 @@ test("filters the catalog, keeps a meal and resets on each collection", async ({
   await choose()
   await expect(page.getByText("Ruginė duona 100%_LT")).toBeVisible()
   await expect(page.getByText("Avižiniai dribsniai")).toHaveCount(0)
-  for (const name of ["Favorites", "Recent", "Frequent", "All foods"]) {
+  for (const name of ["Recent", "Frequent", "All foods"]) {
     await page.getByRole("button", { name, exact: true }).click()
     await expect(page).not.toHaveURL(/category=/)
     if (small) await expect(filter).toHaveValue("")
@@ -25,6 +25,12 @@ test("filters the catalog, keeps a meal and resets on each collection", async ({
         "aria-pressed",
         "true",
       )
+    const categories = page.getByRole("complementary", { name: "Categories" })
+    if (name === "All foods") {
+      await expect(categories.locator('option[value="dairy"]')).toHaveCount(1)
+    } else {
+      await expect(categories.locator("option")).toHaveText(["Everything", "Bread & bakery"])
+    }
     await choose()
     expect(new URL(page.url()).searchParams.get("meal")).toBe("lunch")
   }
@@ -50,4 +56,41 @@ test("Other foods follows the collection across desktop and phone", async ({ pag
   await expect(option("Other foods")).toHaveCount(0)
   await page.getByRole("button", { name: "All foods", exact: true }).click()
   await expect(option("Other foods")).toHaveCount(1)
+})
+
+test("Favorites drops the last food in a category and preserves the diary context", async ({
+  page,
+}) => {
+  await isolated(page)
+  await page.goto("/foods?view=favorites&meal=lunch&category=drinks&page=2")
+  await register(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const filters = page.getByRole("complementary", { name: "Categories" })
+  await expect(page.getByText("No favorites yet")).toBeVisible()
+  await expect(filters.locator("option")).toHaveText(["Everything"])
+  await expect(page).not.toHaveURL(/category=|page=/)
+  await button("All foods").click()
+  await expect(button("All foods")).toHaveAttribute("aria-pressed", "true")
+  await page.getByLabel("Search foods").fill("Ruginė duona 100%_")
+  const heart = button("Favorite food")
+  await expect(heart).toHaveCount(1)
+  await heart.click()
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await button("Favorites").click()
+  await expect(button("Favorites")).toHaveAttribute("aria-pressed", "true")
+  await expect(filters.locator("option")).toHaveText(["Everything", "Bread & bakery"])
+  if ((page.viewportSize()?.width ?? 0) < 960) {
+    await filters.getByRole("combobox").selectOption("bakery")
+    await expect(filters.getByRole("combobox")).toHaveValue("bakery")
+  } else {
+    await button("Bread & bakery").click()
+    await expect(button("Bread & bakery")).toHaveAttribute("aria-pressed", "true")
+  }
+  await expect(page).toHaveURL(/category=bakery/)
+  await heart.click()
+  await expect(page.getByText("No favorites yet")).toBeVisible()
+  await expect(filters.locator("option")).toHaveText(["Everything"])
+  await expect(page).not.toHaveURL(/category=|page=/)
+  expect(new URL(page.url()).searchParams.get("view")).toBe("favorites")
+  expect(new URL(page.url()).searchParams.get("meal")).toBe("lunch")
 })

@@ -25,6 +25,12 @@ class Items::Category
     "plant_based" => /\Aaugaliniai-produktai\z/
   }.freeze
 
+  # Use the complete visible collection, before category filtering and pagination.
+  def self.filters_for(collection)
+    available = ALL & collection.distinct.pluck("items.category")
+    { available_categories: available, has_other_foods: available.include?("other") }
+  end
+
   def self.for(name:, category: nil, source_url: nil, **)
     path = category.to_s.delete_prefix("/").sub(%r{\Ac/[^/]+/}, "")
     path = source_url.to_s.partition("/produktai/").last if path.empty?
