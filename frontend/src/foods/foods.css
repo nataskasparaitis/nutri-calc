@@ -184,6 +184,64 @@ main.container:has(> .food-screen) {
 .portion-form .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.portion-form .pair.pack-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.pack-amount > .field {
+  flex: 1;
+  min-width: min(4.5rem, 100%);
+}
+.pack-amount > .pack-shares {
+  min-width: min(11.25rem, 100%);
+}
+.pair > .pack-shares {
+  grid-column: 1 / -1;
+}
+.pack-shares > span {
+  font-size: 0.925rem;
+  font-weight: 650;
+}
+.pack-shares > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.6fr;
+  gap: 2px;
+  min-height: calc(3rem + 2px);
+}
+.pack-shares button {
+  background: var(--mint);
+  color: var(--green-dark);
+  font-size: 1.125rem;
+  font-weight: 650;
+  border: 0;
+  padding: 0;
+}
+.pack-shares button:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.pack-shares button:last-child {
+  border-radius: 0 12px 12px 0;
+  font-size: 0.925rem;
+}
+.pack-shares button:hover {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.pack-shares button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+@media (forced-colors: active) {
+  .pack-shares button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+}
+.nutrition-label summary {
+  cursor: pointer;
+  color: var(--green-dark);
+  font-weight: 650;
+  padding-block: 0.6rem;
+}
 .portion-form .pair > :only-child {
   grid-column: 1 / -1;
 }
@@ -218,6 +276,9 @@ main.container:has(> .food-screen) {
   }
   .portion-form .field {
     gap: 0.2rem;
+  }
+  .pack-shares > div {
+    min-height: 44px;
   }
   .portion-form input,
   .portion-form select {

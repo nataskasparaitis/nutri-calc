@@ -2,7 +2,7 @@ import { Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
-import { LabelValues } from "../foods/Preview"
+import { LabelValues, NutritionLabel, Preview } from "../foods/Preview"
 import { portionLabel } from "./model"
 import { useIngredientEdits } from "./IngredientFields"
 import { portionNutrition } from "./recipePortion"
@@ -11,13 +11,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useWrite, useRead } from "../api/client"
 import { Failure } from "../api/Failure"
-import { Preview } from "../foods/Preview"
-import { labelUnit, type Food } from "../foods/food"
+import type { Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
 import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
 import { PortionFields } from "./PortionFields"
-import { asMeal, portion, type Draft } from "./portion"
+import { asMeal, foodAmount, portion, type Draft } from "./portion"
 
 export function CheckSave({ date, reset }: { date: string; reset: () => void }) {
   const user = useAccount()
@@ -67,11 +66,12 @@ export function Log({ food, batch }: Source) {
   const [params] = useSearchParams()
   const day = useDay()
   const navigate = useNavigate()
+  const initial = batch ? null : foodAmount(food)
   const [draft, setDraft] = useState<Draft>({
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
-    unit: !batch && labelUnit(food) === "ml" ? "millilitres" : "grams",
-    quantity: "100",
+    unit: initial?.unit ?? "grams",
+    quantity: initial?.quantity ?? "100",
   })
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
@@ -115,6 +115,7 @@ export function Log({ food, batch }: Source) {
         )}
         <PortionFields
           draft={edits.current}
+          pack={initial?.pack}
           update={(draft) => {
             edits.update(draft)
             setDirty(true)
@@ -127,7 +128,8 @@ export function Log({ food, batch }: Source) {
       {result ? (
         <>
           <h2 aria-live="polite">
-            Your portion · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+            {initial?.pack === result.quantity ? "Whole pack" : "Your portion"} · {result.quantity}{" "}
+            {draft.unit === "millilitres" ? "ml" : "g"}
             {draft.meal && " · " + mealName(draft.meal)}
           </h2>
           {batch ? (
@@ -136,7 +138,9 @@ export function Log({ food, batch }: Source) {
             <Preview food={food} quantity={result.quantity} />
           )}
         </>
-      ) : edits.invalid ? null : (
+      ) : edits.invalid ? null : !draft.quantity && initial ? (
+        <p role="status">Enter the amount you had in {draft.unit}.</p>
+      ) : (
         <p role="status">
           Enter a valid day and a positive quantity. Use at most two decimal places for the amount
           and resulting portion.
@@ -153,6 +157,7 @@ export function Log({ food, batch }: Source) {
       <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
+      {!batch && result?.quantity !== 100 && <NutritionLabel food={food} />}
       {batch && (
         <Suspense fallback={<Loading />}>
           <RecipeCost

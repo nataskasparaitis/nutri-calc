@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page, type Locator } from "@playwright/test"
-import { admin, bread, login, isolated, register } from "./helpers"
+import { admin, bread, login, isolated, oats, register } from "./helpers"
 
 async function audit(page: Page) {
   await page.evaluate(() => document.fonts.ready)
@@ -153,6 +153,28 @@ test("loading reserves an announced status and no private diary", async ({ page 
   await fits(page)
   finish()
   await expect(page.getByLabel("Email")).toBeVisible()
+})
+
+test("pack controls remain usable on a small phone and with enlarged text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto("/foods")
+  await register(page)
+  await oats(page)
+  const half = page.getByRole("button", { name: "Half pack, 375 g" })
+  await expect(half).toBeVisible()
+  await audit(page)
+  const log = page.getByRole("button", { name: "Log food", exact: true })
+  const nav = await page.getByRole("navigation").boundingBox()
+  const button = await log.boundingBox()
+  if (!button || !nav) throw new Error("Missing logging controls")
+  expect(button.y + button.height).toBeLessThanOrEqual(nav.y)
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%"
+  })
+  await fits(page)
+  await half.focus()
+  await page.keyboard.press("Space")
+  await expect(page.getByLabel("Weight (g)", { exact: true })).toHaveValue("375")
 })
 
 for (const admin of [false, true])

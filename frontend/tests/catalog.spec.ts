@@ -43,6 +43,10 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   await expect(page.getByLabel("Meal", { exact: true })).toBeVisible()
   await expect(page.getByText(/Manage|Edit food|Retire food/)).toHaveCount(0)
   const log = page.getByRole("button", { name: "Log food" })
+  const weight = page.getByLabel("Weight (g)", { exact: true })
+  await expect(weight).toHaveValue("")
+  await expect(log).toBeDisabled()
+  await weight.fill("100")
   await expect(log).toBeEnabled()
   let itemReads = 0
   page.on("request", (request) => {
@@ -254,7 +258,10 @@ test("an admin can label milk by volume and log and edit it in ml", async ({ pag
   await register(page)
   await page.getByLabel("Search foods").fill(name)
   await page.getByRole("button", { name: new RegExp(name) }).click()
-  await page.getByLabel("Volume (ml)").fill("250")
+  await expect(page.getByLabel("Volume (ml)")).toHaveValue("500")
+  await expect(page.getByText("260 kcal", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Half pack, 250 ml" }).click()
+  await expect(page.getByLabel("Volume (ml)")).toHaveValue("250")
   await expect(page.getByText("130 kcal", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByRole("status").filter({ hasText: name })).toContainText("250 ml")
