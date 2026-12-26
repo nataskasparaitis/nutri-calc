@@ -33,8 +33,9 @@ class Retail::LastmileLabel
   end
 
   def food?(name)
-    return false unless [ "", "fresh", "frozen" ].include?(@data["constraintCode"])
     return false if EXCLUDED.match?(name)
+    return @data["conversionMeasure"] == "L" if @data["constraintCode"] == "alcohol"
+    return false unless [ "", "fresh", "frozen" ].include?(@data["constraintCode"])
 
     return true if @data["hasNutritions"] == true && nutrition_panel?
 

@@ -12,7 +12,7 @@ class Catalog::Sitemaps
   FOOD = %w[duonos-gaminiai- pieno-produktai-ir-kiausiniai bakaleja saldumynai-ir-uzkandziai mesa-ir-zuvis-
     saldytas-maistas gerimai rimi-konditerija-ir-kulinarija -vikis-prekiu-krautuvele -honest-bite-prekiu-krautuvele augaliniai-produktai].freeze
   BABY = %w[kudikiu-tyreles kudikiu-uzkandziai kudikiu-koses kudikiu-gerimai pieno-misiniai].freeze
-  NONFOOD = /(?:^|-)(?:knyga|laikrastis|zurnalas|zaislas|pasaras|katems|sunims|sampunas|kojines|skalbimo|degtine|viskis|vynas|alus)(?:-|\z)/i
+  NONFOOD = /(?:^|-)(?:knyga|laikrastis|zurnalas|zaislas|pasaras|katems|sunims|sampunas|kojines|skalbimo)(?:-|\z)/i
 
   def initialize(source)
     @source = source
@@ -49,7 +49,7 @@ class Catalog::Sitemaps
       return unless Retail::Lastmile.allowed?(url)
 
       slug = url.split("/").last
-      return if NONFOOD.match?(slug) && !slug.downcase.include?("nealkohol")
+      return if NONFOOD.match?(slug)
 
       id = slug[/-(\d{1,20})\z/, 1]
     end
@@ -61,7 +61,7 @@ class Catalog::Sitemaps
     case category
     when "vaiku-ir-kudikiu-prekes" then BABY.include?(group)
     when "vaisiai-darzoves-ir-geles" then group != "geles"
-    when "alkoholiniai-ir-nealkoholiniai-gerimai" then group == "nealkoholiniai-gerimai"
+    when "alkoholiniai-ir-nealkoholiniai-gerimai" then %w[nealkoholiniai-gerimai alus brendis degtine dzinas kokteiliai konjakas romas sidras tekila trauktine-ir-likeris viskis vynas].include?(group)
     else FOOD.include?(category)
     end
   end

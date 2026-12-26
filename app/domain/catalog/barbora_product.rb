@@ -15,7 +15,7 @@ class Catalog::BarboraProduct
     raise Retail::Client::Failure unless root
 
     id = root["data-cnstrc-item-id"]
-    row = @data.objects.find { |o| o["id"] == id && o["status"] == "active" && o["isAlcohol"] == false }
+    row = @data.objects.find { |o| o["id"] == id && o["status"] == "active" && Catalog::BarboraPages.grocery?(o) }
     return unless row && @url == "https://barbora.lt/p/#{row['url']}"
 
     name = root.css("h1").text.squish
