@@ -122,7 +122,7 @@ RSpec.describe "Api::V1::Users::FavoriteItems" do
     get path
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch("favorite_item")).to eq(
-      "id" => favorite.id, "item" => Items::Serialize.for(item: item).stringify_keys
+      "id" => favorite.id, "item" => Items::Serialize.for(item: item).merge(favorite_count: 1).stringify_keys
     )
     expect { delete path }.to change(FavoriteItem, :count).by(-1)
     expect(response).to have_http_status(:no_content)

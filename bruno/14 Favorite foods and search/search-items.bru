@@ -19,6 +19,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
-    expect(body.items.map(i => i.id)).to.include(Number(bru.getVar('itemId')));
+    const item = body.items.find(i => i.id === Number(bru.getVar('itemId')));
+    expect(item.favorite_count).to.equal(0);
   });
 }

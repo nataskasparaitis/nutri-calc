@@ -31,6 +31,12 @@ Filter the catalog, favorites, recent and frequent foods with `category`, for ex
 Admins can correct the category in the food editor. New listings use their shop
 department when available and Lithuanian name rules otherwise.
 
+Food lists and item details include `favorite_count`, the total number of people
+who saved the food. The heart shows this number from one onward. Its fill reflects
+the signed-in user's own favorites. The catalog, Favorites and individual categories
+sort by most saves before pagination. Search prioritizes relevance, then saves.
+Without a category filter, Recent and Frequent keep the user's history order.
+
 After upgrading an existing catalog, preview `ruby bin/rails catalog:categorize`.
 Run with `APPLY=1` to classify items still in Other foods. This leaves specific
 categories unchanged. Unrecognized names stay in Other foods for manual review.

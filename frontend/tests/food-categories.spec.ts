@@ -72,7 +72,7 @@ test("Favorites drops the last food in a category and preserves the diary contex
   await button("All foods").click()
   await expect(button("All foods")).toHaveAttribute("aria-pressed", "true")
   await page.getByLabel("Search foods").fill("Ruginė duona 100%_")
-  const heart = button("Favorite food")
+  const heart = page.getByRole("button", { name: /^Favorite food\b/ })
   await expect(heart).toHaveCount(1)
   await heart.click()
   await expect(heart).toHaveAttribute("aria-pressed", "true")

@@ -20,6 +20,9 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().code).to.equal(0);
     expect(res.getBody().pagination.current_page).to.eq(1);
+    const counts = res.getBody().items.map(item => item.favorite_count);
+    counts.forEach(count => expect(count).to.be.a("number").and.at.least(0));
+    expect(counts).to.deep.equal([...counts].sort((a, b) => b - a));
   });
 }
 

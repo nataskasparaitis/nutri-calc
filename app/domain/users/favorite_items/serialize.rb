@@ -8,7 +8,7 @@ class Users::FavoriteItems::Serialize
   def run
     {
       id: favorite_item.id,
-      item: Items::Serialize.for(item: favorite_item.item)
+      item: Items::Serialize.with_favorites(favorite_item.item, source: favorite_item)
     }
   end
 end

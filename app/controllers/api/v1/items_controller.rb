@@ -38,7 +38,7 @@ class Api::V1::ItemsController < ApplicationController
 
     render json: {
       code: Api::ResponseCodes::OK,
-      item: Items::Serialize.for(item: item)
+      item: Items::Serialize.with_favorites(item)
     },
     status: :created
   end
@@ -52,7 +52,7 @@ class Api::V1::ItemsController < ApplicationController
 
     render json: {
       code: Api::ResponseCodes::OK,
-      item: Items::Serialize.for(item: item)
+      item: Items::Serialize.with_favorites(item)
     }
   end
 
@@ -70,7 +70,7 @@ class Api::V1::ItemsController < ApplicationController
 
     render json: {
       code: Api::ResponseCodes::OK,
-      item: Items::Serialize.for(item: item)
+      item: Items::Serialize.with_favorites(item)
     }
   end
 

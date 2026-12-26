@@ -288,16 +288,22 @@ main.container:has(> .food-screen) {
   position: relative;
   min-width: 0;
 }
-.food-card .food-row:not(.food-tile) {
-  padding-right: 3rem;
+.food-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.food-option .food-row {
+  border: 0;
   margin-bottom: 0;
+}
+.food-option .error {
+  grid-column: 1 / -1;
 }
 .food-card .heart {
   position: absolute;
-  right: 0.25rem;
-  top: 0.35rem;
-}
-.food-grid .food-card .heart {
   right: 0.45rem;
   top: 0.45rem;
   box-shadow: 0 1px 5px #25403220;
