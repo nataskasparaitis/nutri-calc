@@ -17,7 +17,7 @@ class Catalog::Reader
     return unless data && data[:external_id] == input[:external_id] && data[:source_url] == url
     return if input[:category] && input[:category] != data[:category]
     return if input[:name] && input[:name].squish != data[:name]
-    return if EXCLUDED.match?(data.fetch(:name))
+    return if EXCLUDED.match?(data.fetch(:name)) || Items::CategoryName::PET_FOOD.match?(data[:name])
 
     image = data[:image_url]
     data.delete(:image_url) unless Recipes::Photos.valid_url?(image) && IMAGE_HOSTS.include?(URI(image).host)
