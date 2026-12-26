@@ -4,6 +4,18 @@ import type { Food } from "./food"
 
 // Only remove a size when the card's pack line represents the same quantity.
 export function displayName(name: string, pack: Pack) {
+  const pair = /^(.*?)[,\s]+(\d+(?:[.,]\d+)?)\s*ml\s*\/\s*(\d+(?:[.,]\d+)?)\s*g\.?\s*$/iu.exec(name)
+  if (pair) {
+    const [, title, volume, weight] = pair
+    if (
+      title?.trim() &&
+      !/(?:\d\s*[x×*/–-]|\d\s*(?:kg|g|ml|l))\s*$/iu.test(title) &&
+      Number(volume?.replace(",", ".")) === pack.package_volume_ml &&
+      Number(weight?.replace(",", ".")) === pack.package_weight_grams
+    )
+      return title.trim()
+    return name
+  }
   const match = /^(.*?)[,\s]+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|vnt|pcs)\.?\s*$/iu.exec(name)
   if (!match) return name
   const prefix = match[1]?.trim()

@@ -17,6 +17,19 @@ test.each([
   expect(displayName(name, { package_weight_grams: grams })).toBe(expected)
 })
 
+test("shows each verified quantity once and keeps incomplete pairs", () => {
+  const pack = { package_weight_grams: 67, package_volume_ml: 90 }
+  const name = "PASAKA GELATO, 90 ml / 67 g"
+  expect(displayName(name, pack)).toBe("PASAKA GELATO")
+  expect(displayName(name, { package_weight_grams: 67 })).toBe(name)
+  expect(displayName(name, { ...pack, package_volume_ml: 67 })).toBe(name)
+  expect(displayName("PASAKA GELATO, 67 g", pack)).toBe("PASAKA GELATO")
+  expect(displayName("Toffee, 200 g", { package_weight_grams: 200, package_volume_ml: 200 })).toBe(
+    "Toffee",
+  )
+  expect(foodSummary({ ...pack, calories_per_100g: null })).toBe("67 g · 90 ml")
+})
+
 test("keeps both weights on the olive label when the pack line only has one", () => {
   const name = "Alyvuogės KALAMATA su kauliukais 300g/175g"
   expect(displayName(name, { package_weight_grams: 175 })).toBe(name)

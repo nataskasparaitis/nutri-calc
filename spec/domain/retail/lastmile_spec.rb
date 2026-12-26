@@ -82,7 +82,7 @@ RSpec.describe Retail::Lastmile do
 
   it "preserves units and refuses to turn nutrition by volume into nutrition by weight" do
     data["conversionMeasure"] = "L"
-    expect(read).to include(package_volume_ml: 500)
+    expect(read).to include(package_volume_ml: 500, package_weight_grams: 500)
     expect(read.keys & Item::NUTRIENTS).to be_empty
     data["conversionMeasure"] = "PCS"
     expect(read).to include(review_quantity: true)

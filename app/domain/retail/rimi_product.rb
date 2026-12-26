@@ -17,6 +17,7 @@ class Retail::RimiProduct
     info = details
     net = attribute(info, "Grynasis kiekis")
     size = Retail::Quantity.parse(net)
+    size.merge!(Retail::PackWeight.read(product["name"], size[:package_volume_ml]))
     barcode = product["gtin13"]
     {
       external_id: @id, source_url: @url, name: product["name"], variant: product["name"],
