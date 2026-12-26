@@ -38,6 +38,11 @@ namespace :catalog do
     puts JSON.pretty_generate(Catalog::PackRepair.call(apply: ENV["APPLY"] == "1"))
   end
 
+  desc "Preview missing package measurements. Set APPLY=1 to fill agreeing foods and shop listings"
+  task recover_packs: :environment do
+    puts JSON.pretty_generate(Catalog::MissingPack.call(apply: ENV["APPLY"] == "1"))
+  end
+
   desc "Report possible duplicates without changing any foods"
   task duplicates: :environment do
     puts JSON.pretty_generate(Catalog::Duplicates.new.report)
