@@ -38,7 +38,7 @@ RSpec.describe "Cost of food used" do
     6.times { ingredient(100, 200) }
     ItemPrice.update_all(loyalty: "rimi", discount_price_cents: 150)
     stores = [ store, create(:store) ]
-    meal = Recipe.includes(recipe_items: :item).find(recipe.id)
+    meal = Pricing::RecipeAmounts.saved(Recipe.includes(recipe_items: :item).find(recipe.id))
     queries = []
     count = ->(event) { queries << event.payload[:sql] if event.payload[:sql].start_with?("SELECT") }
     ActiveRecord::Base.uncached do

@@ -22,8 +22,16 @@ class Nutrition::RecipeBatch
     @cooked = data["cooked_weight_grams"]&.to_d
   end
 
+  def used_ingredients
+    @used_ingredients ||= @rows.reject { |row| row["grams"].to_d.zero? }
+  end
+
+  def weight
+    @cooked || used_ingredients.sum { |row| row["grams"].to_d }
+  end
+
   def basis
-    used = @rows.reject { |row| row["grams"].to_d.zero? }
+    used = used_ingredients
     totals = Nutrition::Calculate::NUTRIENTS.index_with { 0.to_d if used.any? }
     used.each do |row|
       grams = row["grams"].to_d
@@ -31,7 +39,7 @@ class Nutrition::RecipeBatch
         totals[key] = totals[key] && amount && totals[key] + amount.to_d * grams / 100
       end
     end
-    { weight: @cooked || used.sum { |row| row["grams"].to_d }, totals: totals }
+    { weight: weight, totals: totals }
   end
 
   def details

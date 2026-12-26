@@ -85,7 +85,9 @@ Choose **Adjust ingredients** in the recipe log or diary editor. Enter grams for
 - Read `batch` from `GET recipes/:id/nutrition` when creating an entry or from `GET food_log_entries/:id` when editing it. Send its `version` as `batch_version` and an `ingredient_grams` object keyed by item ID, such as `{"42":60}`. A stale version returns 409.
 - Omitted ingredients retain their amounts. Zero skips an ingredient. Keep at least one positive amount and use up to two decimals. An optional `cooked_weight_grams` applies only to this entry.
 - Supply `grams` or `servings` for a portion. With adjustments and no explicit portion, new and whole-batch entries follow the new yield. Partial entries keep their previous grams.
-- New recipe logs preserve ingredient weights and labels. Entries created before this change support reweighing only. The store estimate uses the saved recipe and is hidden while amounts differ.
+- New recipe logs preserve ingredient weights and labels. Entries created before this change support reweighing only. Open **Estimate cost** when logging or editing a recipe to price the ingredients for that meal. Prices reflect current offers, even for an older meal.
+- For a read-only estimate of adjusted amounts, use `POST recipes/:id/cost` with `store_id`, or `POST recipes/:id/costs` for a comparison. Send the same `batch_version`, `ingredient_grams`, optional cooked weight and portion `grams` as the log. Add `food_log_entry_id` and use the version from that entry to price its saved ingredients after the original recipe has changed. A diary entry uses its stored yield and has no separate named serving price.
+- Ingredients at zero grams are excluded from both the total and the missing price list. Each store uses the pack quantities needed for the batch to check discount eligibility. The estimate charges only for the amounts used.
 
 ## Store prices and shopping
 

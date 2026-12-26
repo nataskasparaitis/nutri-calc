@@ -1,5 +1,11 @@
 import { expect, it } from "vitest"
-import { batchWeight, portionNutrition, recalculate, type RecipeBatch } from "./recipePortion"
+import {
+  loggedAmounts,
+  batchWeight,
+  portionNutrition,
+  recalculate,
+  type RecipeBatch,
+} from "./recipePortion"
 const label = { calories: 120, protein: 17, carbohydrate: 3, fat: 4, fiber: 0, salt: 0.1 }
 const batch: RecipeBatch = {
   version: "saved",
@@ -37,4 +43,20 @@ it("prevents invalid, empty or over-precise batches", () => {
     expect(recalculate(batch, { grams: {}, cooked: v })).toBeNull()
   }
   expect(recalculate(batch, { grams: { 1: "1,10", 2: "0.20" } })?.weight_grams).toBe(1.3)
+})
+it("sends a diary entry's original amounts until this draft overrides them", () => {
+  const stored = { ...batch, cooked_weight_grams: 210 }
+  expect(loggedAmounts(9, stored)).toEqual({
+    food_log_entry_id: 9,
+    batch_version: "saved",
+    ingredient_grams: { 1: 200, 2: 80 },
+  })
+  const edit = recalculate(stored, { grams: { 2: "0" }, cooked: "180" })!
+  expect(loggedAmounts(9, stored, edit.body)).toEqual({
+    food_log_entry_id: 9,
+    batch_version: "saved",
+    ingredient_grams: { 1: 200, 2: 0 },
+    cooked_weight_grams: 180,
+  })
+  expect(stored.ingredients[1]?.grams).toBe(80)
 })

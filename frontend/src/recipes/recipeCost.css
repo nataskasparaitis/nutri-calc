@@ -1,0 +1,11 @@
+.recipe-price-summary {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  background: var(--mint);
+  border-radius: 12px;
+}
+.recipe-price-summary [role="status"] {
+  font-size: 1.15rem;
+  color: var(--green-dark);
+}

@@ -3,28 +3,28 @@
 class Pricing::RecipeCost
   attr_reader :store
 
-  def self.compare(recipe, stores, options, portion: nil)
-    by_item = recipe.recipe_items.index_by(&:item_id)
+  def self.compare(batch, stores, options, portion: nil)
+    by_item = batch.ingredients.index_by(&:item_id)
     offers = Pricing::Market.new(stores, options).offers(by_item.keys) do |listing|
       size = listing.package_weight_grams
       (by_item.fetch(listing.item_id).grams / size).ceil if size
     end
     by_store = offers.group_by { |row| row.dig(:store, :id) }
-    stores.map { |store| new(recipe, store, by_store.fetch(store.id, []), portion) }
+    stores.map { |store| new(batch, store, by_store.fetch(store.id, []), portion) }
   end
 
-  def initialize(recipe, store, offers, portion)
+  def initialize(batch, store, offers, portion)
     @portion = portion
-    @recipe = recipe
+    @batch = batch
     @store = store
-    @ingredients = recipe.recipe_items.to_a
+    @ingredients = batch.ingredients
     @offers = offers.group_by { |row| row[:item_id] }
   end
 
   def details
     {
       portion_costs: portions, store: @store.details, missing_item_ids: missing, complete: complete?,
-      missing_names: @ingredients.index_by(&:item_id).slice(*missing).transform_values { |line| line.item.name },
+      missing_names: @ingredients.index_by(&:item_id).slice(*missing).transform_values(&:name),
       subtotal_cents: subtotal.round, total_cents: (subtotal.round if complete?),
       ingredients: lines.map { |line| line.merge(cost_cents: line[:cost_cents].round) }
     }
@@ -41,8 +41,8 @@ class Pricing::RecipeCost
   private
 
   def portions
-    weight = @recipe.cooked_weight_grams || @ingredients.sum(&:grams)
-    amounts = { per_100g: 100, serving: @recipe.serving_grams, requested: @portion }
+    weight = @batch.weight
+    amounts = { per_100g: 100, serving: @batch.serving_grams, requested: @portion }
     costs = amounts.transform_values do |grams|
       (subtotal * grams / weight).round if grams && complete? && weight.positive?
     end
