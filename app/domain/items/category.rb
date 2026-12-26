@@ -19,8 +19,7 @@ class Items::Category
   }.freeze
   ALL = [ *ROOTS.keys, "other" ].freeze
   GROUPS = {
-    "drinks" => /\Anealkoholiniai-gerimai\z/,
-    "alcohol" => /\A(?:alus|vynas|sidras-ir-kokteiliai|stiprieji-alkoholiniai-gerimai)\z/,
+    "alcohol" => /\A(?:nealkoholiniai-gerimai|alus|vynas|sidras-ir-kokteiliai|stiprieji-alkoholiniai-gerimai)\z/,
     "snacks" => /\A(?:saldumynai|sausainiai-|traskuciai-|baltyminiai-batoneliai)/,
     "prepared" => /\A(?:kulinarija|paruostas-maistas)/,
     "plant_based" => /\Aaugaliniai-produktai\z/
@@ -34,6 +33,8 @@ class Items::Category
     return by_group.first if by_group
 
     department = ROOTS.find { |_, roots| roots.include?(root) }
+    # Some stores shelve zero-proof alternatives under the general drinks aisle.
+    return "alcohol" if department&.first == "drinks" && Items::CategoryName.for(name) == "alcohol"
     return department.first if department
 
     Items::CategoryName.for(name)

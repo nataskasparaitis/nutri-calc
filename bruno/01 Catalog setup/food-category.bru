@@ -17,6 +17,7 @@ params:query {
 
 tests {
   test("Filters the collection before paging", function () {
+    expect(res.getBody().has_other_foods).to.be.a('boolean');
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().items.map(i => i.id)).to.include(Number(bru.getVar('itemId')));
     expect(res.getBody().items.every(i => i.category === 'produce')).to.equal(true);

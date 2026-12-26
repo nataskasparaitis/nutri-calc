@@ -82,11 +82,7 @@ class Api::V1::ItemsController < ApplicationController
       per_page: params.permit(:per_page)[:per_page]
     )
 
-    render json: {
-      code: Api::ResponseCodes::OK,
-      items: result[:items],
-      pagination: result[:pagination]
-    }
+    render json: result.merge(code: Api::ResponseCodes::OK)
   end
 
   private

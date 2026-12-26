@@ -30,13 +30,36 @@ RSpec.describe "Food categories" do
     end
   end
 
+  it "checks the entire active collection for other foods, independently of page and filter" do
+    other = create(:item, category: "other")
+    root = "/api/v1/users/#{admin.id}"
+    paths = [ "#{root}/items/recent", "#{root}/items/frequent", "#{root}/favorite_items" ]
+    paths.each do |path|
+      get path
+      expect(response.parsed_body["has_other_foods"]).to be(false)
+    end
+    admin.favorite_items.create!(item: other)
+    admin.food_log_entries.create!(item: other, grams: 20, eaten_on: Date.current)
+    [ "/api/v1/items", *paths ].each do |path|
+      get path, params: { category: "bakery", page: 2 }
+      expect(response.parsed_body["has_other_foods"]).to be(true)
+    end
+    other.update!(deleted_at: Time.current)
+    [ "/api/v1/items", *paths ].each do |path|
+      get path
+      expect(response.parsed_body["has_other_foods"]).to be(false)
+    end
+  end
+
   it "uses precise shop paths, including the alcohol-free group, before name rules" do
     expect(Items::Category.for(name: "Unknown", category: "c/XYZ/gerimai/alus")).to eq("alcohol")
     expect(Items::Category.for(name: "Unknown", source_url: "https://shop/produktai/bakaleja/rice")).to eq("pantry")
-    expect(Items::Category.for(name: "Beer", category: "alkoholiniai-ir-nealkoholiniai-gerimai/nealkoholiniai-gerimai")).to eq("drinks")
+    expect(Items::Category.for(name: "Beer", category: "alkoholiniai-ir-nealkoholiniai-gerimai/nealkoholiniai-gerimai")).to eq("alcohol")
     expect(Items::Category.for(name: "Vanduo")).to eq("drinks")
     expect(Items::Category.for(name: "Alus")).to eq("alcohol")
-    expect(Items::Category.for(name: "Nealkoholinis alus")).to eq("drinks")
+    expect(Items::Category.for(name: "Nealkoholinis alus")).to eq("alcohol")
+    expect(Items::Category.for(name: "Nealk. sidras", category: "gerimai/kita")).to eq("alcohol")
+    expect(Items::Category.for(name: "Sultys", category: "gerimai/sultys")).to eq("drinks")
     expect(Items::Category.for(name: "Unknown")).to eq("other")
   end
 end

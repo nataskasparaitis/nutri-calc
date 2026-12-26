@@ -9,8 +9,8 @@ class Items::CategoryName
   PRIMARY = {
     "baby" => /kūdik|vaikuči|vaikams nuo|tyrelė|pieno mišinys|\bhipp\b|dear baby/,
     "plant_based" => /augalin|tofu|veganišk|sojų gėrim|avižų gėrim/,
-    "drinks" => /\bnealk|bealkohol|be alkoholio|alcohol[ -]free/,
     "alcohol" => /
+      \b(?:nealk|bealkohol|be\ alkoholio|alcohol[ -]free|non[ -]?alcoholic|mocktail)|
       \b(?:alus|vynas|degtinė|viskis|sidras|brendis|džinas|konjakas|tekila|trauktinė|likeris|
       romas|vermutas|šampanas|midus|burbonas|alkoholinis|alaus\ kokteilis|spiritinis\ gėrimas|
       vyno\ gėrimas)\b

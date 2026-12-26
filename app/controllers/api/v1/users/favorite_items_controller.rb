@@ -16,11 +16,7 @@ class Api::V1::Users::FavoriteItemsController < Api::V1::Users::PrivateControlle
       per_page: params.permit(:per_page)[:per_page]
     )
 
-    render json: {
-      code: Api::ResponseCodes::OK,
-      favorite_items: result[:favorite_items],
-      pagination: result[:pagination]
-    }
+    render json: result.merge(code: Api::ResponseCodes::OK)
   end
 
   def create

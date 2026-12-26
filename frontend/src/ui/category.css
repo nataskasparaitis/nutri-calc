@@ -51,6 +51,7 @@
     align-items: center;
     gap: 0.55rem;
     text-align: left;
+    text-wrap: balance;
     background: transparent;
     border: none;
     padding: 0.55rem 0.6rem;

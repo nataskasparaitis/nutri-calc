@@ -17,6 +17,7 @@ class Items::Index
 
     {
       items: result[:records].map { |item| Items::Serialize.for(item: item) },
+      has_other_foods: Item.active.in_category("other").exists?,
       pagination: result[:pagination]
     }
   end
