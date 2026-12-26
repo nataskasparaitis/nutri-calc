@@ -7,13 +7,13 @@ class Items::OpenFoodFacts
 
   HOST = "world.openfoodfacts.org"
   USER_AGENT = "NutriCalc/1.0 (https://github.com/nataskasparaitis/nutri-calc)"
-  FIELDS = "code,product_name,product_name_lt,brands,quantity,nutriments,nutrition_data_per"
+  FIELDS = "code,product_name,product_name_lt,brands,quantity,nutriments,nutrition_data_per,nutrition"
   NUTRIENTS = %w[energy-kcal_100g fat_100g carbohydrates_100g proteins_100g salt_100g].freeze
 
   initialize_with_keyword_params :barcode
 
   def run
-    Rails.cache.fetch("open-food-facts/v5/#{barcode}", expires_in: 1.hour) do
+    Rails.cache.fetch("open-food-facts/v6/#{barcode}", expires_in: 1.hour) do
       response = fetch_product
       return { status: "unavailable", blocked: true } if %w[403 429].include?(response.code)
       next { status: "not_found" } if response.code == "404"
@@ -54,17 +54,11 @@ class Items::OpenFoodFacts
   end
 
   def self.suggestion(product, barcode)
-    # Open Food Facts uses the same keys for 100 g and 100 ml. Keep the source
-    # fields separate from the verified, gram-based catalog values.
-    nutrients = product["nutriments"]
-    nutrients = {} unless nutrients.is_a?(Hash)
     {
       barcode: barcode,
       name: product["product_name_lt"].presence || product["product_name"],
       brands: product["brands"],
-      quantity: product["quantity"],
-      nutrition_data_per: product["nutrition_data_per"],
-      nutriments: nutrients.slice(*NUTRIENTS).select { |_, value| value.is_a?(Numeric) && value.finite? && value >= 0 }
-    }
+      quantity: product["quantity"].to_s.strip.presence
+    }.merge(Nutrition.read(product))
   end
 end
