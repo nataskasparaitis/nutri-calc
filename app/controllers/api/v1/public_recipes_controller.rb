@@ -7,7 +7,7 @@ class Api::V1::PublicRecipesController < Api::V1::CatalogController
     scope = Recipes::Popular.new.call(params).preload(recipe_items: :item)
     page = Paginate.for(scope: scope, page: params[:page], per_page: params[:per_page])
     recipes = page[:records].map do |recipe|
-      recipe.attributes.slice("id", "name", "description", "favorite_count").merge(Recipes::Photos.for(recipe))
+      recipe.attributes.slice("id", "name", "description", "favorite_count").merge(recipe.slice("category").compact).merge(Recipes::Photos.for(recipe))
     end
     respond({ recipes: recipes, pagination: page[:pagination] })
   end

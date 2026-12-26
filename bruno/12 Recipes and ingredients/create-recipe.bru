@@ -12,6 +12,7 @@ post {
 
 body:json {
   {
+    "category": "main",
     "name": "{{recipeName}}"
   }
 }
@@ -29,6 +30,7 @@ tests {
   test("creates the recipe", function () {
     expect(res.getStatus()).to.equal(201);
     expect(res.getBody().code).to.equal(0);
+    expect(res.getBody().recipe.category).to.equal("main");
     expect(res.getBody().recipe.name).to.equal(bru.getVar("recipeName"));
   });
 }

@@ -1,3 +1,4 @@
+import { recipeCategories } from "./categories"
 import { Visibility } from "./Sharing"
 import { useState } from "react"
 import { cache, useWrite } from "../api/client"
@@ -7,7 +8,8 @@ import { useAccount } from "../auth/session"
 import { recipesPath, type Recipe } from "./model"
 
 type Props = {
-  recipe?: Pick<Recipe, "name" | "id" | "description"> & Partial<Pick<Recipe, "visibility">>
+  recipe?: Pick<Recipe, "name" | "id" | "description" | "category"> &
+    Partial<Pick<Recipe, "visibility">>
   copy?: boolean | "public"
   close: () => void
   saved: (id: number) => void
@@ -16,13 +18,15 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
   const user = useAccount()
   const start = recipe?.name ?? ""
   const [name, set] = useState(copy === true ? "" : start)
+  const [category, setCategory] = useState(recipe?.category ?? "")
   const [description, describe] = useState(recipe?.description ?? "")
   const [visibility, setVisibility] = useState<Recipe["visibility"]>(
     copy ? "private" : (recipe?.visibility ?? "private"),
   )
   const changed =
     !copy &&
-    (description.trim() !== (recipe?.description ?? "") ||
+    (category !== (recipe?.category ?? "") ||
+      description.trim() !== (recipe?.description ?? "") ||
       visibility !== (recipe?.visibility ?? "private"))
   const edit = recipe && !copy
   const path = recipesPath(user.id) + (recipe ? "/" + recipe.id : "") + (copy ? "/duplicate" : "")
@@ -45,6 +49,7 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
             request.mutate({
               name: name.trim(),
               ...(!copy && { visibility }),
+              ...(!copy && category !== (recipe?.category ?? "") && { category: category || null }),
               ...(changed && { description: description.trim() || null }),
             })
         }}
@@ -78,6 +83,23 @@ export function RecipeForm({ recipe, copy, close, saved }: Props) {
               disabled={request.isPending}
               onChange={(e) => describe(e.target.value)}
             />
+          </label>
+        )}
+        {!copy && (
+          <label className="field">
+            Category (optional)
+            <select
+              value={category}
+              disabled={request.isPending}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">No category</option>
+              {Object.entries(recipeCategories).map(([key, [label]]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </label>
         )}
         {!copy && (

@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { mealName } from "../diary/model"
 import { asMeal, diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
-import { ImagePlus, Plus, BookOpen, Heart, TrendingUp } from "lucide-react"
+import { Collections, RecipeCategories } from "./Collections"
+import { categoryFrom } from "../ui/CategoryFilter"
+import { recipeCategories } from "./categories"
+import { ImagePlus, Plus } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { externalImage } from "../api/external"
 import { Failure } from "../api/Failure"
@@ -97,6 +100,7 @@ export function Recipes() {
   const user = useAccount()
   const [params, setParams] = useSearchParams()
   const page = pageNumber(params)
+  const category = categoryFrom(params, recipeCategories)
   const [editing, setEditing] = useState<Recipe>()
   const navigate = useNavigate()
   const { search } = useLocation()
@@ -105,18 +109,14 @@ export function Recipes() {
   const meal = asMeal(params.get("meal"))
   const favorites = params.get("view") === "favorites"
   const path = favorites ? "users/" + user.id + "/favorite_recipes" : recipesPath(user.id)
-  const results = useRead<Results>(user.id, path + "?page=" + page)
+  const query = new URLSearchParams({ page: String(page) })
+  if (category) query.set("category", category)
+  const results = useRead<Results>(user.id, path + "?" + query)
   const recipes = results.data
     ? "recipes" in results.data
       ? results.data.recipes
       : results.data.favorite_recipes.map((f) => f.recipe)
     : []
-  function switchView(show: boolean) {
-    const next = withPage(params, 1)
-    if (show) next.set("view", "favorites")
-    else next.delete("view")
-    void setParams(next)
-  }
   return (
     <div className="stack">
       <div className="row spread wrap">
@@ -129,28 +129,7 @@ export function Recipes() {
           </Button>
         )}
       </div>
-      <div className="row wrap">
-        <Button
-          icon={BookOpen}
-          className={favorites ? "plain" : "soft"}
-          aria-pressed={!favorites}
-          onClick={() => switchView(false)}
-        >
-          My collection
-        </Button>
-        <Button
-          icon={Heart}
-          className={favorites ? "soft" : "plain"}
-          aria-pressed={favorites}
-          onClick={() => switchView(true)}
-        >
-          Favorites
-        </Button>
-        <Link className="btn plain" to={"/recipes/popular" + diaryQuery(search, logging)}>
-          <TrendingUp aria-hidden="true" size={18} />
-          Popular recipes
-        </Link>
-      </div>
+      <Collections active={favorites ? "favorites" : "mine"} />
       {creating && (
         <RecipeForm
           close={() => create(false)}
@@ -162,62 +141,77 @@ export function Recipes() {
         />
       )}
 
-      {results.isPending && <Loading>Loading recipes…</Loading>}
-      <Failure error={results.error} retry={results.refetch} />
-      {results.data && (
-        <>
-          {results.data.pagination.total_entries === 0 && (
-            <Empty title={favorites ? "No favorite recipes yet" : "No recipes yet"}>
-              <p>
-                {favorites
-                  ? "Open a recipe and choose Favorite to save it here."
-                  : "Start a recipe, then add ingredients and a photo."}
-              </p>
-            </Empty>
-          )}
-          <div className={logging ? "recipe-gallery choose-recipe" : "recipe-gallery"}>
-            {recipes.map((recipe) => (
-              <article key={recipe.id} className="recipe-card">
-                <Link
-                  className="recipe-link"
-                  to={
-                    (recipe.user_id === user.id ? "/recipes/" : "/public/recipes/") +
-                    recipe.id +
-                    search
+      <div className="category-layout">
+        <RecipeCategories value={category} />
+        <div className="stack">
+          {results.isPending && <Loading>Loading recipes…</Loading>}
+          <Failure error={results.error} retry={results.refetch} />
+          {results.data && (
+            <>
+              {results.data.pagination.total_entries === 0 && (
+                <Empty
+                  title={
+                    category
+                      ? "No recipes in this category"
+                      : favorites
+                        ? "No favorite recipes yet"
+                        : "No recipes yet"
                   }
                 >
-                  <RecipePhoto recipe={recipe} />
-                  <h2>{recipe.name}</h2>
+                  <p>
+                    {category
+                      ? "Choose another category or select Everything."
+                      : favorites
+                        ? "Open a recipe and choose Favorite to save it here."
+                        : "Start a recipe, then add ingredients and a photo."}
+                  </p>
+                </Empty>
+              )}
+              <div className={logging ? "recipe-gallery choose-recipe" : "recipe-gallery"}>
+                {recipes.map((recipe) => (
+                  <article key={recipe.id} className="recipe-card">
+                    <Link
+                      className="recipe-link"
+                      to={
+                        (recipe.user_id === user.id ? "/recipes/" : "/public/recipes/") +
+                        recipe.id +
+                        search
+                      }
+                    >
+                      <RecipePhoto recipe={recipe} />
+                      <h2>{recipe.name}</h2>
+                    </Link>
+                    {!logging && recipe.user_id === user.id && (
+                      <Button
+                        className="soft"
+                        aria-label={
+                          (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
+                        }
+                        onClick={() => setEditing(recipe)}
+                      >
+                        <ImagePlus size={18} />
+                        {recipe.image_url ? "Edit photo" : "Add photo"}
+                      </Button>
+                    )}
+                  </article>
+                ))}
+              </div>
+              {logging && (
+                <Link className="icon-link" to={"/recipes" + diaryQuery(search)}>
+                  Manage my recipes
                 </Link>
-                {!logging && recipe.user_id === user.id && (
-                  <Button
-                    className="soft"
-                    aria-label={
-                      (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
-                    }
-                    onClick={() => setEditing(recipe)}
-                  >
-                    <ImagePlus size={18} />
-                    {recipe.image_url ? "Edit photo" : "Add photo"}
-                  </Button>
-                )}
-              </article>
-            ))}
-          </div>
-          {logging && (
-            <Link className="icon-link" to={"/recipes" + diaryQuery(search)}>
-              Manage my recipes
-            </Link>
+              )}
+              <Pager
+                page={results.data.pagination}
+                select={(value) => {
+                  void setParams(withPage(params, value))
+                  window.scrollTo(0, 0)
+                }}
+              />
+            </>
           )}
-          <Pager
-            page={results.data.pagination}
-            select={(value) => {
-              void setParams(withPage(params, value))
-              window.scrollTo(0, 0)
-            }}
-          />
-        </>
-      )}
+        </div>
+      </div>
       {editing && <PhotoEditor recipe={editing} close={() => setEditing(undefined)} />}
     </div>
   )

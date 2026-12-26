@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_143000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_145500) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -308,6 +308,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_143000) do
     t.text "description"
     t.string "visibility", limit: 7, default: "private", null: false
     t.string "image_url", limit: 2048, collation: "utf8mb4_bin"
+    t.string "category", limit: 32
+    t.index ["category", "visibility", "deleted_at"], name: "index_recipes_on_category_and_visibility_and_deleted_at"
     t.index ["user_id", "name", "active"], name: "idx_user_id_name_active", unique: true
     t.index ["visibility", "deleted_at", "id"], name: "index_recipes_on_visibility_and_deleted_at_and_id"
   end

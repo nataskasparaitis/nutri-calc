@@ -2,7 +2,7 @@
 
 class Recipes::Popular
   def call(params)
-    scope = Recipe.published
+    scope = Recipe.published.in_category(params.permit(:category)[:category])
     if params[:search].present?
       pattern = Sanitize::SearchPattern.for(params.expect(:search))
       scope = scope.where("recipes.name LIKE :text OR recipes.description LIKE :text", text: pattern)

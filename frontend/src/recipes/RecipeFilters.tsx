@@ -1,3 +1,5 @@
+import { categoryFrom } from "../ui/CategoryFilter"
+import { recipeCategories } from "./categories"
 import { NutritionFilters, limits } from "./NutritionFilters"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
@@ -35,6 +37,8 @@ export function RecipeFilters() {
     else next.delete("search")
     if (nextIds.length) next.set("item_ids", nextIds.join(","))
     else next.delete("item_ids")
+    const category = categoryFrom(params, recipeCategories)
+    if (category) next.set("category", category)
     context.forEach((value, key) => next.set(key, value))
     void update(next)
   }
@@ -114,6 +118,8 @@ export function ingredients(params: URLSearchParams) {
 }
 export function recipeQuery(params: URLSearchParams) {
   const query = limits(params).clean ?? new URLSearchParams()
+  const category = categoryFrom(params, recipeCategories)
+  if (category) query.set("category", category)
   const ids = ingredients(params)
   if (ids.length) query.set("item_ids", ids.join(","))
   const term = params.get("search")?.trim()
