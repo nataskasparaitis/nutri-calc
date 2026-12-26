@@ -1,3 +1,4 @@
+import { labelUnit } from "../foods/food"
 import { Identity } from "./Identity"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -45,7 +46,10 @@ function Product({ row }: { row: Row }) {
       {p && (row.state === "preview" || row.state === "published") && (
         <>
           <small>
-            Per 100 g · {keys.map((k) => names[k] + " " + (p[`${k}_per_100g`] ?? "—")).join(" · ")}
+            Per 100 {labelUnit(p)} ·{" "}
+            {keys
+              .map((k) => names[k] + " " + (p[`${k}_per_100${labelUnit(p)}`] ?? "—"))
+              .join(" · ")}
           </small>
           {row.state === "preview" && (
             <span>

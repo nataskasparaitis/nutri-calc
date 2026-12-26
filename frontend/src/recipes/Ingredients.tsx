@@ -1,3 +1,4 @@
+import { labelUnit } from "../foods/food"
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
@@ -118,6 +119,12 @@ function IngredientForm({
       }}
     >
       <p>{item.name}</p>
+      {labelUnit(item) === "ml" && !(item.package_weight_grams && item.package_volume_ml) && (
+        <p role="status">
+          This label uses millilitres. Nutrition will be unknown until the pack has both weight and
+          volume.
+        </p>
+      )}
       {confirm ? (
         <div className="row wrap">
           <Button className="soft" disabled={busy} onClick={() => ask(false)}>

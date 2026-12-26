@@ -1,3 +1,4 @@
+import { labelUnit } from "../foods/food"
 import { useState, type SubmitEvent } from "react"
 import { Button, Field } from "../ui/controls"
 import { keys, names } from "../diary/model"
@@ -38,7 +39,7 @@ export function EditRow({
         !/^\d{1,7}([.,]\d{1,2})?$/.test(raw) ||
         (net
           ? number <= 0 || (key === "package_count" && !Number.isInteger(number))
-          : number > (key === "calories_per_100g" ? 999.99 : 100))
+          : number > (key.startsWith("calories_per_") ? 999.99 : 100))
       )
         problems[key] = "Check the amount and use up to two decimals."
       corrections[key] = number
@@ -119,10 +120,10 @@ export function EditRow({
           </div>
           {action === "new" && (
             <>
-              <h3>Nutrition per 100 g</h3>
+              <h3>Nutrition per 100 {labelUnit(proposal)}</h3>
               <div className="pair">
                 {keys.map((k) => {
-                  const key = `${k}_per_100g` as const
+                  const key = `${k}_per_100${labelUnit(proposal)}` as const
                   return (
                     <Field
                       key={k}

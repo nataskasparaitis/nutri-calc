@@ -18,11 +18,16 @@ class Api::V1::ItemsController < ApplicationController
 
   def nutrition
     item = Item.active.find(params.expect(:id))
-    grams = positive_amount(:grams)
-    basis = Nutrition::Calculate.for(source: item)
-    values = Nutrition::Calculate.portion(basis, grams)
+    measure = params.key?(:millilitres) ? :millilitres : :grams
+    if measure == :millilitres && (params.key?(:grams) || !item.volume_label?)
+      raise ActionController::ParameterMissing, :millilitres
+    end
 
-    render json: { code: Api::ResponseCodes::OK, grams: grams.to_f, nutrition: Nutrition::Calculate.numbers(values) }
+    amount = positive_amount(measure)
+    basis = measure == :millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item)
+    values = Nutrition::Calculate.portion(basis, amount)
+
+    render json: { code: Api::ResponseCodes::OK, measure => amount.to_f, nutrition: Nutrition::Calculate.numbers(values) }
   end
 
   def create
@@ -93,7 +98,7 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   def nutrient_attributes
-    params.slice(*Item::NUTRIENTS).keys.to_h do |key|
+    params.slice(*Item::LABEL_FIELDS).keys.to_h do |key|
       [ key.to_sym, params[key].nil? ? nil : params.expect(key) ]
     end
   end

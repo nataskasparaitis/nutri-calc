@@ -44,12 +44,14 @@ class Retail::LastmileLabel
     GROCERIES.include?(words.first) || name.match?(/\b(mineralinis|geriamasis|šaltinio) vanduo\b/i)
   end
 
-  def nutrients
-    return {} unless @data["hasNutritions"] == true && @data["conversionMeasure"] == "KG"
+  def nutrients(size)
+    return {} unless @data["hasNutritions"] == true
+    volume = @data["conversionMeasure"] == "L" && size[:package_volume_ml] && !size[:package_weight_grams]
+    return {} unless volume || @data["conversionMeasure"] == "KG"
 
     values = { calories_per_100g: number(calories, 999.99) }
     NUTRIENTS.each { |field, key| values[key] = number(@nutrition[field], 100) }
-    values.compact
+    volume ? Retail::Label.by_volume(values.compact) : values.compact
   end
 
   private

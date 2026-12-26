@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Retail::Publish
-  FIELDS = [ :name, :barcode, :image_url, *HasPackage::FIELDS, *Item::NUTRIENTS ].freeze
+  FIELDS = [ :name, :barcode, :image_url, *HasPackage::FIELDS, *Item::LABEL_FIELDS ].freeze
   class Conflict < StandardError; end
 
   def initialize(row)

@@ -55,7 +55,7 @@ class Retail::Match
   end
 
   def evidence(item)
-    keys = (HasPackage::FIELDS + Item::NUTRIENTS).select { |key| @data[key] && item.public_send(key) }
+    keys = (HasPackage::FIELDS + Item::LABEL_FIELDS).select { |key| @data[key] && item.public_send(key) }
     agree, differ = keys.partition { |key| @data[key].to_d == item.public_send(key) }
     { id: item.id, name: item.name, agree: agree, differ: differ }
   end

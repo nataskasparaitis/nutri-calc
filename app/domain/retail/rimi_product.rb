@@ -51,9 +51,13 @@ class Retail::RimiProduct
   end
 
   def nutrients(info, size)
-    table = info.css("table").find { |node| node.text.match?(/\b100\s*g\b/i) }
-    return {} unless table && size.key?(:package_weight_grams)
+    table = info.css("table").find { |node| node.css("th, td").map(&:text).join(" ").match?(/\b100\s*(?:g|ml)\b/i) }
+    return {} unless table
 
-    Retail::Label.read(table)
+    basis = table.text.downcase.gsub(/\s+/, "")[/100(g\/ml|ml|g)/, 1]
+    return Retail::Label.read(table) if basis == "g" || (basis == "g/ml" && size[:package_weight_grams] && !size[:package_volume_ml])
+    return Retail::Label.by_volume(Retail::Label.read(table)) if basis == "ml" || (size[:package_volume_ml] && !size[:package_weight_grams])
+
+    {}
   end
 end

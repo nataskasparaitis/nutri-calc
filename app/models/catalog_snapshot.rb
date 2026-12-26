@@ -3,7 +3,7 @@
 # Only values last written by this listing are eligible for replacement.
 # Untracked fields on existing foods are treated as manually maintained.
 class CatalogSnapshot < ApplicationRecord
-  FIELDS = [ :image_url, *Item::NUTRIENTS ].freeze
+  FIELDS = [ :image_url, *Item::LABEL_FIELDS ].freeze
 
   belongs_to :item
   belongs_to :store_item

@@ -22,11 +22,13 @@ export type Meal = (typeof meals)[number]
 export const mealName = (meal: string | null) =>
   meal ? meal.charAt(0).toUpperCase() + meal.slice(1) : "Unassigned"
 type Source = { id: number; name: string }
-export type Entry = {
+type PortionSize = { grams: number; millilitres?: never } | { grams?: never; millilitres: number }
+export const portionLabel = (entry: PortionSize) =>
+  entry.millilitres != null ? entry.millilitres + " ml" : entry.grams + " g"
+export type Entry = PortionSize & {
   id: number
   eaten_on: string
   meal: Meal | null
-  grams: number
   nutrition: Nutrition | null
   item: (Source & { image_url?: string | null }) | null
   recipe: (Source & RecipeImages) | null

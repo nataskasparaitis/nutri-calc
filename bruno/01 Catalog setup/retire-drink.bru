@@ -1,0 +1,17 @@
+meta {
+  name: Retire the sample drink
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/items/{{drinkId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Retire the sample drink", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

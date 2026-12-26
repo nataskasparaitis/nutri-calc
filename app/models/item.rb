@@ -9,6 +9,9 @@ class Item < ApplicationRecord
 
   NUTRIENTS = [ :calories_per_100g, *GRAMS_PER_100G ].freeze
 
+  VOLUME_NUTRIENTS = NUTRIENTS.map { |key| key.to_s.sub("100g", "100ml").to_sym }.freeze
+  LABEL_FIELDS = (NUTRIENTS + VOLUME_NUTRIENTS).freeze
+
   belongs_to :creator, class_name: "User", optional: true, inverse_of: :created_items
 
   has_many :store_items
@@ -34,10 +37,20 @@ class Item < ApplicationRecord
     allow_nil: true
   validate :usable_photo, if: :will_save_change_to_image_url?
 
-  validates :calories_per_100g, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
-  validates(*GRAMS_PER_100G, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
+  validates :calories_per_100g, :calories_per_100ml, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
+  validates(*GRAMS_PER_100G, *VOLUME_NUTRIENTS.drop(1), allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
+
+  validate :one_label_basis
+
+  def volume_label?
+    VOLUME_NUTRIENTS.any? { |key| self[key] }
+  end
 
   private
+
+  def one_label_basis
+    errors.add(:base, "Use a single nutrition label basis") if volume_label? && NUTRIENTS.any? { |key| self[key] }
+  end
 
   def usable_photo
     errors.add(:image_url, "must be an HTTPS URL without credentials") if image_url && !Recipes::Photos.valid_url?(image_url)

@@ -24,7 +24,7 @@ class Api::V1::RetailController < Api::V1::CatalogController
 
   def matches
     store = Store.find(food_id(:store_id))
-    data = params.permit(:external_id, :name, :brand, :variant, :barcode, *HasPackage::FIELDS, *Item::NUTRIENTS)
+    data = params.permit(:external_id, :name, :brand, :variant, :barcode, *HasPackage::FIELDS, *Item::LABEL_FIELDS)
     params.expect(:external_id)
     respond({ match: Retail::Match.new(store, data.to_h).call })
   end

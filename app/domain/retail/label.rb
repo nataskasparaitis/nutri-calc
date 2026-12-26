@@ -6,9 +6,15 @@ class Retail::Label
     "riebalai" => :fat_per_100g,
     "angliavandeniai" => :carbohydrate_per_100g,
     "skaidulinės medžiagos" => :fiber_per_100g,
+    "skaidulos" => :fiber_per_100g,
+    "maistinės skaidulos" => :fiber_per_100g,
     "baltymai" => :protein_per_100g,
     "druska" => :salt_per_100g
   }.freeze
+
+  def self.by_volume(values)
+    values.transform_keys(Item::NUTRIENTS.zip(Item::VOLUME_NUTRIENTS).to_h)
+  end
 
   def self.read(table)
     table.css("tr").each_with_object({}) do |row, result|

@@ -1,3 +1,4 @@
+import { portionLabel } from "./model"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -85,7 +86,7 @@ function CopyForm({ day, entry, title, close }: Props & { title: string; close: 
           <div className="stack">
             {entry ? (
               <p>
-                {entryName(entry)} · {entry.grams} g · {from}
+                {entryName(entry)} · {portionLabel(entry)} · {from}
               </p>
             ) : (
               <Field

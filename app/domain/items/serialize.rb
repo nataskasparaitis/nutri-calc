@@ -17,6 +17,7 @@ class Items::Serialize
   private
 
   def nutrients
-    Item::NUTRIENTS.index_with { |field| item.public_send(field)&.to_f }
+    fields = item.volume_label? ? Item::LABEL_FIELDS : Item::NUTRIENTS
+    fields.index_with { |field| item.public_send(field)&.to_f }
   end
 end

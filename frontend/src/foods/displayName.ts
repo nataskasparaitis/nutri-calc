@@ -34,10 +34,15 @@ export function displayName(name: string, pack: Pack) {
   return expected && Math.abs(value * scale - expected) < 1e-8 ? prefix : name
 }
 
-type CardDetails = Pack & Pick<Food, "calories_per_100g" | "serving_name" | "serving_grams">
+type CardDetails = Pack &
+  Pick<Food, "calories_per_100ml" | "calories_per_100g" | "serving_name" | "serving_grams">
 
 export function foodSummary(food: CardDetails) {
   const size = formatPack(food, "")
+  if (food.calories_per_100ml != null)
+    return [size, amount(food.calories_per_100ml, "kcal") + " per 100 ml"]
+      .filter(Boolean)
+      .join(" · ")
   if (food.calories_per_100g == null) return size
 
   const energy = amount(food.calories_per_100g, "kcal") + " per 100 g"

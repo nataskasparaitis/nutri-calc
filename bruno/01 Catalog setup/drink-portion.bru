@@ -1,0 +1,19 @@
+meta {
+  name: Preview a 250 ml drink
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/{{drinkId}}/nutrition?millilitres=250
+  body: none
+  auth: none
+}
+
+tests {
+  test("Preview a 250 ml drink", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nutrition.calories).to.equal(132.5);
+    expect(res.getBody().nutrition.salt).to.equal(0);
+  });
+}

@@ -22,12 +22,19 @@ RSpec.describe Retail::RimiProduct do
       <script type="application/ld+json">bad</script>
       <script type="application/ld+json">{"sku":"150511","name":"Milk","gtin13":"4006381333931"}</script>
       <div><dt>Grynasis kiekis</dt><dd>2 × 1 L</dd></div>
-      <table><tr><td>100 ml</td></tr></table>
+      <table><tr><td>100 ml</td></tr><tr><td>skaidulos</td><td>0 g</td></tr></table>
     HTML
     reader = described_class.new(page, product_url)
     expect(reader.read).to include(package_volume_ml: 2000, package_count: 2, barcode: "4006381333931")
     expect(reader.read).not_to have_key(:image_url)
+    expect(reader.read).to include(fiber_per_100ml: 0)
+    page.at_css("td").content = "Kiekis 100 g/ml"
+    expect(reader.read).to include(fiber_per_100ml: 0)
     page.at_css("dd").content = "loose"
+    expect(reader.read).not_to have_key(:fiber_per_100ml)
+    page.at_css("td").content = "100 g"
+    expect(reader.read).to include(fiber_per_100g: 0)
+    page.at_css("table").remove
     expect(reader.read[:review_quantity]).to be(true)
   end
 

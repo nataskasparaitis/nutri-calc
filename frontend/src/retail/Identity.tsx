@@ -4,7 +4,7 @@ import { useAccount } from "../auth/session"
 import { Failure } from "../api/Failure"
 import { keys, names } from "../diary/model"
 import { SearchList } from "../foods/FoodPicker"
-import type { Food } from "../foods/food"
+import { labelUnit, type Food } from "../foods/food"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Source } from "../prices/OfferDetails"
 import { pack, type Pack } from "../prices/format"
@@ -23,7 +23,12 @@ function Evidence({ row, food }: { row: Row; food: Food }) {
     ["Name", p.name, food.name],
     ["Barcode", p.barcode, food.barcode],
     ["Pack", knownPack(p), knownPack(food)],
-    ...keys.map((k) => [names[k], p[`${k}_per_100g`], food[`${k}_per_100g`]]),
+    ["Label basis", "100 " + labelUnit(p), "100 " + labelUnit(food)],
+    ...keys.map((k) => [
+      names[k],
+      p[`${k}_per_100${labelUnit(p)}`],
+      food[`${k}_per_100${labelUnit(food)}`],
+    ]),
   ]
   const different = ([field, a, b]: (typeof values)[number]) =>
     a != null && b != null && a !== b && !(field === "Barcode" && comparableBarcode)
@@ -39,7 +44,10 @@ function Evidence({ row, food }: { row: Row; food: Food }) {
         <small>Source brand / variant · {[p.brand, p.variant].filter(Boolean).join(" ")}</small>
       )}
       <table className="identity">
-        <caption>Label values per 100 g</caption>
+        <caption>
+          Label values
+          {labelUnit(food) === labelUnit(p) ? " per 100 " + labelUnit(p) : " · different units"}
+        </caption>
         <thead>
           <tr>
             <th>Field</th>
