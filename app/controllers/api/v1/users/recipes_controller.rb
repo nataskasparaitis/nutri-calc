@@ -49,6 +49,7 @@ class Api::V1::Users::RecipesController < ApplicationController
 
     render json: {
       code: Api::ResponseCodes::OK,
+      available_categories: result[:available_categories],
       recipes: result[:recipes],
       pagination: result[:pagination]
     }

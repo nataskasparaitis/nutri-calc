@@ -6,6 +6,10 @@ class Recipe < ApplicationRecord
   validates :category, inclusion: { in: CATEGORIES }, allow_nil: true
   scope :in_category, ->(category) { where(category: category) if category.present? }
 
+  def self.available_categories
+    CATEGORIES & distinct.pluck(:category)
+  end
+
   NAME_MAX_LENGTH = 191
 
   belongs_to :user

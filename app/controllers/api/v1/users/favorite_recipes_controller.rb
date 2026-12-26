@@ -15,10 +15,12 @@ class Api::V1::Users::FavoriteRecipesController < Api::V1::Users::PrivateControl
   end
 
   def index
-    recipes = Recipe.visible_to(Current.user).in_category(params.permit(:category)[:category])
+    visible = Recipe.visible_to(Current.user)
+    recipes = visible.in_category(params.permit(:category)[:category])
     scope = Current.user.favorite_recipes.eager_load(:recipe).merge(recipes).preload(recipe: { recipe_items: :item }).order(id: :desc)
     page = Paginate.for(scope: scope, page: params.permit(:page)[:page], per_page: params.permit(:per_page)[:per_page])
     render json: {
+      available_categories: visible.where(id: Current.user.favorite_recipes.select(:recipe_id)).available_categories,
       code: Api::ResponseCodes::OK, favorite_recipes: page[:records].map { |favorite| serialize(favorite) },
       pagination: page[:pagination]
     }

@@ -8,10 +8,12 @@ class Users::Recipes::Index
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
-    scope = user.recipes.active.in_category(category).preload(recipe_items: :item).order(:name, :id)
+    collection = user.recipes.active
+    scope = collection.in_category(category).preload(recipe_items: :item).order(:name, :id)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
     {
+      available_categories: collection.available_categories,
       recipes: result[:records].map { |recipe| Users::Recipes::Serialize.for(recipe: recipe) },
       pagination: result[:pagination]
     }

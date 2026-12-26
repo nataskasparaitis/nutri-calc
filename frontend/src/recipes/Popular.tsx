@@ -49,9 +49,7 @@ export function Popular() {
   }, [data, hash, result.isFetching])
   return (
     <div className="stack">
-      <h1>Popular recipes</h1>
       <Collections active="popular" />
-      <p className="muted">Public recipes ranked by the number of people who saved them.</p>
       <div className="category-layout">
         <RecipeCategories value={categoryFrom(params, recipeCategories)} />
         <div className="stack">
