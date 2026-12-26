@@ -1,0 +1,31 @@
+meta {
+  name: Create a label per 100 ml
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name":"{{drinkName}}","package_volume_ml":500,"calories_per_100ml":53,"salt_per_100ml":0}
+}
+
+script:pre-request {
+  bru.setVar("drinkName", "Milk " + Date.now());
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("drinkId", res.getBody().item.id);
+}
+
+tests {
+  test("Create a label per 100 ml", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().item.calories_per_100g).to.equal(null);
+    expect(res.getBody().item.calories_per_100ml).to.equal(53);
+  });
+}

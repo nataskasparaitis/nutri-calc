@@ -2,7 +2,7 @@
 
 class Catalog::BarboraProduct
   NUTRIENTS = { "calories" => :calories_per_100g, "fat" => :fat_per_100g, "protein" => :protein_per_100g,
-    "carbohydrates" => :carbohydrate_per_100g, "salt" => :salt_per_100g, "fiber" => :fiber_per_100g }.freeze
+    "carbohydrates" => :carbohydrate_per_100g, "salt" => :salt_per_100g, "fiber" => :fiber_per_100g, "fibre" => :fiber_per_100g }.freeze
 
   def initialize(page, url)
     @page = page
@@ -25,6 +25,9 @@ class Catalog::BarboraProduct
     pack = quantity(name, unit, row["netAmount"])
     pack.merge!(Retail::PackWeight.read(name, pack[:package_volume_ml]))
     nutrients = label(row) if unit == "kg" && pack[:package_weight_grams]
+    if unit == "l" && pack[:package_volume_ml] && !pack[:package_weight_grams]
+      nutrients = Retail::Label.by_volume(label(row))
+    end
     {
       source_url: @url, external_id: id, name: name, category: row["categoryPathUrl"],
       image_url: @data.image(row), price: Retail::BarboraOffer.new(root).read

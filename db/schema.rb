@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_153500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_001000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -98,17 +98,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_153500) do
     t.bigint "user_id", null: false
     t.bigint "item_id"
     t.bigint "recipe_id"
-    t.decimal "grams", precision: 7, scale: 2, null: false
+    t.decimal "grams", precision: 7, scale: 2
     t.date "eaten_on", null: false
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.json "nutrition_snapshot", null: false
     t.string "meal", limit: 12
     t.bigint "food_log_copy_id"
+    t.decimal "millilitres", precision: 7, scale: 2
     t.index ["food_log_copy_id"], name: "index_food_log_entries_on_food_log_copy_id"
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
+    t.check_constraint "(`grams` is null) <> (`millilitres` is null)", name: "one_portion_measure"
   end
 
   create_table "grocery_comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -208,6 +210,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_153500) do
     t.decimal "package_weight_grams", precision: 9, scale: 2
     t.decimal "package_volume_ml", precision: 9, scale: 2
     t.integer "package_count"
+    t.decimal "calories_per_100ml", precision: 5, scale: 2
+    t.decimal "fat_per_100ml", precision: 5, scale: 2
+    t.decimal "carbohydrate_per_100ml", precision: 5, scale: 2
+    t.decimal "fiber_per_100ml", precision: 5, scale: 2
+    t.decimal "protein_per_100ml", precision: 5, scale: 2
+    t.decimal "salt_per_100ml", precision: 5, scale: 2
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true
     t.index ["name", "active"], name: "idx_name_active", unique: true

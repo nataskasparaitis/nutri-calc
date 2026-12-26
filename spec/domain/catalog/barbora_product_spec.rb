@@ -48,6 +48,7 @@ RSpec.describe Catalog::BarboraProduct do
     name.replace("Water")
     item[:comparativeUnit] = { type: "l" }
     expect(read[:package_volume_ml]).to eq(500)
+    expect(read).to include(calories_per_100ml: 250, fat_per_100ml: 0)
     expect(read).not_to have_key(:calories_per_100g)
     item[:title] = "Other"
     expect(read).to be_nil

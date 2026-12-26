@@ -2,7 +2,12 @@ import type { Pack } from "../prices/format"
 import type { Nutrient, Nutrition } from "../diary/model"
 import { keys } from "../diary/model"
 export type Label = Record<`${Nutrient}_per_100g`, number | null>
+type VolumeLabel = Partial<Record<`${Nutrient}_per_100ml`, number | null>>
+export function labelUnit(food: VolumeLabel) {
+  return keys.some((k) => food[`${k}_per_100ml`] != null) ? "ml" : "g"
+}
 export type Food = Label &
+  VolumeLabel &
   Pack & {
     id: number
     name: string
@@ -13,7 +18,9 @@ export type Food = Label &
     serving_grams?: number
   }
 export function perHundred(food: Food): Nutrition {
-  return Object.fromEntries(keys.map((key) => [key, food[`${key}_per_100g`]])) as Nutrition
+  return Object.fromEntries(
+    keys.map((key) => [key, food[`${key}_per_100${labelUnit(food)}`] ?? null]),
+  ) as Nutrition
 }
 export function decimal(input: string) {
   if (!/^\d{1,5}([.,]\d{1,2})?$/.test(input)) return null

@@ -5,7 +5,7 @@ const food = { id: 3, serving_grams: 12.5 } as Food
 const draft: Draft = { date: "2026-03-29", meal: "lunch", unit: "servings", quantity: "2" }
 it("sends one source and measure while previewing weight", () => {
   expect(portion(draft, food)).toEqual({
-    grams: 25,
+    quantity: 25,
     body: { item_id: 3, eaten_on: draft.date, meal: "lunch", servings: 2 },
   })
   expect(portion({ ...draft, meal: "", quantity: "3,4", unit: "grams" }, food)?.body).toEqual({

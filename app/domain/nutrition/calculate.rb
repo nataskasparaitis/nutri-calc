@@ -7,6 +7,10 @@ class Nutrition::Calculate
 
   initialize_with_keyword_params :source
 
+  def self.volume(item)
+    { weight: 100, totals: NUTRIENTS.index_with { |name| item.public_send("#{name}_per_100ml") } }
+  end
+
   def run
     return { weight: 100, totals: item_values(source) } if source.is_a?(Item)
 
@@ -34,6 +38,10 @@ class Nutrition::Calculate
   private
 
   def item_values(item)
+    if item.volume_label? && item.package_weight_grams && item.package_volume_ml
+      return self.class.portion(self.class.volume(item), item.package_volume_ml * 100 / item.package_weight_grams)
+    end
+
     NUTRIENTS.index_with { |name| item.public_send("#{name}_per_100g") }
   end
 end

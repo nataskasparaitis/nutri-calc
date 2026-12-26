@@ -54,6 +54,10 @@ test.each([
 })
 test.each([
   [{ package_weight_grams: 300, calories_per_100g: 603 }, "300 g · 603 kcal per 100 g"],
+  [
+    { package_volume_ml: 500, calories_per_100g: null, calories_per_100ml: 0 },
+    "500 ml · 0 kcal per 100 ml",
+  ],
   [{ package_weight_grams: 225, calories_per_100g: null }, "225 g"],
   [{ package_count: 6, calories_per_100g: null }, "6 pcs"],
   [{ package_volume_ml: 500, calories_per_100g: 0 }, "500 ml · 0 kcal per 100 g"],

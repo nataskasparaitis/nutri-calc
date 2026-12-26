@@ -80,6 +80,16 @@ RSpec.describe Retail::Lastmile do
     expect(Retail::LastmileLabel.new(data.merge("nutrition" => {})).food?("Unknown")).to be(false)
   end
 
+  context "with a drink label" do
+    let(:name) { "Milk, 0.5 l" }
+
+    it "reads volume labels independently of grams" do
+      data["conversionMeasure"] = "L"
+      expect(read).to include(calories_per_100ml: 121, protein_per_100ml: 12)
+      expect(read).not_to have_key(:calories_per_100g)
+    end
+  end
+
   it "preserves units and refuses to turn nutrition by volume into nutrition by weight" do
     data["conversionMeasure"] = "L"
     expect(read).to include(package_volume_ml: 500, package_weight_grams: 500)

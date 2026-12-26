@@ -4,7 +4,7 @@ import { useRead } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Loading } from "../ui/controls"
-import { perHundred, type Food } from "./food"
+import { perHundred, labelUnit, type Food } from "./food"
 
 export function useDebounce<T>(input: T) {
   const [settled, set] = useState(input)
@@ -28,17 +28,19 @@ export function LabelValues({ values }: { values: Nutrition | null }) {
     </dl>
   )
 }
-export function Preview({ food, grams }: { food: Food; grams: number | null }) {
+export function Preview({ food, quantity }: { food: Food; quantity: number | null }) {
   const user = useAccount()
-  const settled = useDebounce(grams)
-  const valid = grams != null && grams === settled
+  const measure = labelUnit(food) === "ml" ? "millilitres" : "grams"
+  const settled = useDebounce(quantity)
+  const valid = quantity != null && quantity === settled
   const result = useRead<{ nutrition: Nutrition }>(
     user.id,
-    "items/" + food.id + "/nutrition?grams=" + grams,
-    valid && grams !== 100,
+    "items/" + food.id + "/nutrition?" + measure + "=" + quantity,
+    valid && quantity !== 100,
   )
-  if (!grams) return <p className="muted">Enter a positive amount with up to two decimal places.</p>
-  if (grams === 100) return <LabelValues values={perHundred(food)} />
+  if (!quantity)
+    return <p className="muted">Enter a positive amount with up to two decimal places.</p>
+  if (quantity === 100) return <LabelValues values={perHundred(food)} />
   if (!valid || result.isPending) return <Loading>Calculating portion…</Loading>
   if (result.error) return <Failure error={result.error} retry={result.refetch} />
   return <LabelValues values={result.data.nutrition} />

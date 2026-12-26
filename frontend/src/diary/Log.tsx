@@ -3,14 +3,14 @@ import { lazy, Suspense } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
 import { LabelValues } from "../foods/Preview"
-import { keys, type Nutrition } from "./model"
+import { portionLabel, keys, type Nutrition } from "./model"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useWrite, useRead } from "../api/client"
 import { Failure } from "../api/Failure"
 import { Preview } from "../foods/Preview"
-import type { Food } from "../foods/food"
+import { labelUnit, type Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
 import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
@@ -27,7 +27,7 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
       <h3>Latest entries for {date}</h3>
       {result.data.food_log_entries.map((entry) => (
         <p key={entry.id}>
-          {entryName(entry)} · {entry.grams} g
+          {entryName(entry)} · {portionLabel(entry)}
         </p>
       ))}
       {!result.data.food_log_entries.length && <p>No entries found</p>}
@@ -69,7 +69,7 @@ export function Log({ food, batch }: Source) {
   const [draft, setDraft] = useState<Draft>({
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
-    unit: "grams",
+    unit: !batch && labelUnit(food) === "ml" ? "millilitres" : "grams",
     quantity: "100",
   })
   const saved = useRef(false)
@@ -104,26 +104,27 @@ export function Log({ food, batch }: Source) {
             setDraft(draft)
             setDirty(true)
           }}
-          serving={food.serving_name}
+          serving={draft.unit === "millilitres" ? undefined : food.serving_name}
         />
       </fieldset>
       {result ? (
         <>
           <h2 aria-live="polite">
-            Your portion · {result.grams} g{draft.meal && " · " + mealName(draft.meal)}
+            Your portion · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+            {draft.meal && " · " + mealName(draft.meal)}
           </h2>
           {batch ? (
             <>
-              <Estimate batch={batch} grams={result.grams} />
+              <Estimate batch={batch} grams={result.quantity} />
             </>
           ) : (
-            <Preview food={food} grams={result.grams} />
+            <Preview food={food} quantity={result.quantity} />
           )}
         </>
       ) : (
         <p role="status">
           Enter a valid day and a positive quantity. Use at most two decimal places for the amount
-          and resulting grams.
+          and resulting portion.
         </p>
       )}
       <Failure error={request.error} />
@@ -133,7 +134,7 @@ export function Log({ food, batch }: Source) {
       </Button>
       {batch && result && (
         <Suspense fallback={<Loading />}>
-          <RecipeCost id={food.id} grams={result.grams} />
+          <RecipeCost id={food.id} grams={result.quantity} />
         </Suspense>
       )}
     </form>
@@ -149,7 +150,8 @@ export function Receipt({ day }: { day: string }) {
   return (
     <div role="status" className="row spread wrap receipt">
       <span>
-        {entryName(entry)} logged · {entry.grams} g · {amount(entry.nutrition?.calories, "kcal")}
+        {entryName(entry)} logged · {portionLabel(entry)} ·{" "}
+        {amount(entry.nutrition?.calories, "kcal")}
       </span>
       <Link
         className="icon-link"

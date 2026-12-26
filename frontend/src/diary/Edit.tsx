@@ -8,8 +8,8 @@ import { useAccount } from "../auth/session"
 import { Button, Confirm, Dialog, Loading, Unsaved } from "../ui/controls"
 import { SearchList } from "../foods/FoodPicker"
 import { LabelValues, Preview } from "../foods/Preview"
-import { positive, type Food } from "../foods/food"
-import { type Entry, entryName, amount } from "./model"
+import { positive, labelUnit, type Food } from "../foods/food"
+import { type Entry, entryName, amount, portionLabel } from "./model"
 import { changes } from "./change"
 import type { Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
@@ -44,11 +44,13 @@ export function Edit() {
 }
 function Editor({ entry, path }: { entry: Entry; path: string }) {
   const user = useAccount()
+  const originalUnit = entry.millilitres != null ? "millilitres" : "grams"
+  const original = entry.millilitres ?? entry.grams
   const [draft, update] = useState<Draft>({
     date: entry.eaten_on,
     meal: entry.meal ?? "",
-    unit: "grams",
-    quantity: String(entry.grams),
+    unit: originalUnit,
+    quantity: String(original),
   })
   const [confirm, setConfirm] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -56,11 +58,11 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const navigate = useNavigate()
   const saved = useRef(false)
   const body = changes(entry, draft, food)
-  const grams = positive(draft.quantity)
+  const quantity = positive(draft.quantity)
   const calories = entry.nutrition?.calories
   const estimate =
-    calories != null && grams && entry.grams > 0
-      ? Number(((calories * grams) / entry.grams).toFixed(2))
+    calories != null && quantity && original > 0
+      ? Number(((calories * quantity) / original).toFixed(2))
       : null
   const dirty = !body || !!Object.keys(body).length
   function finish(date: string) {
@@ -90,26 +92,33 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <legend className="sr">Update portion</legend>
           <PortionFields draft={draft} update={update} />
           {!body && (
-            <p role="status">Enter a valid day and a positive weight with up to two decimals.</p>
+            <p role="status">Enter a valid day and a positive amount with up to two decimals.</p>
           )}
           {food ? (
             <>
               <h3>Replace with {food.name}</h3>
-              <Preview food={food} grams={positive(draft.quantity)} />
-              <Button className="soft" onClick={() => setFood(undefined)}>
+              <Preview food={food} quantity={positive(draft.quantity)} />
+              <Button
+                className="soft"
+                onClick={() => {
+                  setFood(undefined)
+                  update({ ...draft, unit: originalUnit, quantity: String(original) })
+                }}
+              >
                 Keep original
               </Button>
             </>
           ) : (
-            grams && (
+            quantity && (
               <div aria-live="polite">
                 <small>
-                  Saved · {entry.grams} g · {amount(calories, "kcal")}
+                  Saved · {portionLabel(entry)} · {amount(calories, "kcal")}
                 </small>
-                {grams !== entry.grams && (
+                {quantity !== original && (
                   <p>
                     <strong>
-                      New · {grams} g · {amount(estimate, "kcal")}
+                      New · {quantity} {originalUnit === "grams" ? "g" : "ml"} ·{" "}
+                      {amount(estimate, "kcal")}
                     </strong>{" "}
                     (estimate)
                   </p>
@@ -145,12 +154,13 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       <details className="saved-nutrition">
         <summary>Original portion and nutrition</summary>
         <p>
-          {entry.grams} g · {entry.eaten_on} · {entry.meal ?? "Unassigned"}
+          {portionLabel(entry)} · {entry.eaten_on} · {entry.meal ?? "Unassigned"}
         </p>
         <LabelValues values={entry.nutrition} />
         <p className="small muted">
-          Changing the weight keeps the original nutrition per gram. Replacing the food uses its
-          current label.
+          Changing the amount keeps the original nutrition per{" "}
+          {originalUnit === "grams" ? "gram" : "millilitre"}. Replacing the food uses its current
+          label.
         </p>
       </details>
       {missing && <Button onClick={() => finish(entry.eaten_on)}>Refresh diary</Button>}
@@ -174,7 +184,11 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <SearchList
             active
             choose={(_, choice) => {
-              if (choice.id !== entry.item?.id) setFood(choice)
+              if (choice.id !== entry.item?.id) {
+                setFood(choice)
+                const unit = labelUnit(choice) === "ml" ? "millilitres" : "grams"
+                if (unit !== draft.unit) update({ ...draft, unit, quantity: "" })
+              }
               setPicking(false)
             }}
           />

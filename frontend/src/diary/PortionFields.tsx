@@ -59,7 +59,13 @@ export function PortionFields({
           </div>
         )}
         <Field
-          label={draft.unit === "grams" ? "Weight (g)" : "Number of servings"}
+          label={
+            draft.unit === "millilitres"
+              ? "Volume (ml)"
+              : draft.unit === "grams"
+                ? "Weight (g)"
+                : "Number of servings"
+          }
           inputMode="decimal"
           required
           value={draft.quantity}

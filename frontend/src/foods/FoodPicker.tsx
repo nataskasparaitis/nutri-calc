@@ -20,7 +20,7 @@ import { Log } from "../diary/Log"
 import { mealName } from "../diary/model"
 import { Button, Loading, Empty } from "../ui/controls"
 import { Pager } from "../ui/Pager"
-import { type Food, perHundred } from "./food"
+import { type Food, perHundred, labelUnit } from "./food"
 import { LabelValues } from "./Preview"
 import "./foods.css"
 
@@ -226,7 +226,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
       </div>
       {managing ? (
         <>
-          <h2>Per 100 g</h2>
+          <h2>Per 100 {labelUnit(food)}</h2>
           <LabelValues values={perHundred(food)} />
           <Manage food={food} go={go} />
         </>

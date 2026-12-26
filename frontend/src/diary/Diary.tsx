@@ -1,3 +1,4 @@
+import { portionLabel } from "./model"
 import { CopyAction } from "./CopyAction"
 import { RecipePhoto } from "../recipes/RecipePhoto"
 import { FoodPhoto } from "../foods/FoodPhoto"
@@ -141,7 +142,7 @@ function MealList({
                 <div>
                   <strong>{entryName(entry)}</strong>
                   <br />
-                  <small>{entry.grams} g</small>
+                  <small>{portionLabel(entry)}</small>
                   {missing(entry.nutrition) && (
                     <small className="missing">Missing {missing(entry.nutrition)}</small>
                   )}

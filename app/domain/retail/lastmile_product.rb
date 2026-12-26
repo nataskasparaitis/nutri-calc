@@ -25,7 +25,7 @@ class Retail::LastmileProduct
       image_url: (image if image.start_with?(IMAGE_ROOT)),
       price: Retail::LastmileOffer.new(@page, @product).read,
       review_quantity: size.empty?
-    }.compact.merge(size).merge(label.nutrients)
+    }.compact.merge(size).merge(label.nutrients(size))
   end
 
   private

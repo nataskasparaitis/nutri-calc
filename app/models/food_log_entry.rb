@@ -9,7 +9,9 @@ class FoodLogEntry < ApplicationRecord
 
   validates :meal, inclusion: { in: %w[breakfast lunch dinner snack] }, allow_nil: true
 
-  validates :grams, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
+  validates :millilitres, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }, allow_nil: true
+  validate :volume_portion, if: :millilitres?
+  validates :grams, unless: :millilitres?, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
   validates :eaten_on, presence: true
   validates :item, presence: { message: "must exist" }, if: -> { item_id.present? }
   validates :recipe, presence: { message: "must exist" }, if: -> { recipe_id.present? }
@@ -20,20 +22,32 @@ class FoodLogEntry < ApplicationRecord
   validate :recipe_belongs_to_user, if: :will_save_change_to_recipe_id?
 
   before_create :capture_nutrition, unless: :nutrition_snapshot?
-  before_update :capture_nutrition, if: -> { will_save_change_to_item_id? || will_save_change_to_recipe_id? }
+  before_update :capture_nutrition, if: :new_basis?
 
   def nutrition
     basis = {
       weight: nutrition_snapshot.fetch("weight").to_d,
       totals: nutrition_snapshot.fetch("totals").transform_values { |v| v&.to_d }
     }
-    Nutrition::Calculate.portion(basis, grams)
+    Nutrition::Calculate.portion(basis, millilitres || grams)
   end
 
   private
 
+  def new_basis?
+    will_save_change_to_item_id? || will_save_change_to_recipe_id? || millilitres_in_database.nil? != millilitres.nil?
+  end
+
+  def volume_portion
+    errors.add(:base, "Choose one portion measure") if grams
+    return if new_record? && nutrition_snapshot?
+    return unless new_basis?
+
+    errors.add(:millilitres, "requires a volume label") unless item&.volume_label?
+  end
+
   def capture_nutrition
-    basis = Nutrition::Calculate.for(source: item || recipe)
+    basis = millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item || recipe)
     self.nutrition_snapshot = {
       "weight" => basis[:weight].to_s,
       "totals" => basis[:totals].transform_values { |v| v&.to_s }
