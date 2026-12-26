@@ -18,6 +18,7 @@ class Retail::LastmileProduct
     raise Retail::Lastmile::Unsupported unless label.food?(name)
 
     size = quantity
+    size.merge!(Retail::PackWeight.read(name, size[:package_volume_ml]))
     image = @product["photoUrl"].to_s
     {
       external_id: code, source_url: @url, name: name, variant: name,

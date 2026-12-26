@@ -23,6 +23,7 @@ class Catalog::BarboraProduct
 
     unit = @data.expand(row["comparativeUnit"].to_h)["type"]
     pack = quantity(name, unit, row["netAmount"])
+    pack.merge!(Retail::PackWeight.read(name, pack[:package_volume_ml]))
     nutrients = label(row) if unit == "kg" && pack[:package_weight_grams]
     {
       source_url: @url, external_id: id, name: name, category: row["categoryPathUrl"],
