@@ -219,6 +219,40 @@ test("page and search links survive refresh, history and opening a portion", asy
   await expect(page).toHaveURL("/foods?date=2026-03-29&meal=lunch")
 })
 
+test("jumping to a food page validates input and preserves context", async ({ page }) => {
+  await page.goto("/foods?meal=lunch&search=Test+food")
+  await register(page)
+  const pager = page.getByRole("group", { name: "Pagination" })
+  const jump = pager.getByRole("button", { name: /Go to page/ })
+  if ((page.viewportSize()?.width ?? 0) > 900) {
+    await pager.getByRole("button", { name: "Page 5", exact: true }).click()
+    await expect(pager).toContainText("5 of 5")
+  }
+  await page.setViewportSize({ width: 320, height: 700 })
+  await jump.click()
+  const input = pager.getByRole("textbox", { name: "Go to page" })
+  await expect(input).toBeFocused()
+  for (const invalid of ["0", "6", "2.5", "2e0"]) {
+    await input.fill(invalid)
+    await input.press("Enter")
+    await expect(pager.getByRole("alert")).toBeVisible()
+  }
+  await input.press("Escape")
+  await expect(jump).toBeFocused()
+  await jump.click()
+  await input.fill("4")
+  await pager.getByRole("button", { name: "Go", exact: true }).click()
+  await expect(page).toHaveURL("/foods?meal=lunch&search=Test+food&page=4")
+  await expect(pager).toContainText("4 of 5")
+  await jump.click()
+  await input.fill("1")
+  await input.press("Enter")
+  await expect(page).toHaveURL("/foods?meal=lunch&search=Test+food")
+  await page.goBack()
+  await expect(pager).toContainText("4 of 5")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
 test("submitting a search resets pagination and preserves the meal", async ({ page }) => {
   await isolated(page)
   await page.goto("/foods?page=2&meal=lunch")
