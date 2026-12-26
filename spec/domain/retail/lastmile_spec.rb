@@ -71,6 +71,7 @@ RSpec.describe Retail::Lastmile do
     household = Retail::LastmileLabel.new(data.merge("hasNutritions" => false))
     expect(household.food?("Indaplovių tabletės")).to be(false)
     expect(Retail::LastmileLabel.new(data).food?("Pašaras katėms")).to be(false)
+    expect(Retail::LastmileLabel.new(data).food?("Visavertis sausas ėdalas kačiukams su vištiena")).to be(false)
   end
 
   it "allows produce with missing nutrients and never substitutes zero" do
