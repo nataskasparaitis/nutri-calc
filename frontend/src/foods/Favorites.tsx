@@ -2,6 +2,7 @@ import { Clock3, Heart, LayoutGrid, Repeat2 } from "lucide-react"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
 import { useAccount } from "../auth/session"
+import { FavoriteHeart } from "../ui/FavoriteHeart"
 import { Button } from "../ui/controls"
 import type { Food } from "./food"
 import { views, type View } from "./filters"
@@ -56,17 +57,13 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
     toggle.error && (toggle.error.status !== 400 || !saved) && toggle.error.status !== 404
   return (
     <>
-      <Button
-        className="heart"
-        aria-label="Favorite food"
-        aria-description={food.name}
-        aria-pressed={matches ? !!saved : undefined}
-        title={saved ? "Remove from favorites" : "Save to favorites"}
-        disabled={!matches || toggle.isPending}
-        onClick={() => toggle.mutate()}
-      >
-        <Heart size={20} fill={saved ? "currentColor" : "none"} />
-      </Button>
+      <FavoriteHeart
+        kind="food"
+        name={food.name}
+        saved={matches ? !!saved : undefined}
+        busy={toggle.isPending}
+        toggle={() => toggle.mutate()}
+      />
       {failed && (
         <small role="alert" className="error">
           Couldn't change favorite. Try again.

@@ -13,6 +13,7 @@ import { useAccount } from "../auth/session"
 import { Button, Dialog, Empty, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { type Recipe, recipesPath } from "./model"
+import { RecipeFavorite, useRecipeMemberships } from "./RecipeFavorite"
 import { RecipePhoto } from "./RecipePhoto"
 import "./recipes.css"
 
@@ -108,6 +109,13 @@ export function Recipes() {
   const query = new URLSearchParams({ page: String(page) })
   if (category) query.set("category", category)
   const results = useRead<Results>(user.id, path + "?" + query)
+  const own = results.data && "recipes" in results.data ? results.data.recipes : []
+  const saved =
+    results.data && "favorite_recipes" in results.data ? results.data.favorite_recipes : undefined
+  const check = useRecipeMemberships(logging ? [] : own)
+  const matches = saved
+    ? { memberships: Object.fromEntries(saved.map((f) => [f.recipe.id, f.id])) }
+    : check.data
   const available = results.data?.available_categories
   // A bookmark can outlive the last recipe in its category.
   if (category && available && !available.includes(category)) {
@@ -115,11 +123,7 @@ export function Recipes() {
     next.delete("category")
     return <Navigate to={{ search: next.toString() }} replace />
   }
-  const recipes = results.data
-    ? "recipes" in results.data
-      ? results.data.recipes
-      : results.data.favorite_recipes.map((f) => f.recipe)
-    : []
+  const recipes = saved?.map((f) => f.recipe) ?? own
   return (
     <div className="stack">
       <Collections active={favorites ? "favorites" : "mine"} />
@@ -128,6 +132,11 @@ export function Recipes() {
         <div className="stack">
           {results.isPending && <Loading>Loading recipes…</Loading>}
           <Failure error={results.error} retry={results.refetch} />
+          {check.error && !favorites && !logging && (
+            <Button className="plain" onClick={() => void check.refetch()}>
+              Retry favorite status
+            </Button>
+          )}
           {results.data && (
             <>
               {results.data.pagination.total_entries === 0 && (
@@ -144,7 +153,7 @@ export function Recipes() {
                     {category
                       ? "Choose another category or select Everything."
                       : favorites
-                        ? "Open a recipe and choose Favorite to save it here."
+                        ? "Tap the heart on a recipe to save it here."
                         : "Start a recipe, then add ingredients and a photo."}
                   </p>
                   {logging && !favorites && !category && <NewRecipe />}
@@ -164,6 +173,9 @@ export function Recipes() {
                       <RecipePhoto recipe={recipe} />
                       <h2>{recipe.name}</h2>
                     </Link>
+                    {!logging && (
+                      <RecipeFavorite id={recipe.id} name={recipe.name} page={matches ?? null} />
+                    )}
                     {!logging && recipe.user_id === user.id && (
                       <Button
                         className={recipe.image_url ? "edit-photo" : "soft"}

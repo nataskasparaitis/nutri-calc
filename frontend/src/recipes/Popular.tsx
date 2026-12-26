@@ -11,7 +11,7 @@ import { Empty, Loading, Button } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { pageNumber, withPage } from "../ui/pageParams"
 import { RecipePhoto } from "./RecipePhoto"
-import { RecipeFavorite } from "./RecipeFavorite"
+import { RecipeFavorite, useRecipeMemberships } from "./RecipeFavorite"
 import type { Recipe } from "./model"
 import "./recipes.css"
 
@@ -31,12 +31,7 @@ export function Popular() {
   query.set("per_page", "20")
   const result = useRead<Results>(id, "public_recipes?" + query, true, 0)
   const data = result.data
-  const ids = data?.recipes.map((r) => r.id).join(",")
-  const check = useRead<{ memberships: Record<number, number> }>(
-    id,
-    "users/" + id + "/favorite_recipes/membership?recipe_ids=" + ids,
-    !!ids,
-  )
+  const check = useRecipeMemberships(data?.recipes ?? [])
   const focused = useRef("")
   useEffect(() => {
     if (!data || !hash || focused.current === hash || result.isFetching) return
@@ -87,13 +82,12 @@ export function Popular() {
                         <RecipePhoto recipe={recipe} />
                         <h2>{recipe.name}</h2>
                       </Link>
-                      <div className="row wrap spread">
-                        <small>
-                          {recipe.favorite_count}{" "}
-                          {recipe.favorite_count === 1 ? "favorite" : "favorites"}
-                        </small>
-                        <RecipeFavorite id={recipe.id} page={check.data ?? null} />
-                      </div>
+                      <RecipeFavorite
+                        id={recipe.id}
+                        name={recipe.name}
+                        count={recipe.favorite_count}
+                        page={check.data ?? null}
+                      />
                     </article>
                   ))}
                 </div>

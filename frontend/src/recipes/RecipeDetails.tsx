@@ -77,7 +77,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
             <RecipePhoto recipe={recipe} small />
             <h1>{recipe.name}</h1>
           </div>
-          <RecipeFavorite id={recipe.id} />
+          <RecipeFavorite id={recipe.id} name={recipe.name} />
         </div>
         <LogPortionLink path={path} />
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}

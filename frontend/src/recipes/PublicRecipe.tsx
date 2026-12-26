@@ -63,7 +63,7 @@ export function PublicRecipe() {
                 <small>Public recipe</small>
                 <h1>{recipe.name}</h1>
               </div>
-              <RecipeFavorite id={recipe.id} />
+              <RecipeFavorite id={recipe.id} name={recipe.name} />
             </div>
             {user && recipe.ingredients.length > 0 && (
               <>
