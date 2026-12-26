@@ -20,6 +20,21 @@ RSpec.describe Items::Search do
     expect(results("cola 2010")).to be_empty
   end
 
+  it "accepts decimal litres or kilograms without losing literal name matches" do
+    drink = create(:item, name: "Coca-Cola Zero Zero Caffein", package_volume_ml: 1500)
+    create(:item, name: "Cola", package_volume_ml: 150)
+    fruit = create(:item, name: "Apples", package_weight_grams: 1250)
+    milk = create(:item, name: "Milk 1.5%", package_volume_ml: 500)
+    [ "cola 1.5", "cola 1,5", "cola 1.50", "cola 1500", "cola 1.5l" ].each do |q|
+      expect(results(q)).to eq([ drink ])
+    end
+    expect(results("apples 1,25")).to eq([ fruit ])
+    expect(results("milk 1.5")).to eq([ milk ])
+    expect(results("milk 1,5")).to eq([ milk ])
+    expect(results("1.5")).to contain_exactly(drink, milk)
+    expect(results("cola 1.501")).to be_empty
+  end
+
   it "ranks literal names ahead of shop aliases and counts each active result once" do
     other = create(:item, name: "A")
     create_list(:store_item, 2, item: other, original_name: "Lyd. sūrelis")
