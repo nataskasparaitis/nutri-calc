@@ -183,7 +183,9 @@ Choose **Other shops & Open Food Facts** or `bin/rails catalog:find_nutrition[ri
 to compare missing labels with other catalog products and look up verified barcodes.
 An exact barcode requires a compatible pack and explicit label unit. Similar names
 always need review. The job contacts [Open Food Facts](https://world.openfoodfacts.org/)
-for barcodes only, with caching and a shared one-second interval per worker process.
+for barcodes only. Shop workers share a five-second interval per process and cache results.
+Run one matching process per IP to stay within the [product request limit](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/)
+and use a local extract for bulk comparisons.
 To compare names without a barcode, optionally set `OFF_PRODUCTS_JSONL` to a local
 regional extract of the [Open Food Facts dataset](https://world.openfoodfacts.org/data)
 (one product object per line, uncompressed). Use a small subset such as Lithuania,
