@@ -183,6 +183,13 @@ See the [React workspace](frontend/README.md) for local setup, tests and build i
 
 ### Nutrition recovery
 
+Run `bin/rails catalog:recover_packs` to preview missing package dimensions before matching
+nutrition. Repeat with `APPLY=1` after inspecting the proposed weights and volumes.
+The food and every linked shop must agree on a single explicit package size.
+Known measurements, ambiguous ranges, loose weight prices and historical offers
+stay unchanged. Use `catalog:repair_packs` separately for explicit net weights on
+foods that already have a volume.
+
 Open the admin Catalog dashboard and choose **Missing nutrition** for a shop.
 Preview before applying. Nutrition recovery only visits linked products with gaps in the five tracked nutrients. A measured zero counts as known.
 The same checkpointed job runs with `bin/rails catalog:recover_nutrition[rimi]` and
