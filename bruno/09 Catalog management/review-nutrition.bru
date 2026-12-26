@@ -1,0 +1,33 @@
+meta {
+  name: Review a selected nutrition match
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/nutrition_matches/{{reviewId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"decision":"{{reviewDecision}}"}
+}
+
+script:pre-request {
+  const id = bru.getEnvVar("nutritionMatchId");
+  const decision = bru.getEnvVar("nutritionDecision");
+  if (!/^[1-9]\d*$/.test(id) || !["accept", "dismiss"].includes(decision)) {
+    bru.runner.skipRequest();
+  } else {
+    bru.setVar("reviewId", id);
+    bru.setVar("reviewDecision", decision);
+  }
+}
+
+tests {
+  test("Review a selected nutrition match", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().state).to.equal(bru.getVar("reviewDecision") === "accept" ? "accepted" : "dismissed");
+  });
+}

@@ -6,6 +6,8 @@ class NutritionMatch < ApplicationRecord
   belongs_to :item
   belongs_to :reviewer, class_name: "User", optional: true
 
+  scope :pending, -> { where(state: "pending").joins(:item).merge(Item.active) }
+
   def self.baseline_for(item)
     item.attributes.slice("name", "barcode", *HasPackage::FIELDS.map(&:to_s), *Item::LABEL_FIELDS.map(&:to_s)).as_json
   end

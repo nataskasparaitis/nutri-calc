@@ -19,6 +19,7 @@ Rails.application.routes.draw do
         post :refresh, on: :member
         resources :prices, only: %i[index create]
       end
+      resources :nutrition_matches, only: %i[index update]
       resources :catalog_runs, only: %i[index create show] do
         get :duplicates, on: :collection
         post :pause, on: :member
