@@ -32,3 +32,22 @@ test("filters the catalog, keeps a meal and resets on each collection", async ({
   await expect(filter).toHaveValue("bakery")
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test("Other foods follows the collection across desktop and phone", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/foods")
+  await login(page)
+  const small = (page.viewportSize()?.width ?? 0) < 960
+  const filter = page.getByRole("complementary", { name: "Categories" })
+  const option = (name: string) =>
+    small
+      ? filter.locator("option").filter({ hasText: name })
+      : filter.getByRole("button", { name, exact: true })
+  await expect(option("Other foods")).toHaveCount(1)
+  await expect(option("Alcohol & alcohol-free")).toHaveCount(1)
+  await page.getByRole("button", { name: "Recent", exact: true }).click()
+  await expect(page.getByText("Ruginė duona 100%_LT")).toBeVisible()
+  await expect(option("Other foods")).toHaveCount(0)
+  await page.getByRole("button", { name: "All foods", exact: true }).click()
+  await expect(option("Other foods")).toHaveCount(1)
+})

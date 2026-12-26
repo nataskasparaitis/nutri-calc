@@ -723,6 +723,7 @@ RSpec.describe "Api::V1::Items" do
       expect(response.parsed_body).to eq(
         "code" => 0,
         "items" => [],
+        "has_other_foods" => false,
         "pagination" => {
           "current_page" => 1, "total_pages" => 0, "total_entries" => 0, "per_page" => Paginate::DEFAULT_PER_PAGE
         }

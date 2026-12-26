@@ -6,11 +6,12 @@ RSpec.describe Items::Index do
   end
 
   it "returns serialized active items sorted by name, with pagination" do
-    banana = create(:item, name: "Banana")
+    banana = create(:item, name: "Banana", category: "produce")
     apple = create(:item, name: "Apple")
     create(:item, :deleted, name: "Avocado")
 
     expect(index).to eq(
+      has_other_foods: false,
       items: [ Items::Serialize.for(item: apple), Items::Serialize.for(item: banana) ],
       pagination: { current_page: 1, total_pages: 1, total_entries: 2, per_page: Paginate::DEFAULT_PER_PAGE }
     )

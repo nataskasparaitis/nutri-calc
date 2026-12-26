@@ -15,7 +15,7 @@ import {
 } from "lucide-react"
 import type { Categories } from "../ui/CategoryFilter"
 
-export const foodCategories = {
+export const departments = {
   produce: ["Fruit & vegetables", Apple],
   dairy: ["Dairy & eggs", Milk],
   bakery: ["Bread & bakery", Wheat],
@@ -24,9 +24,13 @@ export const foodCategories = {
   pantry: ["Pantry", Coffee],
   snacks: ["Sweets & snacks", Candy],
   drinks: ["Drinks", CupSoda],
-  alcohol: ["Alcoholic drinks", Wine],
+  alcohol: ["Alcohol & alcohol-free", Wine],
   prepared: ["Prepared foods", Soup],
   plant_based: ["Plant-based", Leaf],
   baby: ["Baby food", Baby],
+} satisfies Categories
+
+export const foodCategories = {
+  ...departments,
   other: ["Other foods", Package],
 } satisfies Categories

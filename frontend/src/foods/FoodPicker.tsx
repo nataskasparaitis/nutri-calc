@@ -1,5 +1,5 @@
 import { CategoryFilter } from "../ui/CategoryFilter"
-import { foodCategories } from "./categories"
+import { departments, foodCategories } from "./categories"
 import { asMeal, diaryQuery } from "../diary/portion"
 import { displayName, foodCount, foodSummary } from "./displayName"
 import { Barcode } from "./Barcode"
@@ -41,7 +41,10 @@ function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
     </span>
   )
 }
-type Results = ({ items: Food[] } | { favorite_items: Favorite[] }) & { pagination: Page }
+type Results = ({ items: Food[] } | { favorite_items: Favorite[] }) & {
+  pagination: Page
+  has_other_foods: boolean
+}
 export function SearchList({
   choose,
   active,
@@ -129,7 +132,11 @@ export function SearchList({
       </div>
       <div className={gallery ? "category-layout" : undefined}>
         {gallery && (
-          <CategoryFilter categories={foodCategories} value={category} choose={chooseCategory} />
+          <CategoryFilter
+            categories={results.data?.has_other_foods ? foodCategories : departments}
+            value={category}
+            choose={chooseCategory}
+          />
         )}
         <div>
           {waiting || results.isPending ? (
