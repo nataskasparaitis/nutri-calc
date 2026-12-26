@@ -229,7 +229,9 @@ test("an admin can label milk by volume and log and edit it in ml", async ({ pag
   await page.getByLabel("Label basis").selectOption("ml")
   await page.getByLabel("Energy (kcal)").fill("52")
   await page.getByRole("button", { name: "Save food" }).click()
-  await expect(page.getByRole("heading", { name: "Per 100 ml" })).toBeVisible()
+  // The editor already has “Nutrition per 100 ml” while the save is in flight.
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Per 100 ml", exact: true })).toBeVisible()
   await logout(page)
   await page.goto("/foods")
   await register(page)
