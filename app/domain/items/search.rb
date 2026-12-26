@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Items::Search
-  # Treat explicit sizes as constraints. A bare number can also be part of a name.
+  # Explicit sizes constrain the pack. A bare trailing number can also be part of a name.
   SIZE = /(?:\A| )(\d{1,7}(?:[.,]\d{1,5})?) *(kg|ml|g|l)(?= |\z)/i
   NUMBER = /(?:\A| )(\d{2,6}|\d{1,4}[.,]\d{1,5})\z/
 
@@ -9,61 +9,63 @@ class Items::Search
     @term = term.downcase
   end
 
-  def call
-    return Item.active.where(gtin: @term.rjust(14, "0")) if Items::Barcode.valid?(@term)
-    return Item.none if @term.length > 255 || @term.split.size > 24
+  def call(scope = Item.active)
+    return scope.where(gtin: @term.rjust(14, "0")) if Items::Barcode.valid?(@term)
+    return scope.none if ::Search::Phrase.too_long?(@term)
 
     if (size = SIZE.match(@term))
       amount = size[1].tr(",", ".").to_d
       unit = size[2]
       amount *= 1000 if %w[kg l].include?(unit)
       field = unit.end_with?("g") ? :package_weight_grams : :package_volume_ml
-      return names(Item.active.where(field => amount), @term.sub(SIZE, " ").squish)
+      return names(scope.where(field => amount), @term.sub(SIZE, " ").squish)
     end
 
-    if (number = NUMBER.match(@term))
-      # Bare decimals are litres or kilograms. Integers remain ml or grams.
-      value = number[1].tr(",", ".").to_d
-      decimal = number[1].match?(/[.,]/)
-      value *= 1000 if decimal
-      sized = Item.active.where(package_volume_ml: value).or(Item.active.where(package_weight_grams: value))
-      text = @term.sub(NUMBER, "").strip
-      ranked = if decimal
-        # Shop aliases may use either decimal separator, even without a structured pack.
-        keywords(Item.active, @term.sub(NUMBER) { |tail| tail.tr(".", ",") })
-          .or(keywords(Item.active, @term.sub(NUMBER) { |tail| tail.tr(",", ".") }).except(:order))
-      else
-        keywords(Item.active, @term)
-      end
-      by_size = text.empty? ? sized : keywords(sized, text)
-      return ranked.or(by_size.except(:order))
-    end
+    number = NUMBER.match(@term)
+    return with_number(scope, number[1]) if number
 
-    names(Item.active, @term)
+    names(scope, @term)
   end
 
   private
 
-  def names(scope, text)
-    return scope if text.empty?
-    matches = keywords(scope, text)
-    return matches unless text.match?(/\A[\p{L} ]{4,64}\z/) && !matches.exists?
+  def with_number(scope, number)
+    value = number.tr(",", ".").to_d
+    value *= 1000 if number.match?(/[.,]/)
+    sized = scope.where(package_volume_ml: value).or(scope.where(package_weight_grams: value))
+    text = @term.sub(NUMBER, "").strip
+    literal = containing_number(scope, number)
+    return literal.or(sized) if text.empty?
 
-    Items::SimilarNames.new(text).call(scope)
+    names(scope, text).merge(sized.or(literal))
   end
 
-  def keywords(scope, text)
-    title = scope
-    shops = StoreItem.all
-    text.split.uniq.each do |word|
-      token = word.sub(/\Alyd(?:ytas|\.)\z/, "lyd")
-      pattern = Sanitize::SearchPattern.for(token)
-      title = title.where("items.name LIKE ?", pattern)
-      shops = shops.where("store_items.original_name LIKE ?", pattern)
-    end
+  def containing_number(scope, number)
+    # NUMBER allows digits and one decimal separator only. Never round a
+    # measurement or accept 1500 as part of 15000.
+    pattern = "(^|[^0-9])#{number.sub(/[.,]/, '[.,]')}([^0-9]|$)"
+    shops = StoreItem.where("original_name REGEXP ?", pattern)
+    scope.where("items.name REGEXP ?", pattern).or(scope.where(id: shops.select(:item_id)))
+  end
+
+  # Very short fragments can match most of the catalog. Keep these in SQL.
+  def short_matches(scope, text)
+    pattern = Sanitize::SearchPattern.for(text)
     name = Item.arel_table[:name]
-    priority = Arel::Nodes::Case.new.when(name.eq(text)).then(0)
-      .when(name.matches(Sanitize::SearchPattern.for(text))).then(1).else(2)
-    title.or(scope.where(id: shops.select(:item_id))).order(priority)
+    aliases = StoreItem.where("original_name LIKE ?", pattern)
+    priority = Arel::Nodes::Case.new.when(name.eq(text)).then(0).when(name.matches(pattern)).then(1).else(2)
+    scope.where(name.matches(pattern)).or(scope.where(id: aliases.select(:item_id))).order(priority)
+  end
+
+  def names(scope, text)
+    return scope if text.empty?
+    return short_matches(scope, text) if text.length <= 2
+
+    ranking = ::Search::Ranking.new(text)
+    ranking.collect(scope)
+    # Search the labels directly. The final scope enforces active items,
+    # category and size without a catalog-wide join on every keystroke.
+    ranking.collect(StoreItem.all, field: :original_name, key: :item_id, secondary: true)
+    ranking.apply(scope)
   end
 end

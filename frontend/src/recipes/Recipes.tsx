@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
+import { CollectionSearch } from "./RecipeSearch"
 import { Collections, NewRecipe, RecipeCategories } from "./Collections"
 import { categoryFrom } from "../ui/CategoryFilter"
 import { recipeCategories } from "./categories"
@@ -108,6 +109,8 @@ export function Recipes() {
   const path = favorites ? "users/" + user.id + "/favorite_recipes" : recipesPath(user.id)
   const query = new URLSearchParams({ page: String(page) })
   if (category) query.set("category", category)
+  const term = params.get("search")?.trim() ?? ""
+  if (term) query.set("search", term)
   const results = useRead<Results>(user.id, path + "?" + query)
   const own = results.data && "recipes" in results.data ? results.data.recipes : []
   const saved =
@@ -130,6 +133,7 @@ export function Recipes() {
       <div className="category-layout">
         <RecipeCategories value={category} available={available ?? []} />
         <div className="stack">
+          <CollectionSearch key={path + ":" + term} search={term} />
           {results.isPending && <Loading>Loading recipes…</Loading>}
           <Failure error={results.error} retry={results.refetch} />
           {check.error && !favorites && !logging && (
@@ -139,7 +143,12 @@ export function Recipes() {
           )}
           {results.data && (
             <>
-              {results.data.pagination.total_entries === 0 && (
+              {results.data.pagination.total_entries === 0 && term && (
+                <Empty title="No recipes found">
+                  <p>Try a shorter search or clear it to see the collection.</p>
+                </Empty>
+              )}
+              {results.data.pagination.total_entries === 0 && !term && (
                 <Empty
                   title={
                     category

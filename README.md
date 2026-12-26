@@ -71,9 +71,25 @@ Public catalog reads are available without signing in. Personal resources requir
 - Retiring a recipe or item hides it from active lists. Existing logs retain their nutrition and can still display source details.
 - Successful JSON responses have code 0. Deletion returns 204. Invalid input returns 400, unauthenticated access 401, a different user's path 403 and missing or inaccessible records 404.
 
-## Nutrition and tracking
+## Search
 
-Use `GET /items?search=milk` to search foods and linked shop names. Words can be out of order or omit Lithuanian accents. Try `cola 2l`, `cola 2,0 l`, `cola 2000` or `varske 200g`. A trailing number can be a name token, grams or millilitres. An explicit unit filters the package total. Letter-only misses can return close spellings. Valid barcodes use exact GTIN lookup.
+Use `GET /items?search=piknik` for foods and linked shop names. The same `search`
+parameter searches recipe names and descriptions on `/users/:user_id/recipes`,
+`/users/:user_id/favorite_recipes` and `/public_recipes`. Each list keeps its
+visibility rules and filters. Results are ranked before pagination.
+
+- Exact names and whole words come first, followed by partial and close spellings.
+  Spaces, hyphens and Lithuanian accents are optional in names. For example,
+  `piknik` finds PIK-NIK before Pikniko. Word order can vary.
+- Words of 4–64 letters can match a nearby spelling even when a literal result
+  exists. Trigram overlap, adjacent swaps and a limit on edits reduce false matches.
+- For foods, an explicit unit constrains the package total and dimension.
+  Try `varske 200g`, `cola 2l` or `cloa 2,0 l`. A trailing number such as
+  `2000` or `1.5` can match a literal number or a pack size. Integers mean
+  grams or millilitres and decimals mean kilograms or litres. Measurements
+  and valid GTIN barcodes are never typo-corrected.
+
+## Nutrition and tracking
 
 Use `GET /items/:id/nutrition?grams=125` for a weighed portion. Energy is in kcal. Fat, carbohydrate, protein and salt are in grams.
 

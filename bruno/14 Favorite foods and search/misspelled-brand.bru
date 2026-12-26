@@ -1,0 +1,24 @@
+meta {
+  name: Find a misspelled brand with a decimal size
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?search=piknki {{searchToken}} 0.5
+  body: none
+  auth: none
+}
+
+params:query {
+  search: piknki {{searchToken}} 0.5
+}
+
+tests {
+  test("Find a misspelled brand with a decimal size", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().items.map(row => row.id);
+    expect(ids).to.include(Number(bru.getVar("itemId")));
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}

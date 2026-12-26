@@ -43,6 +43,7 @@ class Api::V1::Users::RecipesController < ApplicationController
       user: Current.user,
       user_id: params.expect(:user_id),
       category: params.permit(:category)[:category],
+      search: params.permit(:search)[:search],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

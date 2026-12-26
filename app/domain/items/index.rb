@@ -7,10 +7,11 @@ class Items::Index
 
   def run
     term = Sanitize::Text.for(search)
-    scope = term.present? ? Items::Search.new(term).call : Item.active
+    scope = Item.active.in_category(category)
+    scope = Items::Search.new(term).call(scope) if term.present?
 
     result = Paginate.for(
-      scope: Items::Popularity.apply(scope.in_category(category)).order(:name, :id),
+      scope: Items::Popularity.apply(scope).order(:name, :id),
       page: page,
       per_page: per_page
     )

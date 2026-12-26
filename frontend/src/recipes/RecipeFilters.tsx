@@ -3,12 +3,13 @@ import { recipeCategories } from "./categories"
 import { NutritionFilters, limits } from "./NutritionFilters"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { X, Search, Plus, FilterX } from "lucide-react"
+import { RecipeSearch } from "./RecipeSearch"
+import { X, Plus, FilterX } from "lucide-react"
 import { cache, useRead } from "../api/client"
 import { useAccount } from "../auth/session"
 import { SearchList } from "../foods/FoodPicker"
 import type { Food } from "../foods/food"
-import { Button, Dialog, Field } from "../ui/controls"
+import { Button, Dialog } from "../ui/controls"
 import { diaryQuery } from "../diary/portion"
 import { withPage } from "../ui/pageParams"
 
@@ -44,23 +45,7 @@ export function RecipeFilters() {
   }
   return (
     <div className="stack">
-      <form
-        className="row wrap filter-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          apply(ids)
-        }}
-      >
-        <Field
-          label="Name or description"
-          type="search"
-          value={term}
-          maxLength={191}
-          onChange={(e) => set(e.target.value)}
-        />
-        <Button icon={Search} type="submit">
-          Search
-        </Button>
+      <RecipeSearch term={term} setTerm={set} submit={() => apply(ids)}>
         <Button
           icon={Plus}
           className="soft"
@@ -69,7 +54,7 @@ export function RecipeFilters() {
         >
           Must include…
         </Button>
-      </form>
+      </RecipeSearch>
       <div className="row wrap">
         <NutritionFilters params={params} apply={(next) => apply(ids, next)} />
       </div>

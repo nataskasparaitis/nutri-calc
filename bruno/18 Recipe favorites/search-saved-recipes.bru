@@ -1,0 +1,24 @@
+meta {
+  name: Search saved recipe names with a typo
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_recipes?search=apkpeas
+  body: none
+  auth: none
+}
+
+params:query {
+  search: apkpeas
+}
+
+tests {
+  test("Search saved recipe names with a typo", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().favorite_recipes.map(row => row.recipe.id);
+    expect(ids).to.include(Number(bru.getVar("recipeId")));
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}
