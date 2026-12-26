@@ -15,5 +15,12 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().matches).to.be.an("array");
     expect(res.getBody().pagination.current_page).to.equal(1);
+    for (const match of res.getBody().matches) {
+      if (match.reason === "different_pack") {
+        expect(match.source).to.equal("catalog");
+        expect(match.source_pack).to.be.an("object");
+        expect(match.source_unit).to.equal(match.unit);
+      }
+    }
   });
 }
