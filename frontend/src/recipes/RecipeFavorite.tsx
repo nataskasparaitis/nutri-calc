@@ -1,14 +1,26 @@
 import { Link, useLocation } from "react-router-dom"
 import { useContext } from "react"
-import { Account } from "../auth/session"
-import { Heart } from "lucide-react"
+import { FavoriteHeart } from "../ui/FavoriteHeart"
 import { useMutation } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
 import { Button } from "../ui/controls"
-import { useAccount } from "../auth/session"
+import { Account, useAccount } from "../auth/session"
 
-type Props = { id: number; page?: { memberships: Record<number, number> } | null }
-export function RecipeFavorite({ id, page }: Props) {
+type Matches = { memberships: Record<number, number> }
+type Props = { id: number; name: string; count?: number; page?: Matches | null }
+
+export function useRecipeMemberships(recipes: { id: number }[]) {
+  const { id } = useAccount()
+  const ids = recipes.map((r) => r.id).join(",")
+  return useRead<Matches>(
+    id,
+    "users/" + id + "/favorite_recipes/membership?recipe_ids=" + ids,
+    !!ids,
+  )
+}
+
+export function RecipeFavorite(props: Props) {
+  const { id } = props
   const user = useContext(Account)
   const { search } = useLocation()
   const query = new URLSearchParams(search)
@@ -19,9 +31,9 @@ export function RecipeFavorite({ id, page }: Props) {
         Sign in to favorite
       </Link>
     )
-  return <SavedRecipe key={id} id={id} page={page} />
+  return <SavedRecipe key={id} {...props} />
 }
-function SavedRecipe({ id, page }: Props) {
+function SavedRecipe({ id, name, count, page }: Props) {
   const user = useAccount()
   const path = "users/" + user.id + "/favorite_recipes"
   const check = useRead<{ favorite_id: number | null }>(
@@ -52,15 +64,14 @@ function SavedRecipe({ id, page }: Props) {
     )
   return (
     <>
-      <Button
-        className="soft"
-        aria-pressed={!!favorite}
-        disabled={(page === undefined ? !check.data : !page) || toggle.isPending}
-        onClick={() => toggle.mutate()}
-      >
-        <Heart size={18} fill={favorite ? "currentColor" : "none"} />
-        {favorite ? "Remove favorite" : "Favorite"}
-      </Button>
+      <FavoriteHeart
+        kind="recipe"
+        name={name}
+        count={count}
+        saved={(page === undefined ? check.data : page) ? !!favorite : undefined}
+        busy={toggle.isPending}
+        toggle={() => toggle.mutate()}
+      />
       {toggle.error &&
         !(toggle.error.status === 400 && favorite) &&
         toggle.error.status !== 404 && (

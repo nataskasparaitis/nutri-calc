@@ -292,20 +292,6 @@ main.container:has(> .food-screen) {
   padding-right: 3rem;
   margin-bottom: 0;
 }
-.btn.heart {
-  background: white;
-  color: var(--green-dark);
-  padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  width: 44px;
-  min-height: 44px;
-  flex-shrink: 0;
-}
-.btn.heart[aria-pressed="true"] {
-  color: #a83053;
-  background: #fff2f5;
-}
 .food-card .heart {
   position: absolute;
   right: 0.25rem;

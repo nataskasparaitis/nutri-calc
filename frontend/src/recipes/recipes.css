@@ -44,7 +44,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.4rem 0.8rem;
   }
-  .recipe-card .btn {
+  .recipe-card .btn:not(.heart) {
     padding-inline: 0.75rem;
   }
 }
@@ -74,6 +74,21 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
 }
+.recipe-card,
+.popular-grid article {
+  position: relative;
+}
+.recipe-card .heart,
+.popular-grid .heart {
+  position: absolute;
+  right: 0.45rem;
+  top: 0.45rem;
+  box-shadow: 0 1px 5px #25403220;
+}
+.popular-grid .heart {
+  top: 1.35rem;
+  right: 1.35rem;
+}
 .popular-grid article {
   display: flex;
   flex-direction: column;
@@ -92,8 +107,22 @@
   .popular-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .popular-grid article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 0.7rem;
+    gap: 0.6rem;
+  }
+  .popular-grid .heart {
+    position: static;
+    box-shadow: none;
+  }
+  .popular-grid [role="alert"] {
+    grid-column: 1/-1;
+  }
   .popular-grid .recipe-link {
-    grid-template-columns: 5rem minmax(0, 1fr);
+    grid-template-columns: min(4.5rem, 27%) minmax(0, 1fr);
     align-items: center;
   }
   .popular-grid .recipe-photo {
