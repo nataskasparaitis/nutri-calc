@@ -11,7 +11,7 @@ class Api::V1::CatalogRunsController < Api::V1::CatalogController
     scope = CatalogRun.includes(:store).order(id: :desc)
     active = scope.where(state: %w[queued running paused])
     recent = scope.where(state: %w[completed cancelled]).limit(12)
-    respond({ runs: (active + recent).map(&:details) })
+    respond({ runs: (active + recent).map(&:details), pending_nutrition: NutritionMatch.pending.count })
   end
 
   def show

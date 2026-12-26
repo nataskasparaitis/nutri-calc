@@ -189,3 +189,10 @@ regional extract of the [Open Food Facts dataset](https://world.openfoodfacts.or
 (one product object per line, uncompressed). Use a small subset such as Lithuania,
 as the index is held in memory per active shop. Retain attribution and follow
 [ODbL](https://opendatacommons.org/licenses/odbl/) for reused data.
+
+From **Catalog dashboard → Review nutrition**, compare the two labels, check the
+source and pack, then fill missing values or dismiss the suggestion. Known values
+stay unchanged. A change to the target or the suggested catalog label blocks
+acceptance. The API exposes the queue at `GET /api/v1/nutrition_matches` and
+takes `{"decision":"accept"}` or `{"decision":"dismiss"}` at
+`PATCH /api/v1/nutrition_matches/:id`. Both calls require an administrator.
