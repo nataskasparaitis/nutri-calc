@@ -205,6 +205,22 @@ regional extract of the [Open Food Facts dataset](https://world.openfoodfacts.or
 as the index is held in memory per active shop. Retain attribution and follow
 [ODbL](https://opendatacommons.org/licenses/odbl/) for reused data.
 
+### Prepare a regional extract
+
+Set `OFF_PRODUCTS_JSONL=tmp/regional-facts.jsonl` in the environment of the command
+and workers. Run `bin/rails catalog:download_facts` from the project root with curl
+installed. Allow space for the global gzip file (over 14 GB in December 2026),
+any previous download and the compact extract. The task streams local rows and
+keeps Lithuania by default. To include nearby markets set
+`OFF_MARKETS=en:lithuania,en:latvia,en:estonia,en:poland`. To reuse a local
+JSONL or JSONL.gz download, set `OFF_DUMP` to its path and run
+`bin/rails catalog:extract_facts`. Extraction replaces the regional file only
+after a successful pass with usable labels. Neither task changes foods.
+
+Preview `bin/rails catalog:find_nutrition` with the extract configured, then run
+with `APPLY=1` to queue name matches for review. A similar name alone never
+authorizes a fill. Retain the Open Food Facts attribution on derivative data.
+
 From **Catalog dashboard → Review nutrition**, compare the two labels, check the
 source and pack, then fill missing values or dismiss the suggestion. Known values
 stay unchanged. A change to the target or the suggested catalog label blocks

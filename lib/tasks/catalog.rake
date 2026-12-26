@@ -1,6 +1,24 @@
 # frozen_string_literal: true
 
 namespace :catalog do
+  desc "Download the Open Food Facts bulk export and prepare a regional extract"
+  task :download_facts do
+    dump = ENV.fetch("OFF_DUMP", "tmp/openfoodfacts-products.jsonl.gz")
+    sh "curl", "--fail", "--location", "--proto", "=https", "--retry", "3",
+      "--user-agent", "NutriCalc/1.0 (https://github.com/nataskasparaitis/nutri-calc)",
+      "--output", "#{dump}.part", "https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz"
+    File.rename("#{dump}.part", dump)
+    Rake::Task["catalog:extract_facts"].invoke
+  end
+
+  desc "Stream an existing Open Food Facts JSONL or JSONL.gz file into a regional extract"
+  task extract_facts: :environment do
+    extract = Catalog::RegionalFacts.new(markets: ENV.fetch("OFF_MARKETS", "en:lithuania"))
+    result = extract.extract(ENV.fetch("OFF_DUMP", "tmp/openfoodfacts-products.jsonl.gz"),
+      ENV.fetch("OFF_PRODUCTS_JSONL", "tmp/regional-facts.jsonl"))
+    puts JSON.pretty_generate(result)
+  end
+
   desc "Discover new groceries for one source or all. Set ADMIN_EMAIL and use APPLY=1 to publish"
   task :import, [ :source ] => :environment do |_, args|
     Catalog::Command.start("import", args[:source])
