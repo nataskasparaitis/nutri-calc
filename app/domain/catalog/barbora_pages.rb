@@ -2,7 +2,13 @@
 
 class Catalog::BarboraPages
   ROOT = "https://barbora.lt/sitemap-categories.xml"
-  CATEGORY = %r{\Ahttps://barbora\.lt/c/(?:4X7M|8ES4|JZV8|KP8A|KVGA|Z1ZC|2CAG|3MVR|ASL0|KS2A|BXX1|G4H5|J0X8|MBOZ|RJP2)/[\w-]+(?:/[\w-]+)?(?:\?page=\d{1,3})?\z}
+  CATEGORY = %r{\Ahttps://barbora\.lt/c/(?:4X7M|8ES4|JZV8|KP8A|KVGA|Z1ZC|2CAG|3MVR|ASL0|KS2A|BXX1|G4H5|J0X8|MBOZ|RJP2|0NJH|9HTJ|PKOV|WGUQ)/[\w-]+(?:/[\w-]+)?(?:\?page=\d{1,3})?\z}
+
+  def self.grocery?(row)
+    return true if row["isAlcohol"] == false
+
+    row["isAlcohol"] == true && %r{\Ac/[\w-]+/gerimai/(?:alus|vynas|sidras-ir-kokteiliai|stiprieji-alkoholiniai-gerimai)(?:/|\z)}.match?(row["categoryPathUrl"])
+  end
 
   def initialize
     @client = Retail::Client.new(self)
@@ -40,7 +46,7 @@ class Catalog::BarboraPages
   end
 
   def product(row, root)
-    return unless row["status"] == "active" && row["isAlcohol"] == false && row["id"].to_s.match?(/\A\d{1,40}\z/)
+    return unless row["status"] == "active" && self.class.grocery?(row) && row["id"].to_s.match?(/\A\d{1,40}\z/)
     return unless row["categoryPathUrl"].to_s.split("/").drop(2).first(root.split("/").size - 5) == root.split("/").drop(5)
     return unless row["title"].present? && row["url"].to_s.match?(/\A[\w-]+\z/)
 

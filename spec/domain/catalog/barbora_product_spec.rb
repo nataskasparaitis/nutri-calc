@@ -54,6 +54,8 @@ RSpec.describe Catalog::BarboraProduct do
     expect(read).to be_nil
     item[:isAlcohol] = true
     expect(read).to be_nil
+    item.merge!(title: name, categoryPathUrl: "c/XYZ/gerimai/alus")
+    expect(read).to include(package_volume_ml: 500)
     broken = page
     broken.at_css("div").remove
     expect { described_class.new(broken, url).read }.to raise_error(Retail::Client::Failure)

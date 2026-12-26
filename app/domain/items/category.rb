@@ -12,7 +12,7 @@ class Items::Category
     "pantry" => %w[bakaleja],
     "snacks" => %w[saldumynai-ir-uzkandziai],
     "drinks" => %w[gerimai],
-    "alcohol" => %w[alkoholiniai-ir-nealkoholiniai-gerimai],
+    "alcohol" => %w[alkoholiniai-ir-nealkoholiniai-gerimai alcohol],
     "prepared" => %w[rimi-konditerija-ir-kulinarija],
     "baby" => %w[vaiku-ir-kudikiu-prekes kudikiu-ir-vaiku-prekes],
     "plant_based" => %w[augaliniai-produktai]

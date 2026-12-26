@@ -1,0 +1,17 @@
+meta {
+  name: Retire the sample bottle
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/items/{{bottleId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Retire the sample bottle", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
