@@ -6,7 +6,7 @@ import { pageNumber, withPage } from "../ui/pageParams"
 import { Collections, RecipeCategories } from "./Collections"
 import { categoryFrom } from "../ui/CategoryFilter"
 import { recipeCategories } from "./categories"
-import { ImagePlus, Plus } from "lucide-react"
+import { ImagePlus, Pencil, Plus } from "lucide-react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { externalImage } from "../api/external"
 import { Failure } from "../api/Failure"
@@ -183,13 +183,13 @@ export function Recipes() {
                     </Link>
                     {!logging && recipe.user_id === user.id && (
                       <Button
-                        className="soft"
+                        className={recipe.image_url ? "edit-photo" : "soft"}
+                        icon={recipe.image_url ? Pencil : ImagePlus}
                         aria-label={
                           (recipe.image_url ? "Edit photo" : "Add photo") + " for " + recipe.name
                         }
                         onClick={() => setEditing(recipe)}
                       >
-                        <ImagePlus size={18} />
                         {recipe.image_url ? "Edit photo" : "Add photo"}
                       </Button>
                     )}
