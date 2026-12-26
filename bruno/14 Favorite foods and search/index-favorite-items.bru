@@ -23,5 +23,8 @@ tests {
     expect(body.available_categories).to.include(body.favorite_items[0].item.category);
     expect(body.favorite_items.map(row => row.id)).to.include(Number(bru.getVar("favoriteId")));
     expect(body.pagination.current_page).to.equal(1);
+    const counts = body.favorite_items.map(row => row.item.favorite_count);
+    counts.forEach(count => expect(count).to.be.at.least(1));
+    expect(counts).to.deep.equal([...counts].sort((a, b) => b - a));
   });
 }

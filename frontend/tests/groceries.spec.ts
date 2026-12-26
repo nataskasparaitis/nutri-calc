@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { isolated, register, bread } from "./helpers"
+import { isolated, register, bread, oats } from "./helpers"
 
 test("grocery list owner can create, rename and confirm deletion", async ({ page }) => {
   await isolated(page)
@@ -189,8 +189,7 @@ test("linking groceries preserves free text and catches edits by another member"
     await member.reload()
     for (const p of [member, page]) {
       await p.getByRole("button", { name: "Link product to Our loaf" }).click()
-      await p.getByLabel("Search foods").fill("Ruginė duona 100%_")
-      await p.getByRole("button", { name: /Ruginė/ }).click()
+      await bread(p)
     }
     await page.getByLabel("Quantity").fill("1,2")
     await expect(page.getByText("Save link")).toBeDisabled()
@@ -204,7 +203,7 @@ test("linking groceries preserves free text and catches edits by another member"
     await expect(amount).toHaveValue("2")
     await amount.fill("500")
     await member.getByText("Choose another product").click()
-    await member.getByRole("button", { name: /Avižiniai/ }).click()
+    await oats(member)
     await expect(amount).toHaveValue("")
     await expect(member.getByText("Save link")).toBeDisabled()
     await amount.fill("3")
@@ -229,7 +228,7 @@ test("replacing 500 grams with a different product never saves 500 packs", async
   await btn("Create list").click()
   await addItem(page, "Breakfast")
   await btn("Link product to Breakfast").click()
-  await page.getByRole("button", { name: /Avižiniai/ }).click()
+  await oats(page)
   const unit = page.getByRole("combobox", { name: "Unit", exact: true })
   const amount = page.getByLabel("Quantity")
   await unit.selectOption("grams")

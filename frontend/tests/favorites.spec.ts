@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { isolated, register, logout, bread } from "./helpers"
+import { isolated, register, logout, bread, login } from "./helpers"
 test("favorite foods stay personal across lists and reuse the portion editor", async ({ page }) => {
   await isolated(page)
   await page.goto("/foods?date=2026-03-16&meal=lunch")
@@ -15,7 +15,7 @@ test("favorite foods stay personal across lists and reuse the portion editor", a
   await button("Search all foods").click()
   await bread(page)
   await expect(page.getByRole("heading", { name: /Ruginė/ })).toBeVisible()
-  const heart = button("Favorite food")
+  const heart = page.getByRole("button", { name: /^Favorite food\b/ })
   await expect(heart).toBeEnabled()
   await heart.click()
   await expect(heart).toHaveAttribute("aria-pressed", "true")
@@ -64,7 +64,7 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
       ).ok(),
     ).toBe(true)
   await page.goto("/foods?view=favorites&page=2")
-  const heart = page.getByRole("button", { name: "Favorite food", exact: true })
+  const heart = page.getByRole("button", { name: /^Favorite food\b/ })
   await expect(heart).toHaveAttribute("aria-pressed", "true")
   const choices = page.getByRole("complementary", { name: "Categories" }).locator("option")
   const expected = new Set(items.map((item: { category: string }) => item.category))
@@ -74,10 +74,61 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
       await choices.evaluateAll((options) => options.map((node) => node.getAttribute("value"))),
     ),
   ).toEqual(new Set(["", ...expected]))
+  const removed = await heart.getAttribute("aria-description")
+  const food = items.find((item: { name: string }) => item.name === removed)
   await heart.click()
   await expect(page.getByText("Page unavailable")).toBeVisible()
   await page.getByRole("button", { name: "Previous" }).click()
   await expect(heart).toHaveCount(20)
-  await page.goto("/foods/" + items[0].id)
+  await page.goto("/foods/" + food.id)
   await expect(heart).toHaveAttribute("aria-pressed", "false")
+})
+
+test("food counts start at one, follow saves across accounts and sort the current results", async ({
+  page,
+}, info) => {
+  await isolated(page)
+  const name = "ZZZ ingredient " + (info.project.name === "desktop" ? 1 : 2)
+  const url = "/foods?search=ZZZ+ingredient"
+  await page.goto(url)
+  const account = await register(page)
+  const hearts = page.getByRole("button", {
+    name: /^Favorite food\b/,
+    description: new RegExp("^(ZZZ ingredient 0|" + name + ")$"),
+  })
+  const heart = page.getByRole("button", { name: /^Favorite food\b/, description: name })
+  await expect(heart).toBeEnabled()
+  await expect(heart).toHaveText("")
+  await expect(heart.locator("svg")).toHaveAttribute("fill", "none")
+  await expect(hearts.first()).toHaveAttribute("aria-description", "ZZZ ingredient 0")
+  await heart.click()
+  await expect(heart).toHaveAccessibleName("Favorite food, 1 favorite")
+  await expect(heart).toHaveText("1")
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await expect(hearts.first()).toHaveAttribute("aria-description", name)
+  await logout(page)
+
+  await page.goto(url)
+  await register(page)
+  await expect(heart).toHaveAttribute("aria-pressed", "false")
+  await expect(heart).toHaveText("1")
+  await expect(heart.locator("svg")).toHaveAttribute("fill", "none")
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  const detail = page.getByRole("button", { name: /^Favorite food\b/ })
+  await expect(detail).toHaveText("1")
+  await detail.click()
+  await expect(detail).toHaveAccessibleName("Favorite food, 2 favorites")
+  await expect(detail).toHaveAttribute("aria-pressed", "true")
+  await detail.click()
+  await expect(detail).toHaveText("1")
+  await expect(detail).toHaveAttribute("aria-pressed", "false")
+  await logout(page)
+
+  await page.goto(url)
+  await login(page, account)
+  await heart.click()
+  await expect(heart).toHaveAttribute("aria-pressed", "false")
+  await expect(heart).toHaveText("")
+  await expect(hearts.first()).toHaveAttribute("aria-description", "ZZZ ingredient 0")
 })

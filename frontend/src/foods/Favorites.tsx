@@ -49,8 +49,17 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
         : api(path, { method: "POST", body: { item_id: food.id } }),
     onSettled: (_, error) =>
       cache.invalidateQueries({
-        predicate: (q) =>
-          q.queryKey[0] === id && (String(q.queryKey[1]).startsWith(path) || error?.status === 404),
+        predicate: ({ queryKey: [account, key] }) => {
+          if (account !== id) return false
+          const url = String(key)
+          return (
+            error?.status === 404 ||
+            url.startsWith(path) ||
+            url.startsWith("items?") ||
+            url === "items/" + food.id ||
+            url.startsWith("users/" + id + "/items/")
+          )
+        },
       }),
   })
   const failed =
@@ -59,6 +68,7 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
     <>
       <FavoriteHeart
         kind="food"
+        count={food.favorite_count}
         name={food.name}
         saved={matches ? !!saved : undefined}
         busy={toggle.isPending}

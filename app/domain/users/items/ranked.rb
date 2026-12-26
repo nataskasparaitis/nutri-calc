@@ -9,13 +9,14 @@ class Users::Items::Ranked
     usage = user.food_log_entries.where.not(item_id: nil).group(:item_id)
       .select("item_id, MAX(eaten_on) AS last_day, COUNT(*) AS uses_count")
     collection = Item.active.joins("INNER JOIN (#{usage.to_sql}) AS food_usage ON food_usage.item_id = items.id")
-    scope = collection.in_category(category)
+    # Keep personal history in its natural order when browsing Everything.
+    scope = ::Items::Popularity.apply(collection.in_category(category), rank: category.present?)
     scope = scope.order("food_usage.uses_count DESC") if frequent
     scope = scope.order("food_usage.last_day DESC", id: :desc)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
     ::Items::Category.filters_for(collection).merge(
-      items: result[:records].map { |item| ::Items::Serialize.for(item: item) },
+      items: result[:records].map { |item| ::Items::Serialize.with_favorites(item) },
       pagination: result[:pagination]
     )
   end

@@ -15,6 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.favorite_item.item.favorite_count).to.equal(1);
     expect(body.favorite_item.item.id).to.equal(Number(bru.getVar("itemId")));
   });
 }

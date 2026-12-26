@@ -107,7 +107,13 @@ test("gallery and price picker show only known values and preserve distinct weig
   const olives = "Alyvuogės KALAMATA su kauliukais 300g/175g"
   const items = [
     { id: 1, name: nuts + ", 300g", package_weight_grams: 300, calories_per_100g: 603 },
-    { id: 2, name: olives, package_weight_grams: 175, calories_per_100g: 114 },
+    {
+      id: 2,
+      name: olives,
+      package_weight_grams: 175,
+      calories_per_100g: 114,
+      favorite_count: 1234,
+    },
     {
       id: 3,
       name: "Eggplant, 225 g",
@@ -135,6 +141,9 @@ test("gallery and price picker show only known values and preserve distinct weig
     await expect(card.getByText(nuts, { exact: true })).toBeVisible()
     await expect(card.getByText("300 g · 603 kcal per 100 g")).toBeVisible()
     await expect(page.getByText(olives, { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Favorite food, 1234 favorites" })).toHaveText(
+      "1234",
+    )
     await expect(eggplant.locator("small")).toHaveText("225 g")
     const cabbage = page.getByRole("button", { name: "Cabbage", exact: true })
     await expect(cabbage).toBeVisible()
@@ -146,7 +155,15 @@ test("gallery and price picker show only known values and preserve distinct weig
   await expect(page.locator(".portion-form .calories dd")).toHaveText("Unknown")
   await page.goto("/prices")
   await page.getByRole("button", { name: "Find a food to compare" }).click()
+  await page.setViewportSize({ width: 320, height: 700 })
   await checkLabels()
+  const label = await page.getByText(olives, { exact: true }).boundingBox()
+  const heart = await page
+    .getByRole("button", { name: "Favorite food, 1234 favorites" })
+    .boundingBox()
+  if (!label || !heart) throw new Error("Missing picker label or favorite count")
+  expect(label.x + label.width).toBeLessThanOrEqual(heart.x)
+  expect(heart.x + heart.width).toBeLessThanOrEqual(320)
 })
 
 test("failed and missing photos leave selectable foods with an icon", async ({ page }) => {

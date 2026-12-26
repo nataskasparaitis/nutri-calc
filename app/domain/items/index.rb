@@ -10,13 +10,13 @@ class Items::Index
     scope = term.present? ? Items::Search.new(term).call : Item.active
 
     result = Paginate.for(
-      scope: scope.in_category(category).order(:name, :id),
+      scope: Items::Popularity.apply(scope.in_category(category)).order(:name, :id),
       page: page,
       per_page: per_page
     )
 
     {
-      items: result[:records].map { |item| Items::Serialize.for(item: item) },
+      items: result[:records].map { |item| Items::Serialize.with_favorites(item) },
       has_other_foods: Item.active.in_category("other").exists?,
       pagination: result[:pagination]
     }

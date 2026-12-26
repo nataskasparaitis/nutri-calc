@@ -206,7 +206,7 @@ export function SearchList({
               )}
               <div className={gallery ? "food-grid" : undefined}>
                 {items.map((food) => (
-                  <div className="food-card" key={food.id}>
+                  <div className={gallery ? "food-card" : "food-option"} key={food.id}>
                     <button
                       type="button"
                       className={gallery ? "food-row food-tile" : "food-row row spread"}

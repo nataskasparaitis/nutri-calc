@@ -5,6 +5,11 @@ class Items::Serialize
 
   initialize_with_keyword_params :item
 
+  def self.with_favorites(item, source: item)
+    count = source.has_attribute?(:favorite_count) ? source.favorite_count : item.favorite_items.count
+    self.for(item: item).merge(favorite_count: count)
+  end
+
   def run
     {
       id: item.id,

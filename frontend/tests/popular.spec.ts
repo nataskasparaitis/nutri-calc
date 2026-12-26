@@ -112,6 +112,7 @@ test("popular filters combine text and ingredients and survive returning from a 
   const add = page.getByRole("button", { name: "Must include…" })
   for (const label of ["Ruginė", "Avižiniai"]) {
     await add.click()
+    await page.getByLabel("Search foods").fill(label)
     await page.getByRole("button", { name: new RegExp("^" + label) }).click()
     await expect(page.getByRole("button", { name: new RegExp("Remove " + label) })).toBeVisible()
   }
