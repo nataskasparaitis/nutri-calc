@@ -8,6 +8,7 @@ import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Button, Loading, Field, Dialog } from "../ui/controls"
 import { LabelValues } from "../foods/Preview"
+import { EstimateSource } from "../foods/EstimateSource"
 import { positive } from "../foods/food"
 import { Log } from "../diary/Log"
 import type { Nutrition } from "../diary/model"
@@ -168,6 +169,10 @@ export function Batch({ recipe, path }: Props) {
                 </p>
               )}
               <LabelValues values={data.total} />
+              {data.batch?.ingredients.map(
+                (line) =>
+                  line.estimate && <EstimateSource key={line.item_id} source={line.estimate} />,
+              )}
               <h3>Per 100 g</h3>
               <LabelValues values={data.per_100g} />
             </>

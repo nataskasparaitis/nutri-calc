@@ -1,4 +1,5 @@
 import { displayName } from "../foods/displayName"
+import { EstimateSource } from "../foods/EstimateSource"
 import { ArrowLeft, Check, ExternalLink, X } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { useState } from "react"
@@ -30,6 +31,7 @@ type Match = {
   can_accept: boolean
 }
 const reasons: Record<string, string> = {
+  generic_estimate: "Estimate for raw produce",
   similar_product: "Possible product match",
   different_pack: "Same name · different pack size",
   different_values: "Label values differ",
@@ -93,9 +95,14 @@ function Suggestion({
   done: (message: string) => void
   reload: () => void
 }) {
+  const estimate = m.source === "composition"
   const review = useWrite<{ state: string }>("nutrition_matches/" + m.id, "PATCH", ({ state }) => {
     done(
-      (state === "accepted" ? "Filled missing values for " : "Dismissed suggestion for ") + m.name,
+      (state === "accepted"
+        ? estimate
+          ? "Saved estimate for "
+          : "Filled missing values for "
+        : "Dismissed suggestion for ") + m.name,
     )
   })
   const locked =
@@ -108,17 +115,26 @@ function Suggestion({
         <h2>{displayName(m.name, m.pack)}</h2>
         <p>{pack(m.pack)}</p>
       </div>
-      <div>
-        <small>{source}</small>
-        <br />
-        <a target="_blank" rel="noreferrer" href={m.source_url}>
-          {m.source_pack ? displayName(m.source_name, m.source_pack) : m.source_name}{" "}
-          <ExternalLink size={15} aria-hidden="true" />
-        </a>
-        {m.source_pack && <p>Source pack · {pack(m.source_pack)}</p>}
-      </div>
+      {estimate ? (
+        <EstimateSource source={{ name: m.source_name, url: m.source_url }} />
+      ) : (
+        <div>
+          <small>{source}</small>
+          <br />
+          <a target="_blank" rel="noreferrer" href={m.source_url}>
+            {m.source_pack ? displayName(m.source_name, m.source_pack) : m.source_name}{" "}
+            <ExternalLink size={15} aria-hidden="true" />
+          </a>
+          {m.source_pack && <p>Source pack · {pack(m.source_pack)}</p>}
+        </div>
+      )}
       <Compare match={m} />
-      {m.can_accept ? (
+      {estimate && m.can_accept ? (
+        <p className="small">
+          Only use this for plain, unbranded raw produce. People will see these values marked as
+          estimated.
+        </p>
+      ) : m.can_accept ? (
         <p className="small">
           {m.source_pack
             ? "Check that the brand, flavour and ingredients match across both sizes."
@@ -143,7 +159,7 @@ function Suggestion({
             disabled={locked}
             onClick={() => review.mutate({ decision: "accept" })}
           >
-            Fill missing values
+            {estimate ? "Use estimate" : "Fill missing values"}
           </Button>
         )}
         <Button

@@ -11,7 +11,7 @@ class Nutrition::RecipeBatch
     ingredients = recipe.recipe_items.includes(:item).order(:id).map do |line|
       label = Nutrition::Calculate.for(source: line.item).fetch(:totals)
       { "item_id" => line.item_id, "name" => line.item.name, "grams" => line.grams.to_s,
-        "per_100g" => label.transform_values { |v| v&.to_s } }
+        "per_100g" => label.transform_values { |v| v&.to_s }, "estimate" => line.item.nutrition_estimate }.compact
     end
     new("ingredients" => ingredients, "cooked_weight_grams" => recipe.cooked_weight_grams&.to_s)
   end
@@ -69,7 +69,7 @@ class Nutrition::RecipeBatch
   def version
     # MySQL can reorder JSON object keys on round trip.
     values = @rows.map do |row|
-      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort ]
+      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort ].compact
     end
     Digest::SHA256.hexdigest([ data["cooked_weight_grams"], values ].to_json)
   end

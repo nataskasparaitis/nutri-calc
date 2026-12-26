@@ -9,13 +9,19 @@ import { diaryQuery } from "../diary/portion"
 import { Button, Empty, Loading } from "../ui/controls"
 import { RecipePhoto } from "./RecipePhoto"
 import { LabelValues } from "../foods/Preview"
+import { EstimateSource } from "../foods/EstimateSource"
 import { missing, type Nutrition } from "../diary/model"
 import { RecipeFavorite } from "./RecipeFavorite"
 import type { Recipe } from "./model"
 import "./recipes.css"
 
 type Shared = Omit<Recipe, "user_id" | "visibility"> & {
-  ingredients: { item_id: number; name: string; grams: number }[]
+  ingredients: {
+    item_id: number
+    name: string
+    grams: number
+    estimate?: import("../foods/food").Food["nutrition_estimate"]
+  }[]
   total: Nutrition
   weight_grams: number
 }
@@ -106,6 +112,10 @@ export function PublicRecipe() {
             <h2>Whole recipe · {recipe.weight_grams} g</h2>
             {missing(recipe.total) && <p className="missing">Missing {missing(recipe.total)}</p>}
             <LabelValues values={recipe.total} />
+            {recipe.ingredients.map(
+              (line) =>
+                line.estimate && <EstimateSource key={line.item_id} source={line.estimate} />,
+            )}
           </section>
         </>
       )}

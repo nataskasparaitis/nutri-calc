@@ -1,0 +1,216 @@
+# Matvaretabellen 2026, Norwegian Food Safety Authority. https://www.matvaretabellen.no
+# CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# Selected fields from /api/en/foods.json with local Lithuanian names.
+# Each row gives kcal, fat, carbohydrate, protein and salt per 100 g of edible raw food.
+- names: [obuolys, obuoliai]
+  food: "Apple, unspecified, raw (06.758)"
+  url: https://www.matvaretabellen.no/en/apple-unspecified-raw/
+  panel: [46, 0, 10.1, 0, 0]
+- names: [abrikosas, abrikosai]
+  food: "Apricots, raw (06.521)"
+  url: https://www.matvaretabellen.no/en/apricots-raw/
+  panel: [37, 0.4, 6.6, 0.8, 0]
+- names: [artišokas, artišokai]
+  food: "Artichoke, globe, raw (06.011)"
+  url: https://www.matvaretabellen.no/en/artichoke-globe-raw/
+  panel: [28, 0.2, 1.3, 2.8, 0.1]
+- names: [smidrai, šparagai]
+  food: "Asparagus, raw (06.012)"
+  url: https://www.matvaretabellen.no/en/asparagus-raw/
+  panel: [22, 0.1, 2, 2.2, 0]
+- names: [baklažanas, baklažanai]
+  food: "Aubergine, raw (06.015)"
+  url: https://www.matvaretabellen.no/en/aubergine-raw/
+  panel: [26, 0.1, 2.5, 0.9, 0]
+- names: [avokadas, avokadai]
+  food: "Avocado, raw (06.524)"
+  url: https://www.matvaretabellen.no/en/avocado-raw/
+  panel: [191, 19.6, 0.4, 1.8, 0]
+- names: [bananas, bananai]
+  food: "Banana, raw (06.525)"
+  url: https://www.matvaretabellen.no/en/banana-raw/
+  panel: [88, 0.2, 19.7, 1.1, 0]
+- names: [burokėliai]
+  food: "Beetroot, Norwegian, raw (06.057)"
+  url: https://www.matvaretabellen.no/en/beetroot-norwegian-raw/
+  panel: [49, 0.2, 8.9, 1.6, 0.1]
+- names: [gervuogės]
+  food: "Blackberries, raw (06.501)"
+  url: https://www.matvaretabellen.no/en/blackberries-raw/
+  panel: [41, 0.5, 5.3, 1.3, 0]
+- names: [šilauogės]
+  food: "Blueberries, American, raw (06.667)"
+  url: https://www.matvaretabellen.no/en/blueberries-american-raw/
+  panel: [61, 0.3, 12.5, 0.3, 0]
+- names: [mėlynės]
+  food: "Blueberries, raw (06.502)"
+  url: https://www.matvaretabellen.no/en/blueberries-raw/
+  panel: [51, 0.9, 7.5, 1, 0]
+- names: [brokolis, brokoliai]
+  food: "Broccoli, unspecified, raw (06.748)"
+  url: https://www.matvaretabellen.no/en/broccoli-unspecified-raw/
+  panel: [26, 0, 2.2, 2.9, 0.1]
+- names: [morkos, morka, plautos morkos]
+  food: "Carrot, Norwegian, raw (06.036)"
+  url: https://www.matvaretabellen.no/en/carrot-norwegian-raw/
+  panel: [25, 0, 5.3, 0, 0]
+- names: [žiedinis kopūstas, žiediniai kopūstai]
+  food: "Cauliflower, raw (06.853)"
+  url: https://www.matvaretabellen.no/en/cauliflower-raw/
+  panel: [20, 0, 2.4, 1.7, 0.1]
+- names: [salierų šaknys, šakniniai salierai]
+  food: "Celeriac root, raw (06.060)"
+  url: https://www.matvaretabellen.no/en/celeriac-root-raw/
+  panel: [22, 0, 2.5, 1.3, 0.1]
+- names: [salierų stiebai]
+  food: "Celery stalk or stem, raw (06.280)"
+  url: https://www.matvaretabellen.no/en/celery-stalk-or-stem-raw/
+  panel: [14, 0, 1.3, 1, 0.2]
+- names: [vyšnios]
+  food: "Cherries, raw (06.506)"
+  url: https://www.matvaretabellen.no/en/cherries-raw/
+  panel: [41, 0, 9, 0.7, 0]
+- names: [trešnės]
+  food: "Cherries, sweet, raw (06.507)"
+  url: https://www.matvaretabellen.no/en/cherries-sweet-raw/
+  panel: [52, 0.1, 11.3, 0.9, 0]
+- names: [klementinai]
+  food: "Clementine, raw (06.526)"
+  url: https://www.matvaretabellen.no/en/clementine-raw/
+  panel: [40, 0.2, 8.1, 0.9, 0]
+- names: [spanguolės]
+  food: "Cranberries, raw (06.765)"
+  url: https://www.matvaretabellen.no/en/cranberries-raw/
+  panel: [28, 0.1, 4, 0.4, 0]
+- names: [agurkas, agurkai]
+  food: "Cucumber, Norwegian, raw (06.010)"
+  url: https://www.matvaretabellen.no/en/cucumber-norwegian-raw/
+  panel: [9, 0, 1.3, 0.8, 0]
+- names: [krapai]
+  food: "Dill, raw (06.120)"
+  url: https://www.matvaretabellen.no/en/dill-raw/
+  panel: [48, 1.1, 4.9, 3.5, 0.1]
+- names: [pankoliai]
+  food: "Fennel, raw (06.112)"
+  url: https://www.matvaretabellen.no/en/fennel-raw/
+  panel: [19, 0.4, 1.8, 0.9, 0]
+- names: [figos]
+  food: "Figs, raw (06.212)"
+  url: https://www.matvaretabellen.no/en/figs-raw/
+  panel: [52, 0.3, 9.5, 1.3, 0]
+- names: [česnakas, česnakai]
+  food: "Garlic, raw (06.038)"
+  url: https://www.matvaretabellen.no/en/garlic-raw/
+  panel: [106, 0.6, 16.3, 7.9, 0]
+- names: [imbieras, imbierų šaknys, imbiero šaknis]
+  food: "Ginger, root, raw (06.108)"
+  url: https://www.matvaretabellen.no/en/ginger-root-raw/
+  panel: [50, 0.8, 8.1, 1.8, 0]
+- names: [greipfrutai]
+  food: "Grapefruit, raw (06.538)"
+  url: https://www.matvaretabellen.no/en/grapefruit-raw/
+  panel: [36, 0.1, 7.3, 0.5, 0]
+- names: [vynuogės]
+  food: "Grapes, raw (06.528)"
+  url: https://www.matvaretabellen.no/en/grapes-raw/
+  panel: [71, 0.2, 16.1, 0.7, 0]
+- names: [kiviai, kivis]
+  food: "Kiwi fruit, raw (06.539)"
+  url: https://www.matvaretabellen.no/en/kiwi-fruit-raw/
+  panel: [51, 0.7, 8.6, 0.9, 0]
+- names: [porai, poras]
+  food: "Leek, raw (06.284)"
+  url: https://www.matvaretabellen.no/en/leek-raw/
+  panel: [29, 0, 3.8, 1.5, 0]
+- names: [citrinos, citrina]
+  food: "Lemon, raw (06.550)"
+  url: https://www.matvaretabellen.no/en/lemon-raw/
+  panel: [23, 0.3, 2.5, 1.1, 0]
+- names: [ličiai]
+  food: "Lychee, raw (06.604)"
+  url: https://www.matvaretabellen.no/en/lychee-raw/
+  panel: [71, 0.4, 15.2, 0.8, 0]
+- names: [mangas, mangai]
+  food: "Mango, raw (06.542)"
+  url: https://www.matvaretabellen.no/en/mango-raw/
+  panel: [50, 0.3, 10.6, 0.2, 0]
+- names: [melionai cantaloupe]
+  food: "Melon, cantaloupe, raw (06.600)"
+  url: https://www.matvaretabellen.no/en/melon-cantaloupe-raw/
+  panel: [38, 0.2, 7.9, 0.8, 0]
+- names: [melionai galia]
+  food: "Melon, galia, raw (06.770)"
+  url: https://www.matvaretabellen.no/en/melon-galia-raw/
+  panel: [32, 0, 6.9, 0.5, 0]
+- names: [arbūzai, arbūzas]
+  food: "Melon, water, raw (06.543)"
+  url: https://www.matvaretabellen.no/en/melon-water-raw/
+  panel: [36, 0.1, 7.6, 0.8, 0]
+- names: [pievagrybiai]
+  food: "Mushroom, common, raw (06.062)"
+  url: https://www.matvaretabellen.no/en/mushroom-common-raw/
+  panel: [17, 0.1, 0.1, 2.3, 0]
+- names: [nektarinai]
+  food: "Nectarine, raw (06.605)"
+  url: https://www.matvaretabellen.no/en/nectarine-raw/
+  panel: [40, 0.3, 7.8, 0.8, 0]
+- names: [svogūnai]
+  food: "Onion, Norwegian, raw (06.042)"
+  url: https://www.matvaretabellen.no/en/onion-norwegian-raw/
+  panel: [30, 0, 4.4, 1, 0]
+- names: [apelsinai]
+  food: "Orange, raw (06.520)"
+  url: https://www.matvaretabellen.no/en/orange-raw/
+  panel: [41, 0.1, 8.2, 0.9, 0]
+- names: [petražolės]
+  food: "Parsley, herb, Norwegian, raw (06.050)"
+  url: https://www.matvaretabellen.no/en/parsley-herb-norwegian-raw/
+  panel: [32, 0.4, 1.6, 3.1, 0.1]
+- names: [persikai]
+  food: "Peach, raw (06.532)"
+  url: https://www.matvaretabellen.no/en/peach-raw/
+  panel: [43, 0.3, 8.3, 0.9, 0]
+- names: [kriaušės, kriaušė]
+  food: "Pear, unspecified, raw (06.760)"
+  url: https://www.matvaretabellen.no/en/pear-unspecified-raw/
+  panel: [44, 0.1, 8.8, 0.4, 0]
+- names: [persimonai]
+  food: "Persimmon, kaki fruit, raw (06.767)"
+  url: https://www.matvaretabellen.no/en/persimmon-kaki-fruit-raw/
+  panel: [65, 0.3, 12, 0.7, 0]
+- names: [ananasai, ananasas]
+  food: "Pineapple, raw (06.517)"
+  url: https://www.matvaretabellen.no/en/pineapple-raw/
+  panel: [44, 0.1, 10.1, 0.1, 0]
+- names: [slyvos]
+  food: "Plums, raw (06.544)"
+  url: https://www.matvaretabellen.no/en/plums-raw/
+  panel: [44, 0.1, 9.3, 0.5, 0]
+- names: [granatai, granatas]
+  food: "Pomegranate, raw (06.596)"
+  url: https://www.matvaretabellen.no/en/pomegranate-raw/
+  panel: [80, 1.2, 13.7, 1.7, 0]
+- names: [ridikėliai]
+  food: "Radish, Norwegian, raw (06.054)"
+  url: https://www.matvaretabellen.no/en/radish-norwegian-raw/
+  panel: [16, 0.1, 2.5, 0.7, 0]
+- names: [avietės]
+  food: "Raspberries, raw (06.503)"
+  url: https://www.matvaretabellen.no/en/raspberries-raw/
+  panel: [29, 0.4, 3.2, 1.1, 0]
+- names: [špinatai]
+  food: "Spinach, raw (06.064)"
+  url: https://www.matvaretabellen.no/en/spinach-raw/
+  panel: [17, 0, 0.1, 2.8, 0.1]
+- names: [braškės]
+  food: "Strawberries, raw (06.504)"
+  url: https://www.matvaretabellen.no/en/strawberries-raw/
+  panel: [34, 0.2, 6.6, 0.5, 0]
+- names: [saldžiosios bulvės]
+  food: "Sweet potato, raw (06.136)"
+  url: https://www.matvaretabellen.no/en/sweet-potato-raw/
+  panel: [80, 0.1, 16.8, 1.6, 0.1]
+- names: [pomidorai, pomidoras]
+  food: "Tomato, unspecified, raw (06.754)"
+  url: https://www.matvaretabellen.no/en/tomato-unspecified-raw/
+  panel: [12, 0, 2.1, 0.4, 0]

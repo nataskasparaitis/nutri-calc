@@ -41,12 +41,17 @@ class Item < ApplicationRecord
   validates(*GRAMS_PER_100G, *VOLUME_NUTRIENTS.drop(1), allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
   validate :one_label_basis
+  before_save :clear_estimate, if: :nutrition_estimate?
 
   def volume_label?
     VOLUME_NUTRIENTS.any? { |key| self[key] }
   end
 
   private
+
+  def clear_estimate
+    self.nutrition_estimate = nil if slice(*LABEL_FIELDS).compact.empty?
+  end
 
   def one_label_basis
     errors.add(:base, "Use a single nutrition label basis") if volume_label? && NUTRIENTS.any? { |key| self[key] }

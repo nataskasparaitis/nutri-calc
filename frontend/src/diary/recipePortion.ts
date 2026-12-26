@@ -4,7 +4,13 @@ import { keys, type Nutrition } from "./model"
 export type RecipeBatch = {
   version: string
   cooked_weight_grams: number | null
-  ingredients: { item_id: number; name: string; grams: number; per_100g: Nutrition }[]
+  ingredients: {
+    item_id: number
+    name: string
+    grams: number
+    per_100g: Nutrition
+    estimate?: import("../foods/food").Food["nutrition_estimate"]
+  }[]
 }
 export type BatchAmounts = {
   batch_version: string
