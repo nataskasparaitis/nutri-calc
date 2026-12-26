@@ -43,7 +43,7 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
     </div>
   )
 }
-const RecipeCost = lazy(() =>
+export const RecipeCost = lazy(() =>
   import("../recipes/RecipeCost").then((m) => ({ default: m.RecipeCost })),
 )
 function Estimate({
@@ -153,9 +153,14 @@ export function Log({ food, batch }: Source) {
       <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
-      {batch && result && !edits.adjusted && (
+      {batch && (
         <Suspense fallback={<Loading />}>
-          <RecipeCost id={food.id} grams={result.quantity} />
+          <RecipeCost
+            id={food.id}
+            grams={result?.quantity}
+            amounts={edits.adjusted?.body}
+            invalid={!result}
+          />
         </Suspense>
       )}
     </form>

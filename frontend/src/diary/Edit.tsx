@@ -1,6 +1,6 @@
 import { Trash2, ArrowLeftRight, ArrowLeft } from "lucide-react"
 import { CopyAction } from "./CopyAction"
-import { useRef, useState } from "react"
+import { Suspense, useRef, useState } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -13,9 +13,9 @@ import { type Entry, entryName, amount, portionLabel } from "./model"
 import { changes } from "./change"
 import type { Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
-import { CheckSave } from "./Log"
+import { CheckSave, RecipeCost } from "./Log"
 import { useIngredientEdits } from "./IngredientFields"
-import { portionNutrition } from "./recipePortion"
+import { loggedAmounts, portionNutrition } from "./recipePortion"
 import { useDay } from "./date"
 
 export function Edit() {
@@ -163,6 +163,16 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
             Save changes
           </Button>
         </div>
+        {!food && entry.recipe && entry.batch && entry.batch.ingredients.length > 0 && (
+          <Suspense fallback={<Loading />}>
+            <RecipeCost
+              id={entry.recipe.id}
+              grams={quantity ?? undefined}
+              invalid={!quantity || edits.invalid}
+              amounts={loggedAmounts(entry.id, entry.batch, edits.adjusted?.body)}
+            />
+          </Suspense>
+        )}
       </form>
       <div className="row wrap">
         {!food && (

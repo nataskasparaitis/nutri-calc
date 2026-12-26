@@ -1,0 +1,29 @@
+meta {
+  name: Compare adjusted diary costs at current prices
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/costs
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "food_log_entry_id": {{adjustedEntryId}},
+    "grams": 125,
+    "batch_version": "{{loggedBatchVersion}}",
+    "ingredient_grams": { "{{itemId}}": 100 }
+  }
+}
+
+tests {
+  test("Compare adjusted diary costs at current prices", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.ranked.map(r => r.total_cents)).to.deep.equal([22, 31]);
+    expect(body.ranked[0].portion_costs.cents.requested).to.equal(11);
+  });
+}

@@ -6,6 +6,23 @@ export type RecipeBatch = {
   cooked_weight_grams: number | null
   ingredients: { item_id: number; name: string; grams: number; per_100g: Nutrition }[]
 }
+export type BatchAmounts = {
+  batch_version: string
+  ingredient_grams: Record<number, number>
+  cooked_weight_grams?: number
+}
+
+export function loggedAmounts(id: number, batch: RecipeBatch, draft?: BatchAmounts) {
+  return {
+    food_log_entry_id: id,
+    ...(draft ?? {
+      batch_version: batch.version,
+      ingredient_grams: Object.fromEntries(
+        batch.ingredients.map((line) => [line.item_id, line.grams]),
+      ),
+    }),
+  }
+}
 export type Adjustments = {
   grams: Record<number, string>
   cooked?: string

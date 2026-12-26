@@ -1,14 +1,24 @@
 import { Calculator, Store as StoreIcon } from "lucide-react"
 import { useState } from "react"
-import { useRead } from "../api/client"
+import { useQuery } from "@tanstack/react-query"
+import { api, type ApiError } from "../api/client"
+import { useDebounce } from "../foods/Preview"
+import type { BatchAmounts } from "../diary/recipePortion"
+import "./recipeCost.css"
 import { useAccount } from "../auth/session"
 import { Failure } from "../api/Failure"
-import { Button, Loading } from "../ui/controls"
+import { Button, Loading, Problem } from "../ui/controls"
 import { MarketSettings } from "../prices/Preferences"
 import { label, useMarket, type Store } from "../prices/market"
 import { euro, type Offer } from "../prices/format"
 import { recipesPath } from "./model"
 
+type Props = {
+  id: number
+  grams?: number
+  amounts?: BatchAmounts & { food_log_entry_id?: number }
+  invalid?: boolean
+}
 type Estimate = {
   store: Store
   total_cents: number | null
@@ -28,15 +38,15 @@ function Breakdown({ cost }: { cost: Estimate }) {
   return (
     <div className="stack">
       {cost.complete ? (
-        <div>
-          <strong>
+        <div className="recipe-price-summary">
+          <strong role={requested_grams === weight_grams ? "status" : undefined}>
             Batch · {weight_grams} g · {euro(cost.total_cents)}
           </strong>
           <p>
             {euro(cents.per_100g)} per 100 g{" "}
             {cents.serving != null && " · " + euro(cents.serving) + " per serving"}
           </p>
-          {requested_grams != null && (
+          {requested_grams != null && requested_grams !== weight_grams && (
             <strong role="status">
               Your {requested_grams} g · {euro(cents.requested)}
             </strong>
@@ -65,21 +75,10 @@ function Breakdown({ cost }: { cost: Estimate }) {
   )
 }
 type Costs = { ranked: Estimate[]; incomplete: Estimate[] }
-function Comparison({ id, grams }: { id: number; grams?: number }) {
-  const { id: user } = useAccount()
-  const { includes, eligibility } = useMarket()
-  if (grams) eligibility.set("grams", String(grams))
-  const result = useRead<Costs>(
-    user,
-    recipesPath(user) + "/" + id + "/costs?" + eligibility,
-    true,
-    0,
-    60000,
-  )
-  if (result.error) return <Failure error={result.error} retry={result.refetch} />
-  if (!result.data) return <Loading />
-  const ranked = result.data.ranked.filter((c) => includes(c.store))
-  const partial = result.data.incomplete.filter((c) => includes(c.store))
+function Comparison({ costs, grams }: { costs: Costs; grams?: number }) {
+  const { includes } = useMarket()
+  const ranked = costs.ranked.filter((c) => includes(c.store))
+  const partial = costs.incomplete.filter((c) => includes(c.store))
   const best = ranked[0]?.total_cents
   const tied = ranked.filter((c) => c.total_cents === best).length > 1
   return (
@@ -92,7 +91,10 @@ function Comparison({ id, grams }: { id: number; grams?: number }) {
             {c.complete &&
               c.total_cents === best &&
               (tied ? "· Joint lowest" : "· Lowest complete")}
-            {c.complete && grams && " · Portion " + euro(c.portion_costs.cents.requested)}
+            {c.complete &&
+              grams &&
+              grams !== c.portion_costs.weight_grams &&
+              " · Portion " + euro(c.portion_costs.cents.requested)}
           </summary>
           <Breakdown cost={c} />
         </details>
@@ -100,16 +102,45 @@ function Comparison({ id, grams }: { id: number; grams?: number }) {
     </>
   )
 }
-function Cost({ id, grams }: { id: number; grams?: number }) {
+function EstimateResult({
+  user,
+  path,
+  amounts,
+  grams,
+  invalid,
+}: Pick<Props, "amounts" | "grams" | "invalid"> & { user: number; path: string }) {
+  // Price previews are read-only, including POST requests with a batch in the body.
+  const key = JSON.stringify([path, amounts])
+  const ready = useDebounce(key) === key && !invalid
+  const result = useQuery<Estimate | Costs, ApiError>({
+    queryKey: [user, path, amounts],
+    enabled: ready,
+    staleTime: 0,
+    refetchInterval: 60000,
+    queryFn: ({ signal }) =>
+      api<Estimate | Costs>(path, amounts ? { method: "POST", body: amounts, signal } : { signal }),
+  })
+  if (invalid) return <p>Enter valid weights to see the estimate.</p>
+  if (!ready) return <Loading>Updating estimate…</Loading>
+  if (result.error?.status === 409)
+    return <Problem>The ingredients changed. Reload this page before estimating the cost.</Problem>
+  if (result.error) return <Problem retry={result.refetch}>Couldn’t load current prices.</Problem>
+  if (!result.data) return <Loading />
+  return "ranked" in result.data ? (
+    <Comparison costs={result.data} grams={grams} />
+  ) : (
+    <Breakdown cost={result.data} />
+  )
+}
+function Cost({ id, grams, amounts, invalid }: Props) {
   const { id: user } = useAccount()
   const { selected, eligibility, source, terms } = useMarket()
   const [multiple, compare] = useState(false)
   const [choice, choose] = useState("")
   const store = selected.find((s) => String(s.id) === choice) ?? selected[0]
   if (grams) eligibility.set("grams", String(grams))
-  if (store) eligibility.set("store_id", String(store.id))
-  const path = recipesPath(user) + "/" + id + "/cost?" + eligibility
-  const result = useRead<Estimate>(user, path, !multiple && !!store, 0, 60000)
+  if (store && !multiple) eligibility.set("store_id", String(store.id))
+  const path = recipesPath(user) + "/" + id + (multiple ? "/costs?" : "/cost?") + eligibility
   return (
     <section className="stack">
       <MarketSettings />
@@ -124,9 +155,10 @@ function Cost({ id, grams }: { id: number; grams?: number }) {
           {multiple ? "One store" : "Compare stores"}
         </Button>
       </div>
-      <p>
-        Ingredient cost uses only the amount in the recipe. Finished weight sets the cost of each
-        portion.
+      <p className="small">
+        {amounts
+          ? "Uses current prices and skips ingredients set to 0 g."
+          : "Ingredient cost uses only the amount in the recipe. Finished weight sets the cost of each portion."}
       </p>
       {source.error ? (
         <Failure error={source.error} retry={source.refetch} />
@@ -134,37 +166,44 @@ function Cost({ id, grams }: { id: number; grams?: number }) {
         <Loading />
       ) : !store ? (
         <p>Select a store for an estimate.</p>
-      ) : multiple ? (
-        <Comparison id={id} grams={grams} />
       ) : (
         <>
-          <label className="field">
-            Estimate at
-            <select value={store.id} onChange={(e) => choose(e.target.value)}>
-              {selected.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {label(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {result.error ? (
-            <Failure error={result.error} retry={result.refetch} />
-          ) : !result.data ? (
-            <Loading />
-          ) : (
-            <Breakdown cost={result.data} />
+          {!multiple && (
+            <label className="field">
+              Estimate at
+              <select value={store.id} onChange={(e) => choose(e.target.value)}>
+                {selected.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {label(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
+          <EstimateResult
+            user={user}
+            path={path}
+            grams={grams}
+            amounts={amounts}
+            invalid={invalid}
+          />
         </>
       )}
     </section>
   )
 }
-export function RecipeCost(props: { id: number; grams?: number }) {
+export function RecipeCost(props: Props) {
   const [open, show] = useState(false)
+  const invalidClosed = props.invalid && !open
   return (
     <>
-      <Button icon={Calculator} className="soft" aria-expanded={open} onClick={() => show(!open)}>
+      <Button
+        icon={Calculator}
+        className="soft"
+        aria-expanded={open}
+        disabled={invalidClosed}
+        onClick={() => show(!open)}
+      >
         {open ? "Hide cost" : "Estimate cost"}
       </Button>
       {open && <Cost {...props} />}

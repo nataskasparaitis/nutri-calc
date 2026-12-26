@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::RecipeCostsController < Api::V1::CatalogController
+  include RecipeAdjustments
+
   def index
     estimates = compare(Store.where(enabled: true).order(:id).to_a)
     complete, incomplete = estimates.partition(&:complete?)
@@ -19,13 +21,31 @@ class Api::V1::RecipeCostsController < Api::V1::CatalogController
 
   private
 
-  def recipe
+  def compare(stores)
     raise Users::Errors::AccessDenied unless food_id(:user_id) == Current.user.id
 
-    @recipe ||= Current.user.recipes.active.includes(recipe_items: :item).find(food_id(:id))
+    portion = positive_amount(:grams) if params.key?(:grams)
+    Pricing::RecipeCost.compare(amounts, stores, quote_options, portion: portion)
   end
 
-  def compare(stores)
-    Pricing::RecipeCost.compare(recipe, stores, quote_options, portion: (positive_amount(:grams) if params.key?(:grams)))
+  def amounts
+    if params.key?(:food_log_entry_id)
+      entry = Current.user.food_log_entries.find_by!(id: food_id(:food_log_entry_id), recipe_id: food_id(:id))
+      snapshot = entry.nutrition_snapshot["batch"]
+      raise Nutrition::RecipeBatch::Changed unless snapshot
+
+      # A logged meal only retains its own measured yield and portion grams.
+      batch = Nutrition::RecipeBatch.new(snapshot)
+      return Pricing::RecipeAmounts.from_batch(batch.adjusted(adjustment))
+    end
+
+    recipes = Current.user.recipes.active
+    if request.post? || adjustment_requested?
+      recipe = recipes.find(food_id(:id))
+      batch = Nutrition::RecipeBatch.capture(recipe).adjusted(adjustment)
+      Pricing::RecipeAmounts.from_batch(batch, serving_grams: recipe.serving_grams)
+    else
+      Pricing::RecipeAmounts.saved(recipes.includes(recipe_items: :item).find(food_id(:id)))
+    end
   end
 end

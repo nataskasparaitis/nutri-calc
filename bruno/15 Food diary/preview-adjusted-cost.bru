@@ -1,0 +1,30 @@
+meta {
+  name: Estimate a one-time ingredient change
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/cost
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "store_id": {{rimiId}},
+    "grams": 125,
+    "batch_version": "{{recipeBatchVersion}}",
+    "ingredient_grams": { "{{itemId}}": 150 }
+  }
+}
+
+tests {
+  test("Estimate a one-time ingredient change", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.ingredients[0].grams).to.equal(150);
+    expect(body.total_cents).to.equal(33);
+    expect(body.portion_costs.cents.requested).to.equal(17);
+  });
+}

@@ -74,8 +74,8 @@ Rails.application.routes.draw do
         end
         resources :recipes, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :users do
           get :nutrition, on: :member
-          get :cost, on: :member, to: "/api/v1/recipe_costs#show"
-          get :costs, on: :member, to: "/api/v1/recipe_costs#index"
+          match :cost, on: :member, via: %i[get post], to: "/api/v1/recipe_costs#show"
+          match :costs, on: :member, via: %i[get post], to: "/api/v1/recipe_costs#index"
           post :duplicate, on: :member
           resources :recipe_items, only: %i[index create show update destroy], constraints: { id: /\d+/ }, module: :recipes
         end

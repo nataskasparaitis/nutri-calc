@@ -15,7 +15,7 @@ class Users::FoodLogEntries::AdjustRecipe
     adjusted = batch.adjusted(attributes.fetch(:adjustment))
     basis = adjusted.basis
     unless attributes.key?(:grams) || attributes.key?(:servings)
-      entry.grams = basis[:weight] if entry.new_record? || entry.grams == batch.basis[:weight]
+      entry.grams = basis[:weight] if entry.new_record? || entry.grams == batch.weight
     end
     entry.store_nutrition(basis, adjusted)
   end
