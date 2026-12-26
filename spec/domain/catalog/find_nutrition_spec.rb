@@ -66,7 +66,7 @@ RSpec.describe Catalog::FindNutrition do
   it "loads an optional regional extract for products without barcodes" do
     Tempfile.create("products") do |file|
       file.puts("bad line", "{}", { code: code, brands: "Pasaka", product_name_lt: "GELATO vasaros uogu",
-        quantity: "67 g", nutrition_data_per: "100g", nutriments: { "fiber_100g" => 1 } }.to_json)
+        quantity: "67 g", nutrition_data_per: "100g", nutriments: { "salt_100g" => 1 } }.to_json)
       file.flush
       allow(ENV).to receive(:[]).with("OFF_PRODUCTS_JSONL").and_return(file.path)
       expect(work.prepare(input).call).to eq("review")

@@ -23,7 +23,7 @@ admin = User.create!(admin: true, nickname: "BrowserAdmin", email: "admin@browse
                      password: ENV.fetch("BROWSER_PASSWORD"))
 bread = admin.created_items.create!(name: "Ruginė duona 100%_LT", serving_name: "Slice", serving_grams: 40,
                                     calories_per_100g: 220, carbohydrate_per_100g: 0, fat_per_100g: 2,
-                                    protein_per_100g: 10, salt_per_100g: 0.3)
+                                    protein_per_100g: 10)
 admin.created_items.create!(name: "Avižiniai dribsniai", calories_per_100g: 350, package_weight_grams: 750)
 admin.created_items.create!(name: "Šokoladas " + "ž" * 170, image_url: "https://images.invalid/missing")
 100.times do |index|
@@ -32,6 +32,9 @@ end
 125.times do
   admin.food_log_entries.create!(item: bread, grams: 100, meal: "lunch", eaten_on: Date.new(2025, 3, 30))
 end
+
+# Earlier diary entries retain their partial label after the catalog is corrected.
+bread.update!(salt_per_100g: 0.3)
 
 ingredients = 4.times.map do |index|
   admin.created_items.create!(name: "ZZZ ingredient #{index}", calories_per_100g: 80,

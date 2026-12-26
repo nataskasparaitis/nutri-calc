@@ -32,12 +32,12 @@ RSpec.describe "Recipe discovery" do
   end
 
   it "checks inclusive whole-batch limits and excludes incomplete totals" do
-    item = create(:item, protein_per_100g: 25, fiber_per_100g: nil)
+    item = create(:item, protein_per_100g: 25, salt_per_100g: nil)
     line = create(:recipe_item, recipe: a, item: item, grams: 200)
     create(:recipe_item, recipe: b, item: create(:item, protein_per_100g: 49.99), grams: 100)
     get path, params: { min_protein: 50, max_protein: 50, max_fat: 3 }
     expect(json["recipes"].pluck("id")).to eq([ a.id ])
-    get path, params: { min_fiber: 0 }
+    get path, params: { min_salt: 0 }
     expect(json["recipes"].pluck("id")).to eq([ b.id ])
     line.update!(grams: 100)
     get path, params: { min_protein: 50 }

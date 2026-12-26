@@ -52,14 +52,14 @@ Public catalog reads are available without signing in. Personal resources requir
 
 ## Nutrition and tracking
 
-Use `GET /items?search=milk` for a literal name search and `GET /items/:id/nutrition?grams=125` for a weighed portion. Energy is in kcal. Fat, carbohydrate, fiber, protein and salt are in grams.
+Use `GET /items?search=milk` for a literal name search and `GET /items/:id/nutrition?grams=125` for a weighed portion. Energy is in kcal. Fat, carbohydrate, protein and salt are in grams.
 
 All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar dates in `YYYY-MM-DD` format.
 
 | Request | Details |
 | --- | --- |
 | GET `recipes/:id/nutrition` | Total nutrients, batch weight and per 100 g values. Set `cooked_weight_grams` on a recipe to override the ingredient weight sum. |
-| GET, PUT `nutrition_goals` | Replace daily goals with a nonempty subset of `calories`, `fat`, `carbohydrate`, `fiber`, `protein`, `salt`. Omitted targets are cleared. |
+| GET, PUT `nutrition_goals` | Replace daily goals with a nonempty subset of `calories`, `fat`, `carbohydrate`, `protein`, `salt`. Omitted targets are cleared. |
 | GET `nutrition/daily?date=2026-03-16` | Consumed, goal and remaining for each nutrient. A negative remainder indicates an exceeded goal. |
 | GET `nutrition/summary` and `nutrition/history` | Supply `from` and `to` for up to 366 inclusive days. Totals and daily averages include empty days. History returns daily rows. |
 | GET `items/recent` and `items/frequent` | Active items logged directly by the current user. |
@@ -182,7 +182,7 @@ See the [React workspace](frontend/README.md) for local setup, tests and build i
 ### Nutrition recovery
 
 Open the admin Catalog dashboard and choose **Missing nutrition** for a shop.
-Preview before applying. This can read every linked product page when only fiber is missing.
+Preview before applying. Nutrition recovery only visits linked products with gaps in the five tracked nutrients. A measured zero counts as known.
 The same checkpointed job runs with `bin/rails catalog:recover_nutrition[rimi]` and
 the usual `ADMIN_EMAIL` and optional `APPLY=1` settings. It does not update prices.
 Source labels, original values and fill decisions are retained in nutrition matches.

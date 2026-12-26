@@ -9,7 +9,6 @@ RSpec.describe Items::Create do
       calories_per_100g: 52,
       fat_per_100g: 0.2,
       carbohydrate_per_100g: 14,
-      fiber_per_100g: 2.4,
       protein_per_100g: 0.3,
       salt_per_100g: 0
     }
@@ -34,7 +33,6 @@ RSpec.describe Items::Create do
       calories_per_100g: 52,
       fat_per_100g: 0.2,
       carbohydrate_per_100g: 14,
-      fiber_per_100g: 2.4,
       protein_per_100g: 0.3,
       salt_per_100g: 0
     )
@@ -54,7 +52,7 @@ RSpec.describe Items::Create do
   end
 
   it "drops protected fields while retaining unknown and measured values" do
-    item = create_item(creator_id: create(:user).id, deleted_at: Time.current, fiber_per_100g: nil)
-    expect(item).to have_attributes(creator: creator, deleted_at: nil, fiber_per_100g: nil, salt_per_100g: 0)
+    item = create_item(creator_id: create(:user).id, deleted_at: Time.current, protein_per_100g: nil)
+    expect(item).to have_attributes(creator: creator, deleted_at: nil, protein_per_100g: nil, salt_per_100g: 0)
   end
 end

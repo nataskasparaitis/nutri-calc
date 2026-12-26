@@ -3,17 +3,17 @@ require "rails_helper"
 RSpec.describe "Incomplete food labels" do
   it "keeps one unknown nutrient separate from known zeroes through reweighing and copying" do
     recipe = create(:recipe)
-    bread = create(:item, fiber_per_100g: nil, fat_per_100g: 0)
+    bread = create(:item, carbohydrate_per_100g: nil, fat_per_100g: 0)
     create(:recipe_item, recipe: recipe, item: bread, grams: 100)
     create(:recipe_item, recipe: recipe, item: create(:item), grams: 100)
     entry = create(:food_log_entry, :for_recipe, recipe: recipe, user: recipe.user, grams: 50)
 
-    bread.update!(fiber_per_100g: 3)
+    bread.update!(carbohydrate_per_100g: 3)
     entry.reload.update!(grams: 100)
     copy = entry.dup
     copy.save!
-    expect(copy.reload.nutrition).to include("fiber" => nil, "fat" => 0, "calories" => 123.45)
-    expect(Users::FoodLogEntries::Serialize.for(entry: entry)[:nutrition]).to include("fiber" => nil)
-    expect(Nutrition::Calculate.for(source: recipe)[:totals]["fiber"]).to eq(4.23.to_d)
+    expect(copy.reload.nutrition).to include("carbohydrate" => nil, "fat" => 0, "calories" => 123.45)
+    expect(Users::FoodLogEntries::Serialize.for(entry: entry)[:nutrition]).to include("carbohydrate" => nil)
+    expect(Nutrition::Calculate.for(source: recipe)[:totals]["carbohydrate"]).to eq(15.3.to_d)
   end
 end

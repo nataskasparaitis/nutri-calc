@@ -9,7 +9,6 @@ RSpec.describe "Api::V1::Items" do
       calories_per_100g: 52,
       fat_per_100g: 0.2,
       carbohydrate_per_100g: 14,
-      fiber_per_100g: 2.4,
       protein_per_100g: 0.3,
       salt_per_100g: 0
     }
@@ -60,7 +59,6 @@ RSpec.describe "Api::V1::Items" do
               "calories_per_100g" => 52.0,
               "fat_per_100g" => 0.2,
               "carbohydrate_per_100g" => 14.0,
-              "fiber_per_100g" => 2.4,
               "protein_per_100g" => 0.3,
               "salt_per_100g" => 0.0
             }
@@ -175,7 +173,6 @@ RSpec.describe "Api::V1::Items" do
         calories_per_100g: 52,
         fat_per_100g: 0.2,
         carbohydrate_per_100g: 14,
-        fiber_per_100g: 2.4,
         protein_per_100g: 0.3,
         salt_per_100g: 0
       )
@@ -216,7 +213,6 @@ RSpec.describe "Api::V1::Items" do
               "calories_per_100g" => 52.0,
               "fat_per_100g" => 0.2,
               "carbohydrate_per_100g" => 14.0,
-              "fiber_per_100g" => 2.4,
               "protein_per_100g" => 0.3,
               "salt_per_100g" => 0.0
             }
@@ -246,7 +242,6 @@ RSpec.describe "Api::V1::Items" do
             calories_per_100g: 57,
             fat_per_100g: 0.1,
             carbohydrate_per_100g: 15,
-            fiber_per_100g: 3.1,
             protein_per_100g: 0.4,
             salt_per_100g: 0.01
           })
@@ -256,7 +251,6 @@ RSpec.describe "Api::V1::Items" do
             calories_per_100g: 57,
             fat_per_100g: 0.1,
             carbohydrate_per_100g: 15,
-            fiber_per_100g: 3.1,
             protein_per_100g: 0.4,
             salt_per_100g: 0.01
           )
@@ -530,7 +524,6 @@ RSpec.describe "Api::V1::Items" do
         calories_per_100g: 52,
         fat_per_100g: 0.2,
         carbohydrate_per_100g: 14,
-        fiber_per_100g: 2.4,
         protein_per_100g: 0.3,
         salt_per_100g: 0
       )
@@ -556,7 +549,6 @@ RSpec.describe "Api::V1::Items" do
             "calories_per_100g" => 52.0,
             "fat_per_100g" => 0.2,
             "carbohydrate_per_100g" => 14.0,
-            "fiber_per_100g" => 2.4,
             "protein_per_100g" => 0.3,
             "salt_per_100g" => 0.0
           }

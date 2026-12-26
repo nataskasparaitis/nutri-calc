@@ -15,7 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
-    expect(body.per_100g.fiber).to.equal(null);
+    expect(Object.keys(body.per_100g)).to.have.members(["calories", "fat", "carbohydrate", "protein", "salt"]);
     expect(body.total.calories).to.equal(null);
     expect(body.per_100g.calories).to.equal(null);
   });

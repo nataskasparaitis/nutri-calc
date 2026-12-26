@@ -34,18 +34,18 @@ RSpec.describe "Api::V1::Users::Nutrition" do
   end
 
   it "reports known subtotals without inventing goals or averages for a partial label" do
-    user.update!(nutrition_goals: { fiber: 20, calories: 100 })
-    create(:food_log_entry, user: user, item: create(:item, fiber_per_100g: nil), grams: 100, eaten_on: date)
+    user.update!(nutrition_goals: { carbohydrate: 20, calories: 100 })
+    create(:food_log_entry, user: user, item: create(:item, carbohydrate_per_100g: nil), grams: 100, eaten_on: date)
     create(:food_log_entry, user: user, grams: 100, eaten_on: date)
     log_in
     get "#{root}/nutrition/daily", params: { date: date }
-    expect(response.parsed_body["missing_counts"]).to include("fiber" => 1, "calories" => 0)
-    expect(response.parsed_body.dig("nutrition", "fiber")).to include("consumed" => 1.23, "remaining" => nil)
+    expect(response.parsed_body["missing_counts"]).to include("carbohydrate" => 1, "calories" => 0)
+    expect(response.parsed_body.dig("nutrition", "carbohydrate")).to include("consumed" => 12.3, "remaining" => nil)
     expect(response.parsed_body.dig("nutrition", "calories", "remaining")).to eq(-146.9)
     get "#{root}/nutrition/summary", params: { from: date, to: date + 1 }
-    expect(response.parsed_body["daily_averages"]).to include("calories" => 123.45, "fiber" => nil)
+    expect(response.parsed_body["daily_averages"]).to include("calories" => 123.45, "carbohydrate" => nil)
     get "#{root}/nutrition/history", params: { from: date, to: date + 1 }
-    expect(response.parsed_body["history"].map { |day| day["missing_counts"]["fiber"] }).to eq([ 1, 0 ])
+    expect(response.parsed_body["history"].map { |day| day["missing_counts"]["carbohydrate"] }).to eq([ 1, 0 ])
   end
 
   it "limits reports to 366 consecutive dates" do

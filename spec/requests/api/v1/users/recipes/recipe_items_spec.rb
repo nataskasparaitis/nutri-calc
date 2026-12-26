@@ -479,7 +479,6 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
         calories_per_100g: 52,
         fat_per_100g: 0.2,
         carbohydrate_per_100g: 14,
-        fiber_per_100g: 2.4,
         protein_per_100g: 0.3,
         salt_per_100g: 0
       )
@@ -514,7 +513,6 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
               "calories_per_100g" => 52.0,
               "fat_per_100g" => 0.2,
               "carbohydrate_per_100g" => 14.0,
-              "fiber_per_100g" => 2.4,
               "protein_per_100g" => 0.3,
               "salt_per_100g" => 0.0
             }

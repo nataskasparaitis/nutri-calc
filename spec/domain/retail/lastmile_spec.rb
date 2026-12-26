@@ -33,13 +33,13 @@ RSpec.describe Retail::Lastmile do
     described_class.read(url)
   end
 
-  it "reads a verified IKI product, preserving missing fields" do
+  it "reads a verified IKI product, including all five label fields" do
     expect(described_class.product?(url)).to be(true)
     expect(described_class.allowed?(url + "?a=1")).to be(false)
     expect(described_class.allowed?(url.sub("www.lastmile.lt", "www.lastmile.lt.example"))).to be(false)
     expect(read).to include(external_id: "123", source_url: url, name: name, package_weight_grams: 500, image_url: image,
       calories_per_100g: 121, protein_per_100g: 12, carbohydrate_per_100g: 2.7, price: { price_cents: 249 })
-    expect(read).not_to have_key(:fiber_per_100g)
+    expect(read).to include(fat_per_100g: 7, salt_per_100g: 0.9)
   end
 
   it "rejects other merchants, redirects to other products and stale or hidden records" do

@@ -68,7 +68,7 @@ test("independent daily totals, permissions and literal search", async ({ page }
   await expect(page.getByRole("heading", { name: "Per 100 g" })).toBeVisible()
   await expect(page.getByLabel("Weight (g)", { exact: true })).toHaveCount(0)
   await expect(page.getByText("Edit food")).toBeVisible()
-  await expect(page.getByText("Unknown").first()).toBeVisible()
+  await expect(page.getByText("Unknown")).toHaveCount(0)
   await expect(page.getByText("0 g", { exact: true }).first()).toBeVisible()
 })
 test("lost write response requires reconciliation and expiry clears private data", async ({

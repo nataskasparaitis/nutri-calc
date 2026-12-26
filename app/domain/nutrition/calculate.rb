@@ -3,7 +3,7 @@
 class Nutrition::Calculate
   include Interactor::Initializer
 
-  NUTRIENTS = %w[calories fat carbohydrate fiber protein salt].freeze
+  NUTRIENTS = %w[calories fat carbohydrate protein salt].freeze
 
   initialize_with_keyword_params :source
 

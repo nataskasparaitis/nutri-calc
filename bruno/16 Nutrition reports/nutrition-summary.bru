@@ -20,7 +20,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
-    expect(body.daily_averages.fiber).to.equal(null);
+    expect(Object.keys(body.daily_averages)).to.have.members(["calories", "fat", "carbohydrate", "protein", "salt"]);
     expect(body.daily_averages.calories).to.equal(190);
   });
 }

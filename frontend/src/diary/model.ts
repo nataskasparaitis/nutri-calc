@@ -1,13 +1,12 @@
 import type { RecipeImages } from "../recipes/RecipePhoto"
 import type { Page } from "../api/client"
-export const keys = ["calories", "protein", "carbohydrate", "fat", "fiber", "salt"] as const
+export const keys = ["calories", "protein", "carbohydrate", "fat", "salt"] as const
 export type Nutrient = (typeof keys)[number]
 export const names = {
   calories: "Energy",
   protein: "Protein",
   carbohydrate: "Carbs",
   fat: "Fat",
-  fiber: "Fiber",
   salt: "Salt",
 }
 export type Nutrition = Record<Nutrient, number | null>

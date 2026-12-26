@@ -11,7 +11,7 @@ test("nutrition trends keep dates and show partial values without averaging miss
   await page.goto("/progress?from=2025-03-29&to=2025-03-30")
   await login(page)
   await expect(page.getByRole("row", { name: /Energy/ })).toContainText("27500 kcal")
-  await expect(page.getByRole("row", { name: /Fiber/ })).toContainText("Unknown")
+  await expect(page.getByRole("row", { name: /Salt/ })).toContainText("Unknown")
   await expect(page.getByText(/1 of 2 days logged/)).toBeVisible()
   expect(reports).toHaveLength(1)
   expect(reports[0]).toContain("summary=true")

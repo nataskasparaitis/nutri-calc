@@ -29,7 +29,6 @@ const mapping = {
   protein: "proteins",
   fat: "fat",
   salt: "salt",
-  fiber: "fiber",
 }
 function values(item: Suggestion) {
   return Object.fromEntries(
