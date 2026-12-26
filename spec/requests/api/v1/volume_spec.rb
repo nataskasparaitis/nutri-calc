@@ -29,6 +29,19 @@ RSpec.describe "Volume labels" do
     expect(ImportRow.new(proposal: { salt_per_100ml: 0 }).details["missing"]).to include("fat_per_100ml")
   end
 
+  it "logs an unlabelled bottle by volume without assuming a density or zero calories" do
+    drink.update!(calories_per_100ml: nil, salt_per_100ml: nil)
+    post logs, params: payload, as: :json
+    expect(response).to have_http_status(:created)
+    entry = response.parsed_body.fetch("food_log_entry")
+    expect(entry).to include("millilitres" => 250)
+    expect(entry.fetch("nutrition").values).to all(be_nil)
+    drink.update!(calories_per_100g: 0)
+    expect(drink.volume_label?).to be(false)
+    drink.update!(calories_per_100g: nil, package_weight_grams: 400)
+    expect(drink.volume_label?).to be(false)
+  end
+
   it "edits, reports and copies a volume snapshot without re-reading the label" do
     post logs, params: payload, as: :json
     expect(response).to have_http_status(:created)

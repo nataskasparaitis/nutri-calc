@@ -1,0 +1,19 @@
+meta {
+  name: Keep missing bottle nutrition unknown
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/{{bottleId}}/nutrition?millilitres=250
+  body: none
+  auth: none
+}
+
+tests {
+  test("Keep missing bottle nutrition unknown", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nutrition.calories).to.equal(null);
+    expect(res.getBody().nutrition.salt).to.equal(null);
+  });
+}

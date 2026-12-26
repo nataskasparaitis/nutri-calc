@@ -44,7 +44,9 @@ class Item < ApplicationRecord
   before_save :clear_estimate, if: :nutrition_estimate?
 
   def volume_label?
-    VOLUME_NUTRIENTS.any? { |key| self[key] }
+    return true if VOLUME_NUTRIENTS.any? { |key| self[key] }
+
+    package_volume_ml.present? && package_weight_grams.nil? && NUTRIENTS.none? { |key| self[key] }
   end
 
   private
