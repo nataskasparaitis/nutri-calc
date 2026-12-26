@@ -38,6 +38,7 @@ RSpec.describe Catalog::FindNutrition do
   it "only auto-fills a compatible barcode, with attribution, and rechecks after network IO" do
     food.update!(barcode: code)
     allow(Items::OpenFoodFacts).to receive(:for).with(barcode: code).and_return(status: "suggestion", suggestion: suggestion)
+    expect(Catalog::FactsLabel).to receive(:sleep).with(5.seconds).twice
     action = work.prepare(input)
     food.update!(name: "Renamed")
     expect(action.call).to eq("review")

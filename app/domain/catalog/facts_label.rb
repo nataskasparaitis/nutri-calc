@@ -3,11 +3,13 @@
 class Catalog::FactsLabel
   FIELDS = Items::OpenFoodFacts::NUTRIENTS.zip(Item::NUTRIENTS).to_h.freeze
   LOCK = Mutex.new
+  # Allow up to 12 catalog lookups per minute across this process's workers.
+  LOOKUP_INTERVAL = 5.seconds
 
   # Use a single request lane for background work, including multi-store runs.
   def self.lookup(barcode)
     result = LOCK.synchronize do
-      sleep(1)
+      sleep(LOOKUP_INTERVAL)
       Items::OpenFoodFacts.for(barcode: barcode)
     end
     raise Retail::Client::Blocked if result[:blocked]
