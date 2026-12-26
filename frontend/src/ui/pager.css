@@ -1,0 +1,64 @@
+.pager {
+  container-type: inline-size;
+  width: 100%;
+}
+.pager-bar,
+.pager-entry,
+.pager-links > span,
+.pager-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.pager-bar,
+.pager-entry {
+  flex-wrap: wrap;
+}
+.pager-bar .btn {
+  padding-inline: 0.65rem;
+}
+.pager-links {
+  display: none;
+}
+.pager-jump {
+  background: white;
+  color: var(--green-dark);
+  font-weight: 650;
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  min-height: 46px;
+}
+.pager-jump:hover,
+.pager-jump[aria-expanded="true"] {
+  border-color: var(--green);
+}
+.pager-entry {
+  order: 1;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.pager-entry input {
+  width: 5.5rem;
+  padding-inline: 0.5rem;
+}
+.pager-entry small {
+  width: 100%;
+  text-align: center;
+}
+@container (min-width: 53rem) {
+  .pager-links {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .pager-jump {
+    order: 1;
+    margin-left: 0.6rem;
+  }
+}
+@container (max-width: 19rem) {
+  .pager-bar > .btn span {
+    display: none;
+  }
+}
