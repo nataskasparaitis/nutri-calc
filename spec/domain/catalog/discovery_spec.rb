@@ -29,13 +29,14 @@ RSpec.describe Catalog::Discovery do
     root = "https://www.rimi.lt/e-parduotuve/"
     part = root + "sitemaps/products/siteMap_rimiLtSite_Product_lt_1.xml"
     urls = %w[duonos-gaminiai-/bread vaiku-ir-kudikiu-prekes/kudikiu-koses vaisiai-darzoves-ir-geles/geles
-      vaisiai-darzoves-ir-geles/vaisiai alkoholiniai-ir-nealkoholiniai-gerimai/nealkoholiniai-gerimai].each_with_index.map do |path, i|
+      vaisiai-darzoves-ir-geles/vaisiai alkoholiniai-ir-nealkoholiniai-gerimai/nealkoholiniai-gerimai
+      alkoholiniai-ir-nealkoholiniai-gerimai/alus].each_with_index.map do |path, i|
       "#{root}lt/produktai/#{path}/p/#{i + 1}"
     end
     urls << urls.last
     urls << "https://unrelated.invalid/"
     allow_any_instance_of(Retail::Client).to receive(:get).and_return(map(part), map(*urls))
-    expect(catalog("rimi").pluck(:external_id)).to eq(%w[2 4 5])
+    expect(catalog("rimi").pluck(:external_id)).to eq(%w[2 4 5 6])
     provider = Catalog::Sitemaps.new("rimi")
     expect(provider.allowed?(part)).to be(true)
     expect(provider.allowed?("https://other.invalid/site.xml")).to be(false)
@@ -44,9 +45,9 @@ RSpec.describe Catalog::Discovery do
   it "selects only IKI product codes from the marketplace sitemap" do
     root = "https://www.lastmile.lt/"
     part = root + "sitemap-1.xml"
-    entries = %w[Bananas-33 Knyga-44 Nealkoholinis-alus-55 Invalid].map { |slug| root + "chain/IKI/product/" + slug }
+    entries = %w[Bananas-33 Knyga-44 Nealkoholinis-alus-55 Alus-66 Invalid].map { |slug| root + "chain/IKI/product/" + slug }
     allow_any_instance_of(Retail::Client).to receive(:get).and_return(map(part), map(*entries, root + "chain/Other/product/Food-11"))
-    expect(catalog("lastmile").pluck(:external_id)).to eq(%w[33 55])
+    expect(catalog("lastmile").pluck(:external_id)).to eq(%w[33 55 66])
     allow_any_instance_of(Retail::Client).to receive(:get).and_return(map)
     expect { catalog("lastmile") }.to raise_error(Retail::Client::Failure)
   end
@@ -66,6 +67,15 @@ RSpec.describe Catalog::Discovery do
     expect { catalog("barbora") }.to raise_error(Retail::Client::Failure)
     allow_any_instance_of(Retail::Client).to receive(:get).and_return(map(url), category(1, row.merge(url: "../")), category(2, row.merge(categoryPathUrl: "c/X/other")))
     expect(catalog("barbora")).to be_empty
+  end
+
+  it "requires a verified drinks category for alcoholic listings" do
+    url = "https://barbora.lt/c/PKOV/gerimai/alus"
+    row = { id: "00023", url: "beer", categoryPathUrl: "c/XYZ/gerimai/alus/ipa", title: "Beer",
+      status: "active", isAlcohol: true }
+    allow_any_instance_of(Retail::Client).to receive(:get).and_return(map(url), category(1, row), category(2, row.merge(categoryPathUrl: nil)))
+    expect(catalog("barbora").pluck(:name)).to eq([ "Beer" ])
+    expect(Catalog::BarboraPages.grocery?({})).to be(false)
   end
 
   it "fails closed on missing or broken storefront data" do

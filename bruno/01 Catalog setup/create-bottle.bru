@@ -1,0 +1,31 @@
+meta {
+  name: Create a bottle without a nutrition panel
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name":"{{bottleName}}","package_volume_ml":500}
+}
+
+script:pre-request {
+  bru.setVar("bottleName", "Beer " + Date.now());
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("bottleId", res.getBody().item.id);
+}
+
+tests {
+  test("Create a bottle without a nutrition panel", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().item.calories_per_100g).to.equal(null);
+    expect(res.getBody().item.package_volume_ml).to.equal(500);
+  });
+}
