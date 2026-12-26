@@ -53,6 +53,7 @@ RSpec.describe "Api::V1::Items" do
             "code" => 0,
             "item" => {
               "id" => Item.last.id,
+              "category" => "produce",
               "creator_id" => user.id,
               "image_url" => "https://example.com/images/apple.png",
               "name" => "Apple",
@@ -207,6 +208,7 @@ RSpec.describe "Api::V1::Items" do
             "code" => 0,
             "item" => {
               "id" => item.id,
+              "category" => "produce",
               "creator_id" => user.id,
               "image_url" => "https://example.com/images/apple.png",
               "name" => "Green apple",
@@ -543,6 +545,7 @@ RSpec.describe "Api::V1::Items" do
           "code" => 0,
           "item" => {
             "id" => item.id,
+            "category" => "produce",
             "creator_id" => user.id,
             "image_url" => "https://example.com/images/apple.png",
             "name" => "Apple",

@@ -19,6 +19,10 @@ class Item < ApplicationRecord
   has_many :favorite_items
   has_many :food_log_entries
 
+  before_validation :assign_category, on: :create
+  validates :category, inclusion: { in: Items::Category::ALL }
+
+  scope :in_category, ->(category) { where(category: category) if category.present? }
   scope :active, -> { where(deleted_at: nil) }
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
@@ -48,6 +52,10 @@ class Item < ApplicationRecord
   end
 
   private
+
+  def assign_category
+    self.category ||= Items::CategoryName.for(name)
+  end
 
   def clear_estimate
     self.nutrition_estimate = nil if slice(*LABEL_FIELDS).compact.empty?

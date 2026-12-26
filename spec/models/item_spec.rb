@@ -94,7 +94,7 @@ RSpec.describe Item do
       end
 
       context "when validations are skipped" do
-        before { item.name = "Apple" }
+        before { item.assign_attributes(name: "Apple", category: "produce") }
 
         it "is still blocked by the database index" do
           expect { item.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)

@@ -28,7 +28,7 @@ RSpec.describe Items::Search do
     create(:store_item, item: create(:item, :deleted), original_name: "Lydytas surelis")
     expect(results("lydytas surelis")).to eq([ exact, extra, other ])
     expect(results("lyd. surelis")).to contain_exactly(exact, extra, other)
-    page = Items::Index.for(search: "lydytas surelis", page: 2, per_page: 2)
+    page = Items::Index.for(search: "lydytas surelis", category: nil, page: 2, per_page: 2)
     expect(page[:items].pluck(:id)).to eq([ other.id ])
     expect(page[:pagination][:total_entries]).to eq(3)
   end

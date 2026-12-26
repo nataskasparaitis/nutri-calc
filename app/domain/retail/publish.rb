@@ -54,7 +54,7 @@ class Retail::Publish
     if item
       Retail::Identity.check!(listing, item, @row.proposal["barcode"], @data[:barcode])
     else
-      item = Item.create!(@data.slice(*FIELDS).merge(creator: @row.retail_import.user))
+      item = Item.create!(@data.slice(*FIELDS).merge(creator: @row.retail_import.user, category: Items::Category.for(**@data)))
       status = :created
     end
 

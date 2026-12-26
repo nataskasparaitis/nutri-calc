@@ -1,3 +1,4 @@
+import { foodCategories } from "./categories"
 import { Pencil, Archive, Tags } from "lucide-react"
 import { StoreEditor } from "../prices/StoreEditor"
 import { useLocation } from "react-router-dom"
@@ -61,6 +62,17 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         </p>
       )}
       <Field label="Food name" required maxLength={191} {...props("name")} />
+      <div className="field">
+        <label htmlFor="food-category">Category</label>
+        <select id="food-category" name="category" defaultValue={food?.category ?? ""}>
+          {!food && <option value="">Choose automatically from name</option>}
+          {Object.entries(foodCategories).map(([key, [label]]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="pair">
         <Field
           label="Net weight (g)"

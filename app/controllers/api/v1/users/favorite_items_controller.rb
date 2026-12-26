@@ -11,6 +11,7 @@ class Api::V1::Users::FavoriteItemsController < Api::V1::Users::PrivateControlle
     result = Users::FavoriteItems::Index.for(
       user: Current.user,
       user_id: params.expect(:user_id),
+      category: params.permit(:category)[:category],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

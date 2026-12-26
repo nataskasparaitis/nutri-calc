@@ -507,6 +507,7 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
             "grams" => 150.0,
             "item" => {
               "id" => item.id,
+              "category" => "produce",
               "creator_id" => nil,
               "image_url" => "https://example.com/images/apple.png",
               "name" => "Apple",

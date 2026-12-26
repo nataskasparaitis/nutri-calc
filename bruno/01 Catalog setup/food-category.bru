@@ -1,0 +1,24 @@
+meta {
+  name: Find a food in its department
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?category=produce&search={{itemName}}
+  body: none
+  auth: none
+}
+
+params:query {
+  category: produce
+  search: {{itemName}}
+}
+
+tests {
+  test("Filters the collection before paging", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().items.map(i => i.id)).to.include(Number(bru.getVar('itemId')));
+    expect(res.getBody().items.every(i => i.category === 'produce')).to.equal(true);
+  });
+}

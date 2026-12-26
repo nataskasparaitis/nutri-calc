@@ -15,6 +15,7 @@ class Api::V1::Users::ItemsController < Api::V1::Users::PrivateController
     result = Users::Items::Ranked.for(
       user: Current.user,
       frequent: frequent,
+      category: params.permit(:category)[:category],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

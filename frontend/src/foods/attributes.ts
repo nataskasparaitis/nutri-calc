@@ -7,6 +7,7 @@ export function attributes(input: FormData) {
   const errors: Record<string, string> = {}
   const fields: Record<string, string | number | null> = {
     name: read("name"),
+    ...(read("category") && { category: read("category") }),
     barcode: read("barcode") || null,
     image_url: read("image_url") || null,
   }
