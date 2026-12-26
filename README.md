@@ -112,6 +112,29 @@ Use `bin/rails "catalog:pause[42]"`, `bin/rails "catalog:resume[42]"` or `bin/ra
 
 Use `bin/rails "catalog:refresh_prices[barbora]"` for new price observations and `bin/rails "catalog:refresh_products[rimi]"` for nutrition, images and missing package information. Omit the store to check all enabled national sources. Both accept the same `ADMIN_EMAIL` and `APPLY` settings. Product updates preserve manually entered values. Older items without an import baseline only gain missing information. Changed identities and packages require review. Existing offers stay in price history. Removed products and offers missing from a current flyer appear as unavailable. Temporary download failures can be retried.
 
+Product refresh also checks explicit GTIN, EAN and barcode fields in verified product
+metadata. A missing barcode can be recovered only when the listing, food title
+and measured pack agree, the check digit is valid and no existing code or
+known nutrient conflicts. Retailer SKUs never supply barcodes. Review the
+preview before using `APPLY=1`, then rerun nutrition matching for recovered codes.
+
+### Manufacturer labels
+
+Save manufacturer product records as local JSON Lines, one object per line.
+Include the local item ID and a public HTTPS product link. Copy the name, package,
+optional GTIN and nutrition fields from the manufacturer's structured product data.
+The following is a synthetic example.
+
+```json
+{"item_id":42,"name":"Rye bread","url":"https://bakery.example/rye","quantity":"500 g","nutrition":{"servingSize":"100 g","calories":"237 kcal","fatContent":"2 g","carbohydrateContent":"43 g","proteinContent":"9 g","saltContent":"0.6 g"}}
+```
+
+Set `LABEL_FILE` to the file path and run `bin/rails catalog:manufacturer_labels`.
+Preview first. With `APPLY=1`, compatible rows go to the admin review queue.
+Keep the manufacturer's exact 100 g or 100 ml basis and include units. Omit
+unknown values. Sodium is not interpreted as salt. The URLs are source links
+for review and the importer reads only the local file.
+
 ### Individual retailer previews
 
 - Start a private preview with `POST /retail_imports` using `store_id`, `url` and `max_products` (defaults to five). Development runs Active Job in process. Production needs Solid Queue workers and the recurring scheduler. Check `GET /retail_imports/:id` until ready. Check the completion flag, row states, missing nutrients and conflicts. The retry endpoint only retries failures.

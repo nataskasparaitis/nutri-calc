@@ -33,7 +33,7 @@ class Catalog::Refresh
     data, time = download(input, verifier)
     lambda do
       listing.lock!
-      if listing.item_id != input[:item_id] || listing.source_url != input[:url] || !data || !verifier.compatible?(data)
+      if listing.item_id != input[:item_id] || listing.source_url != input[:url] || !data || !compatible?(verifier, listing, data)
         "review"
       elsif @nutrition
         Catalog::RecoverNutrition.call(listing, data, dry_run: @dry_run)
@@ -46,6 +46,15 @@ class Catalog::Refresh
   end
 
   private
+
+  def compatible?(verifier, listing, data)
+    if !@prices && !@nutrition && data[:barcode] && listing.item.barcode.nil?
+      # ProductUpdate checks the new GTIN while holding the item's lock.
+      verifier.compatible?(data.except(:barcode))
+    else
+      verifier.compatible?(data)
+    end
+  end
 
   def download(input, verifier)
     if input[:price_cents] && Time.iso8601(input[:checked_at]) > 15.minutes.ago

@@ -63,6 +63,43 @@ RSpec.describe Catalog::Refresh do
   context "when refreshing metadata" do
     let(:operation) { "refresh_products" }
 
+    it "recovers a new verified barcode alongside the label only on a product refresh" do
+      item.update!(package_weight_grams: 500)
+      listing.update!(package_weight_grams: 500)
+      data.merge!(barcode: "4006381333931", package_weight_grams: 500, fat_per_100g: 0)
+      run.update!(dry_run: true)
+      expect(work.prepare(input).call).to eq("updated")
+      expect(item.reload.barcode).to be_nil
+      run.update!(dry_run: false)
+      expect(described_class.new(run).prepare(input).call).to eq("updated")
+      expect(item.reload.barcode).to eq("4006381333931")
+      expect(listing.reload.barcode).to eq(item.barcode)
+      expect(item.protein_per_100g).to eq(10)
+      expect(described_class.new(run).prepare(input).call).to eq("unchanged")
+    end
+
+    it "holds mismatched packs, names, old codes, reused GTINs and panel conflicts for review" do
+      data[:barcode] = "4006381333931"
+      expect(work.prepare(input).call).to eq("review")
+      data[:package_weight_grams] = 500
+      expect(work.prepare(input).call).to eq("review")
+      item.update!(package_weight_grams: 500)
+      listing.update!(package_weight_grams: 500)
+      expect(work.prepare(input).call).to eq("review")
+      data[:fat_per_100g] = 0
+      old = create(:store_item, item: item, barcode: "96385074")
+      expect(work.prepare(input).call).to eq("review")
+      old.update!(barcode: nil)
+      data[:barcode] = "broken"
+      expect(work.prepare(input).call).to eq("review")
+      data[:barcode] = "4006381333931"
+      allow(item).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique)
+      expect(Catalog::ProductUpdate.new(listing, data).call(dry_run: false)).to eq("review")
+      create(:item, barcode: data[:barcode])
+      expect(work.prepare(input).call).to eq("review")
+      expect(item.reload.barcode).to be_nil
+    end
+
     it "fills missing fields, updates its own values and preserves edits" do
       expect { expect(work.prepare(input).call).to eq("updated") }.not_to change(ItemPrice, :count)
       expect(item.reload.protein_per_100g).to eq(10)

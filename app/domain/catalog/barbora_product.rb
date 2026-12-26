@@ -30,6 +30,7 @@ class Catalog::BarboraProduct
     end
     {
       source_url: @url, external_id: id, name: name, category: row["categoryPathUrl"],
+      barcode: Retail::ProductBarcode.read(row),
       image_url: @data.image(row), price: Retail::BarboraOffer.new(root).read
     }.merge(pack).merge(nutrients.to_h).compact
   end

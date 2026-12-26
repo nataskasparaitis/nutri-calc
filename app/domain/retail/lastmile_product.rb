@@ -22,6 +22,7 @@ class Retail::LastmileProduct
     image = @product["photoUrl"].to_s
     {
       external_id: code, source_url: @url, name: name, variant: name,
+      barcode: Retail::ProductBarcode.read(@product),
       image_url: (image if image.start_with?(IMAGE_ROOT)),
       price: Retail::LastmileOffer.new(@page, @product).read,
       review_quantity: size.empty?
