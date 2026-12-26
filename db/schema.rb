@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_001000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_002000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -237,6 +237,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_001000) do
     t.index ["user_id"], name: "index_listing_reviews_on_user_id"
   end
 
+  create_table "nutrition_matches", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "item_id", null: false
+    t.bigint "reviewer_id"
+    t.string "fingerprint", limit: 64, null: false
+    t.string "state", null: false
+    t.string "reason", null: false
+    t.string "source", null: false
+    t.text "source_name", null: false
+    t.text "source_url", null: false
+    t.json "baseline", null: false
+    t.json "proposed", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fingerprint"], name: "index_nutrition_matches_on_fingerprint", unique: true
+    t.index ["item_id"], name: "index_nutrition_matches_on_item_id"
+    t.index ["reviewer_id"], name: "index_nutrition_matches_on_reviewer_id"
+    t.index ["state", "id"], name: "index_nutrition_matches_on_state_and_id"
+  end
+
   create_table "price_notifications", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "price_watch_id", null: false
     t.json "offer", null: false
@@ -410,6 +429,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_001000) do
   add_foreign_key "listing_reviews", "items"
   add_foreign_key "listing_reviews", "stores"
   add_foreign_key "listing_reviews", "users", on_delete: :nullify
+  add_foreign_key "nutrition_matches", "items", on_delete: :cascade
+  add_foreign_key "nutrition_matches", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "price_notifications", "price_watches", on_delete: :cascade
   add_foreign_key "price_watches", "alternative_groups", on_delete: :cascade
   add_foreign_key "price_watches", "items"

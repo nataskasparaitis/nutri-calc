@@ -1,6 +1,7 @@
 export const tasks = {
   import: "New products",
   refresh_prices: "Prices",
+  recover_nutrition: "Missing nutrition",
   refresh_products: "Product details",
 } as const
 
