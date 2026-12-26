@@ -1,5 +1,4 @@
-import type { Food } from "../foods/food"
-import { positive } from "../foods/food"
+import { labelUnit, positive, type Food } from "../foods/food"
 import { meals, type Meal } from "./model"
 import { isDay } from "./date"
 export type Draft = {
@@ -8,6 +7,32 @@ export type Draft = {
   unit: "grams" | "servings" | "millilitres"
   quantity: string
 }
+export function foodAmount(food: Food) {
+  const volume = labelUnit(food) === "ml"
+  const pack = positive(String(volume ? food.package_volume_ml : food.package_weight_grams))
+  const serving = !volume && food.serving_name ? positive(String(food.serving_grams)) : null
+  return {
+    unit: volume ? "millilitres" : "grams",
+    quantity: String(pack ?? serving ?? ""),
+    pack,
+  } as const
+}
+
+export function packShares(pack: number) {
+  // Round each fraction of the original pack to the nearest loggable hundredth.
+  const hundredths = Math.round(pack * 100)
+  if (hundredths < 4) return []
+  return [
+    { label: "¼", name: "Quarter pack" },
+    { label: "½", name: "Half pack" },
+    { label: "¾", name: "Three quarters of a pack" },
+    { label: "Whole", name: "Whole pack" },
+  ].map((share, index) => ({
+    ...share,
+    quantity: Math.round((hundredths * (index + 1)) / 4) / 100,
+  }))
+}
+
 export function asMeal(input: string | null): Meal | null {
   return meals.find((m) => m === input) ?? null
 }

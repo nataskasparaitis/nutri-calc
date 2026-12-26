@@ -1,17 +1,24 @@
+import { useRef } from "react"
+import { positive } from "../foods/food"
 import { Field } from "../ui/controls"
 import { meals, mealName } from "./model"
-import type { Draft } from "./portion"
+import { packShares, type Draft } from "./portion"
 export function PortionFields({
   draft,
   update,
   serving,
+  pack,
   children,
 }: {
   draft: Draft
   update: (value: Draft) => void
   serving?: string
+  pack?: number | null
   children?: import("react").ReactNode
 }) {
+  const lastGrams = useRef(draft.quantity)
+  const shares = pack && draft.unit !== "servings" ? packShares(pack) : []
+  const unit = draft.unit === "millilitres" ? "ml" : "g"
   return (
     <>
       <div className="pair">
@@ -40,7 +47,7 @@ export function PortionFields({
         </div>
       </div>
       {children}
-      <div className="pair">
+      <div className={shares.length && !serving ? "pair pack-amount" : "pair"}>
         {serving && (
           <div className="field">
             <label htmlFor="unit">Measure</label>
@@ -49,10 +56,11 @@ export function PortionFields({
               value={draft.unit}
               onChange={(e) => {
                 const grams = e.target.value === "grams"
+                if (!grams) lastGrams.current = draft.quantity
                 update({
                   ...draft,
                   unit: grams ? "grams" : "servings",
-                  quantity: grams ? "100" : "1",
+                  quantity: grams ? lastGrams.current : "1",
                 })
               }}
             >
@@ -76,6 +84,26 @@ export function PortionFields({
           value={draft.quantity}
           onChange={(e) => update({ ...draft, quantity: e.target.value })}
         />
+        {shares.length > 0 && (
+          <div className="field pack-shares" role="group" aria-label="Share of pack">
+            <span>
+              Pack · {pack} {unit}
+            </span>
+            <div>
+              {shares.map(({ name, label, quantity }) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={name + ", " + quantity + " " + unit}
+                  aria-pressed={positive(draft.quantity) === quantity}
+                  onClick={() => update({ ...draft, quantity: String(quantity) })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   )

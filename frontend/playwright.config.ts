@@ -44,6 +44,7 @@ export default defineConfig({
               "**/release.spec.ts",
               "**/session.spec.ts",
               "**/catalog.spec.ts",
+              "**/pack-portion.spec.ts",
               "**/nutrition-queue.spec.ts",
               "**/recipe-photos.spec.ts",
               "**/recipes.spec.ts",
