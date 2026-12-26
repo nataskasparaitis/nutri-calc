@@ -68,7 +68,7 @@ RSpec.describe "Catalog barcodes" do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       product = {
         code: barcode, product_name_lt: "Pienas", product_name: "Milk", brands: "Test",
-        nutriments: { "energy-kcal_100g" => 40, "fat_100g" => 0, "fiber_100g" => -1, "other" => 1, "salt_100g" => "?" }
+        nutriments: { "energy-kcal_100g" => 40, "fat_100g" => 0, "proteins_100g" => -1, "other" => 1, "salt_100g" => "?" }
       }
       expect(http).to receive(:get).once.with(
         start_with("/api/v3/product/#{barcode}?fields="), hash_including("User-Agent" => include("NutriCalc"))

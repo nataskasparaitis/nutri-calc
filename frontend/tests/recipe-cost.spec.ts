@@ -86,7 +86,7 @@ async function setup(page: Page, adjustable = false) {
             ],
           },
         }),
-        total: { calories: 600, protein: 24, carbohydrate: 9, fat: 6, fiber: 0, salt: 1 },
+        total: { calories: 600, protein: 24, carbohydrate: 9, fat: 6, salt: 1 },
       },
     }),
   )

@@ -2,7 +2,7 @@
 
 class Catalog::BarboraProduct
   NUTRIENTS = { "calories" => :calories_per_100g, "fat" => :fat_per_100g, "protein" => :protein_per_100g,
-    "carbohydrates" => :carbohydrate_per_100g, "salt" => :salt_per_100g, "fiber" => :fiber_per_100g, "fibre" => :fiber_per_100g }.freeze
+    "carbohydrates" => :carbohydrate_per_100g, "salt" => :salt_per_100g }.freeze
 
   def initialize(page, url)
     @page = page

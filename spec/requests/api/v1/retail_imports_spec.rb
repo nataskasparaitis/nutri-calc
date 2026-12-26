@@ -30,7 +30,7 @@ RSpec.describe "Private import previews" do
     expect { 2.times { RetailPreviewJob.perform_now(id) } }.not_to change(Item, :count)
     get "#{path}/#{id}", params: { per_page: 2 }
     expect(json["rows"].last["state"]).to eq("failed")
-    expect(json["rows"].first["missing"]).to eq([ "fiber_per_100g" ])
+    expect(json["rows"].first["missing"]).to eq([])
     post "#{path}/#{id}/retry_failed"
     expect { RetailPreviewJob.perform_now(id) }.not_to change(ItemPrice, :count)
     expect(calls.size).to eq(6)

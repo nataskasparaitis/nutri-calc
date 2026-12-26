@@ -122,6 +122,10 @@
   border-radius: 9px;
   padding: 0.7rem;
 }
+.values .calories {
+  grid-row: span 2;
+  align-content: center;
+}
 .values dt {
   font-size: 0.875rem;
   color: var(--muted);
@@ -133,6 +137,10 @@
 @media (max-width: 28rem) {
   .values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .values:not(.selected-food .values) .calories {
+    grid-row: auto;
+    grid-column: 1 / -1;
   }
   .search input {
     padding-right: 2.5rem;
@@ -189,7 +197,10 @@ main.container:has(> .food-screen) {
 }
 @media (min-width: 46rem) {
   .selected-food .values {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .selected-food .values .calories {
+    grid-row: auto;
   }
 }
 @media (max-width: 46rem), (max-height: 46rem) {

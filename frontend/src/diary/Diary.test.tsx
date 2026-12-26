@@ -13,13 +13,13 @@ it("distinguishes partial totals, no target and zero targets", () => {
     keys.map((k) => [k, { consumed: 1, remaining: null, goal: null }]),
   ) as Daily["nutrition"]
   nutrition.calories = { consumed: 5, remaining: -5, goal: 0 }
-  nutrition.fiber.goal = 8
+  nutrition.salt.goal = 8
   render(
     <NutritionSummary
       data={{
         date: "2026-05-01",
         nutrition,
-        missing_counts: { fiber: 1 } as Daily["missing_counts"],
+        missing_counts: { salt: 1 } as Daily["missing_counts"],
         unknown_entries: 1,
       }}
     />,

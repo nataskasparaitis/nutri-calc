@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_002000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_071500) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -196,7 +196,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_002000) do
     t.decimal "calories_per_100g", precision: 5, scale: 2
     t.decimal "fat_per_100g", precision: 5, scale: 2
     t.decimal "carbohydrate_per_100g", precision: 5, scale: 2
-    t.decimal "fiber_per_100g", precision: 5, scale: 2
     t.decimal "protein_per_100g", precision: 5, scale: 2
     t.decimal "salt_per_100g", precision: 5, scale: 2
     t.datetime "deleted_at", precision: nil
@@ -213,7 +212,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_002000) do
     t.decimal "calories_per_100ml", precision: 5, scale: 2
     t.decimal "fat_per_100ml", precision: 5, scale: 2
     t.decimal "carbohydrate_per_100ml", precision: 5, scale: 2
-    t.decimal "fiber_per_100ml", precision: 5, scale: 2
     t.decimal "protein_per_100ml", precision: 5, scale: 2
     t.decimal "salt_per_100ml", precision: 5, scale: 2
     t.index ["creator_id"], name: "fk_items_creator_id"

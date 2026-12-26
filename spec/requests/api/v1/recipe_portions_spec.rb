@@ -4,7 +4,7 @@ RSpec.describe "Diary ingredient adjustments" do
   let(:user) { create(:user) }
   let(:recipe) { create(:recipe, user: user) }
   let(:curd) { create(:item, name: "Varškė", calories_per_100g: 120, protein_per_100g: 17) }
-  let(:jam) { create(:item, name: "Aviečių uogienė", calories_per_100g: 250, fiber_per_100g: nil) }
+  let(:jam) { create(:item, name: "Aviečių uogienė", calories_per_100g: 250, salt_per_100g: nil) }
   let(:path) { "/api/v1/users/#{user.id}/food_log_entries" }
   let(:nutrition) { "/api/v1/users/#{user.id}/recipes/#{recipe.id}/nutrition" }
   let(:base) { { recipe_id: recipe.id, eaten_on: "2026-03-16", meal: "lunch" } }
@@ -31,7 +31,7 @@ RSpec.describe "Diary ingredient adjustments" do
     expect(response).to have_http_status(:created)
     log = json.fetch("food_log_entry")
     expect(log).to include("grams" => 260, "meal" => "lunch")
-    expect(log["nutrition"]).to include("calories" => 390, "fiber" => nil, "protein" => 34)
+    expect(log["nutrition"]).to include("calories" => 390, "salt" => nil, "protein" => 34)
     expect(log.dig("batch", "ingredients").pluck("grams")).to eq([ 200, 60 ])
     get nutrition
     expect(json.dig("total", "calories")).to eq(440)
@@ -77,7 +77,7 @@ RSpec.describe "Diary ingredient adjustments" do
     post path, params: base.merge(adjust(0), servings: 1, cooked_weight_grams: 120), as: :json
     saved = json.fetch("food_log_entry")
     expect(saved).to include("grams" => 60)
-    expect(saved["nutrition"]).to include("calories" => 120, "fiber" => 1.23)
+    expect(saved["nutrition"]).to include("calories" => 120, "salt" => 0.01)
     expect(saved.dig("batch", "cooked_weight_grams")).to eq(120)
     expect(recipe.reload.cooked_weight_grams).to eq(250)
     post path, params: base.merge(adjust(60), grams: 125), as: :json

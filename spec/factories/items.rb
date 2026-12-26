@@ -5,7 +5,6 @@ FactoryBot.define do
     calories_per_100g { 123.45 }
     fat_per_100g { 0 }
     carbohydrate_per_100g { 12.3 }
-    fiber_per_100g { 1.23 }
     protein_per_100g { 0 }
     salt_per_100g { 0.01 }
 

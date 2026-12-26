@@ -5,9 +5,6 @@ class Retail::Label
     "energinė vertė" => :calories_per_100g,
     "riebalai" => :fat_per_100g,
     "angliavandeniai" => :carbohydrate_per_100g,
-    "skaidulinės medžiagos" => :fiber_per_100g,
-    "skaidulos" => :fiber_per_100g,
-    "maistinės skaidulos" => :fiber_per_100g,
     "baltymai" => :protein_per_100g,
     "druska" => :salt_per_100g
   }.freeze

@@ -13,7 +13,7 @@ RSpec.describe "Volume labels" do
     expect(response.parsed_body.fetch("item")).to include("calories_per_100ml" => 42, "calories_per_100g" => nil)
     path = "/api/v1/items/#{drink.id}/nutrition"
     get path, params: { millilitres: 250 }
-    expect(response.parsed_body.fetch("nutrition")).to include("calories" => 132.5, "salt" => 0, "fiber" => nil)
+    expect(response.parsed_body.fetch("nutrition")).to include("calories" => 132.5, "salt" => 0, "protein" => nil)
     get path, params: { millilitres: 100, grams: 100 }
     expect(response).to have_http_status(:bad_request)
     get path, params: { grams: 120 }

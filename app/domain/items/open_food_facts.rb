@@ -8,12 +8,12 @@ class Items::OpenFoodFacts
   HOST = "world.openfoodfacts.org"
   USER_AGENT = "NutriCalc/1.0 (https://github.com/nataskasparaitis/nutri-calc)"
   FIELDS = "code,product_name,product_name_lt,brands,quantity,nutriments,nutrition_data_per"
-  NUTRIENTS = %w[energy-kcal_100g fat_100g carbohydrates_100g fiber_100g proteins_100g salt_100g].freeze
+  NUTRIENTS = %w[energy-kcal_100g fat_100g carbohydrates_100g proteins_100g salt_100g].freeze
 
   initialize_with_keyword_params :barcode
 
   def run
-    Rails.cache.fetch("open-food-facts/v4/#{barcode}", expires_in: 1.hour) do
+    Rails.cache.fetch("open-food-facts/v5/#{barcode}", expires_in: 1.hour) do
       response = fetch_product
       return { status: "unavailable", blocked: true } if %w[403 429].include?(response.code)
       next { status: "not_found" } if response.code == "404"

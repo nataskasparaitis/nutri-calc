@@ -6,7 +6,7 @@ import {
   recalculate,
   type RecipeBatch,
 } from "./recipePortion"
-const label = { calories: 120, protein: 17, carbohydrate: 3, fat: 4, fiber: 0, salt: 0.1 }
+const label = { calories: 120, protein: 17, carbohydrate: 3, fat: 4, salt: 0 }
 const batch: RecipeBatch = {
   version: "saved",
   cooked_weight_grams: null,
@@ -16,7 +16,7 @@ const batch: RecipeBatch = {
       item_id: 2,
       name: "Aviečių uogienė",
       grams: 80,
-      per_100g: { ...label, calories: 250, fiber: null },
+      per_100g: { ...label, calories: 250, salt: null },
     },
   ],
 }
@@ -24,7 +24,7 @@ it("adjusts just this portion and keeps the original amounts available", () => {
   const adjusted = recalculate(batch, { grams: { 2: "60" } })!
   expect(adjusted.weight_grams).toBe(260)
   expect(adjusted.body).toEqual({ batch_version: "saved", ingredient_grams: { 1: 200, 2: 60 } })
-  expect(portionNutrition(adjusted, 130)).toMatchObject({ calories: 195, fiber: null })
+  expect(portionNutrition(adjusted, 130)).toMatchObject({ calories: 195, salt: null })
   expect(batchWeight(batch)).toBe(280)
   expect(recalculate(batch, { grams: { 2: "80,00" } })?.body).toBeUndefined()
 })
@@ -33,7 +33,7 @@ it("preserves cooked yield, supports an updated yield and omits unused unknowns"
   expect(batchWeight(cooked)).toBe(230)
   expect(recalculate(cooked, { grams: { 2: "60,5" } })?.weight_grams).toBe(230)
   const adjusted = recalculate(cooked, { grams: { 2: "0" }, cooked: "120" })!
-  expect(portionNutrition(adjusted, 60)).toMatchObject({ calories: 120, fiber: 0 })
+  expect(portionNutrition(adjusted, 60)).toMatchObject({ calories: 120, salt: 0 })
   expect(adjusted.body?.cooked_weight_grams).toBe(120)
 })
 it("prevents invalid, empty or over-precise batches", () => {

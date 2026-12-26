@@ -5,7 +5,7 @@ class Item < ApplicationRecord
   NAME_MAX_LENGTH = 191
   IMAGE_URL_MAX_LENGTH = 2048
   MAX_CALORIES_PER_100G = 999.99
-  GRAMS_PER_100G = %i[fat_per_100g carbohydrate_per_100g fiber_per_100g protein_per_100g salt_per_100g].freeze
+  GRAMS_PER_100G = %i[fat_per_100g carbohydrate_per_100g protein_per_100g salt_per_100g].freeze
 
   NUTRIENTS = [ :calories_per_100g, *GRAMS_PER_100G ].freeze
 

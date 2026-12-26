@@ -3,7 +3,7 @@
 class Retail::LastmileLabel
   NUTRIENTS = {
     "fat" => :fat_per_100g, "protein" => :protein_per_100g, "carbs" => :carbohydrate_per_100g,
-    "salt" => :salt_per_100g, "fiber" => :fiber_per_100g
+    "salt" => :salt_per_100g
   }.freeze
 
   # Some produce, tea, spices and water have no nutrition panel. Never infer
