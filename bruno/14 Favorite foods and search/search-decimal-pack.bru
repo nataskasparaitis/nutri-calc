@@ -1,0 +1,24 @@
+meta {
+  name: Find a food by decimal size
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?search={{casualItemSearch}} 0.5
+  body: none
+  auth: none
+}
+
+params:query {
+  search: {{casualItemSearch}} 0.5
+}
+
+tests {
+  test("Finds a half-kilogram pack without typing a unit", function () {
+    expect(res.getStatus()).to.equal(200);
+    const items = res.getBody().items;
+    expect(items.map(i => i.id)).to.include(Number(bru.getVar('itemId')));
+
+  });
+}

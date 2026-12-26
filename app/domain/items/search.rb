@@ -3,7 +3,7 @@
 class Items::Search
   # Treat explicit sizes as constraints. A bare number can also be part of a name.
   SIZE = /(?:\A| )(\d{1,7}(?:[.,]\d{1,5})?) *(kg|ml|g|l)(?= |\z)/i
-  NUMBER = /(?:\A| )(\d{2,6})\z/
+  NUMBER = /(?:\A| )(\d{2,6}|\d{1,4}[.,]\d{1,5})\z/
 
   def initialize(term)
     @term = term.downcase
@@ -22,10 +22,19 @@ class Items::Search
     end
 
     if (number = NUMBER.match(@term))
-      value = number[1].to_i
+      # Bare decimals are litres or kilograms. Integers remain ml or grams.
+      value = number[1].tr(",", ".").to_d
+      decimal = number[1].match?(/[.,]/)
+      value *= 1000 if decimal
       sized = Item.active.where(package_volume_ml: value).or(Item.active.where(package_weight_grams: value))
       text = @term.sub(NUMBER, "").strip
-      ranked = keywords(Item.active, @term)
+      ranked = if decimal
+        # Shop aliases may use either decimal separator, even without a structured pack.
+        keywords(Item.active, @term.sub(NUMBER) { |tail| tail.tr(".", ",") })
+          .or(keywords(Item.active, @term.sub(NUMBER) { |tail| tail.tr(",", ".") }).except(:order))
+      else
+        keywords(Item.active, @term)
+      end
       by_size = text.empty? ? sized : keywords(sized, text)
       return ranked.or(by_size.except(:order))
     end
