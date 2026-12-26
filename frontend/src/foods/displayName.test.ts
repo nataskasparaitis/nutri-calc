@@ -53,6 +53,17 @@ test.each([
   expect(displayName(name, { package_weight_grams: 100 })).toBe(name)
 })
 test.each([
+  [{ package_weight_grams: 1000, calories_per_100g: 350 }, "1 kg · 350 kcal per 100 g"],
+  [
+    { package_volume_ml: 1500, calories_per_100g: null, calories_per_100ml: 0 },
+    "1.5 L · 0 kcal per 100 ml",
+  ],
+  [{ package_weight_grams: 1234.56, calories_per_100g: null }, "1.23456 kg"],
+  [
+    { package_weight_grams: 999.99, package_volume_ml: 2000, calories_per_100g: null },
+    "999.99 g · 2 L",
+  ],
+  [{ package_count: 4, package_volume_ml: 1320, calories_per_100g: null }, "1.32 L · 4 pcs"],
   [{ package_weight_grams: 300, calories_per_100g: 603 }, "300 g · 603 kcal per 100 g"],
   [
     { package_volume_ml: 500, calories_per_100g: null, calories_per_100ml: 0 },

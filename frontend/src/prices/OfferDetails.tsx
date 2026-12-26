@@ -1,4 +1,5 @@
 import { History } from "./History"
+import { displayName } from "../foods/displayName"
 import type { ReactNode } from "react"
 import { label } from "./market"
 import { euro, conditions, when, pack, type Offer } from "./format"
@@ -38,8 +39,7 @@ export function OfferDetails({
           </span>
         )}
         <span>
-          {listing.original_name}
-          {!listing.original_name.includes(pack(listing)) && " · " + pack(listing)}
+          {displayName(listing.original_name, listing)} · {pack(listing)}
         </span>
       </div>
       <div role="cell" className="offer-cost">

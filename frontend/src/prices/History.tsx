@@ -1,4 +1,5 @@
 import { ChartLine } from "lucide-react"
+import { displayName } from "../foods/displayName"
 import { useState } from "react"
 import { useAccount } from "../auth/session"
 import { useRead } from "../api/client"
@@ -35,7 +36,7 @@ function TrendView({ listing, packs }: { listing: Listing; packs: number }) {
   return (
     <>
       <small>
-        {listing.original_name} · {packs} × {pack(listing)} · {terms}
+        {displayName(listing.original_name, listing)} · {packs} × {pack(listing)} · {terms}
       </small>
       <p>
         Current <strong>{euro(current?.total_cents)}</strong> · Previous 30-day low{" "}
