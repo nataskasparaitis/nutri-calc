@@ -178,3 +178,14 @@ Source labels, original values and fill decisions are retained in nutrition matc
 Incomplete labels keep unknown values. Existing values, including zero, take priority.
 When a source provides only a volume label, use `millilitres` instead of `grams` in
 portion requests. A gram-based recipe needs both pack measurements to scale it.
+
+Choose **Other shops & Open Food Facts** or `bin/rails catalog:find_nutrition[rimi]`
+to compare missing labels with other catalog products and look up verified barcodes.
+An exact barcode requires a compatible pack and explicit label unit. Similar names
+always need review. The job contacts [Open Food Facts](https://world.openfoodfacts.org/)
+for barcodes only, with caching and a shared one-second interval per worker process.
+To compare names without a barcode, optionally set `OFF_PRODUCTS_JSONL` to a local
+regional extract of the [Open Food Facts dataset](https://world.openfoodfacts.org/data)
+(one product object per line, uncompressed). Use a small subset such as Lithuania,
+as the index is held in memory per active shop. Retain attribution and follow
+[ODbL](https://opendatacommons.org/licenses/odbl/) for reused data.

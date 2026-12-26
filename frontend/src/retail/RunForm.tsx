@@ -9,6 +9,8 @@ import { open, tasks, type Operation, type Run } from "./catalog"
 const hints = {
   import: "Find new foods and link verified matches. Existing store codes are skipped.",
   refresh_prices: "Record current offers without changing food details or removing past prices.",
+  find_nutrition:
+    "Compare other catalog foods and look up barcodes on Open Food Facts (ODbL). Similar names need review.",
   recover_nutrition:
     "Recheck linked shop labels. Only fill missing nutrients and flag conflicting labels for review.",
   refresh_products:

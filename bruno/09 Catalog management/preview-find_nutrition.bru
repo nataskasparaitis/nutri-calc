@@ -1,0 +1,28 @@
+meta {
+  name: Preview cross-shop and Open Food Facts matches
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs
+  body: json
+  auth: none
+}
+
+body:json {
+  {"operation":"find_nutrition","source":"rimi","dry_run":true}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("allowNutritionPreview") !== "find_nutrition") bru.runner.skipRequest();
+}
+
+tests {
+  test("Preview cross-shop and Open Food Facts matches", function () {
+    expect(res.getStatus()).to.equal(202);
+    const run = res.getBody().runs[0];
+    expect(run.dry_run).to.equal(true);
+    expect(run.operation).to.equal("find_nutrition");
+  });
+}
