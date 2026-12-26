@@ -20,6 +20,10 @@ ruby bin/rails server -b 127.0.0.1
 
 Check [server health](http://127.0.0.1:3000/up). The root URL has no web interface.
 
+After pulling database changes, run `ruby bin/rails db:prepare`. Development reloads
+clear cached columns. If a running preview still reports an error after a migration,
+restart the Rails server and check the diary before submitting the entry again.
+
 ## First use
 
 1. Open `bruno` as a collection, choose **local**, and send **Register** with your own email, nickname and a unique password of at least 12 characters. For a permanent account reference private Bruno variables in the body. Never save a real password in a tracked file. Registration sets a signed session cookie.
