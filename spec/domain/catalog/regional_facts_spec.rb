@@ -26,6 +26,31 @@ RSpec.describe Catalog::RegionalFacts do
     end
   end
 
+  it "round-trips an as-sold liquid label alongside legacy rows without changing the reference unit" do
+    panel = { source: "packaging", preparation: "as_sold", per: "100ml", per_quantity: 100, per_unit: "ml",
+      nutrients: { fat: { unit: "g", value: 0 }, "energy-kcal" => { unit: "kcal", value: 46 } } }
+    juice = { code: "96385074", countries_tags: %w[en:lithuania], product_name: "Juice", quantity: " 0.5 l ",
+      nutrition: { input_sets: [ panel, panel.merge(source: "estimate") ] } }
+    Dir.mktmpdir do |dir|
+      input = File.join(dir, "all.jsonl")
+      output = File.join(dir, "lt.jsonl")
+      rows = [ juice, juice.merge(quantity: "500 g"), juice.merge(nutrition: { input_sets: [ nil ] }), record ]
+      File.write(input, rows.map(&:to_json).join("\n"))
+      expect(described_class.new.extract(input, output)).to include(rows: 4, labels: 2)
+      product = JSON.parse(File.foreach(output).first)
+      expect(product).not_to have_key("nutrition")
+      expect(product).to include("nutrition_data_per" => "100ml", "quantity" => "0.5 l",
+        "nutriments" => { "fat_100g" => 0, "energy-kcal_100g" => 46 })
+      [ input, output ].each do |path|
+        matches = []
+        Catalog::FactsLabel.each_local(path) do |label|
+          matches << label.evidence(Item.new(package_volume_ml: 500))
+        end
+        expect(matches.compact.sole).to include(nutrients: { fat_per_100ml: 0, calories_per_100ml: 46 })
+      end
+    end
+  end
+
   it "supports multiple markets and never replaces an extract with empty or truncated data" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "products.jsonl")

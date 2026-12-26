@@ -247,6 +247,15 @@ JSONL or JSONL.gz download, set `OFF_DUMP` to its path and run
 `bin/rails catalog:extract_facts`. Extraction replaces the regional file only
 after a successful pass with usable labels. Neither task changes foods.
 
+The extractor and barcode lookup read both legacy `nutriments` and newer
+`nutrition.input_sets` records. When input sets are present, only one unambiguous
+as-sold packaging panel per 100 g or 100 ml qualifies. Estimates, prepared or
+per-serving values, inequalities and computed-only amounts are skipped. The
+extract keeps the original reference unit alongside the legacy nutrient keys.
+Existing extracts remain usable. Rebuild from the original export with
+`bin/rails catalog:extract_facts` to include previously skipped labels, or use
+`bin/rails catalog:download_facts` if you no longer have the archive.
+
 Preview `bin/rails catalog:find_nutrition` with the extract configured, then run
 with `APPLY=1` to queue name matches for review. A similar name alone never
 authorizes a fill. Retain the Open Food Facts attribution on derivative data.

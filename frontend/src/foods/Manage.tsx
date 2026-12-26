@@ -15,7 +15,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const user = useAccount()
   const draft: Partial<Food> | undefined =
     !food && state?.owner === user.id ? state.draft : undefined
-  const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? {}))
+  const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? draft ?? {}))
   const [remove, setRemove] = useState(false)
   const hasServing = Boolean(food?.serving_name)
   const [errors, setErrors] = useState<Record<string, string>>({})

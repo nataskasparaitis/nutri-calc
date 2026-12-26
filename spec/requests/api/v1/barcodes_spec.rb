@@ -83,6 +83,17 @@ RSpec.describe "Catalog barcodes" do
       end.not_to change(Item, :count)
     end
 
+    it "requests the new label format and returns the declared unit in a read-only suggestion" do
+      panel = { source: "packaging", preparation: "as_sold", per: "100ml", per_unit: "ml", per_quantity: 100,
+        nutrients: { "energy-kcal" => { value: 46, unit: "kcal" }, salt: { value: 0, unit: "g" } } }
+      product = { code: barcode, product_name: "Juice", quantity: "500 ml", nutrition: { input_sets: [ panel ] } }
+      expect(http).to receive(:get).with(%r{fields=.*\bnutrition\b}, anything).and_return(reply({ product: product }.to_json))
+      expect do
+        expect(lookup.fetch("suggestion")).to include("name" => "Juice", "nutrition_data_per" => "100ml",
+          "nutriments" => { "energy-kcal_100g" => 46, "salt_100g" => 0 })
+      end.not_to change(Item, :count)
+    end
+
     it "stops background requests when the provider rate limits the client" do
       allow(http).to receive(:get).and_return(reply("", "429"))
       expect(lookup).to include("status" => "unavailable", "blocked" => true)

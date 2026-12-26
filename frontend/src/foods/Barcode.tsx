@@ -91,12 +91,17 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
   }
   const result = lookup.data
   const suggested = result?.status === "suggestion" ? result.suggestion : undefined
+  const basis = suggested?.nutrition_data_per?.toLowerCase().replaceAll(" ", "")
+  const unit = basis === "100ml" ? "ml" : "g"
+  const label = suggested && values(suggested)
+  const hasLabel = label && keys.some((key) => label[key] != null)
   function draft() {
-    const nutrition = suggested && checked ? values(suggested) : null
     const defaults = {
       barcode: code,
       name: suggested?.name,
-      ...(nutrition && Object.fromEntries(keys.map((k) => [k + "_per_100g", nutrition[k]]))),
+      ...(hasLabel &&
+        checked &&
+        Object.fromEntries(keys.map((k) => [k + "_per_100" + unit, label[k]]))),
     }
     close()
     void navigate("/foods/new" + search, { state: { draft: defaults, owner: user.id } })
@@ -194,11 +199,19 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                     {result.source}
                   </a>
                 </div>
-                <small>
-                  Unverified values per 100 g or 100 ml. Compare these with the package.
-                </small>
-                <LabelValues values={values(result.suggestion)} />
-                {user.admin && (
+                {hasLabel ? (
+                  <>
+                    <small>
+                      Unverified values per{" "}
+                      {basis === "100ml" || basis === "100g" ? `100 ${unit}` : "100 g or 100 ml"}.
+                      Compare these with the package.
+                    </small>
+                    <LabelValues values={label} />
+                  </>
+                ) : (
+                  <small>No usable nutrition values found. Check the package for details.</small>
+                )}
+                {user.admin && hasLabel && (
                   <label className="row">
                     <input
                       type="checkbox"
@@ -206,7 +219,7 @@ function Lookup({ initial, close }: { initial: string; close: () => void }) {
                       checked={checked}
                       onChange={(e) => verify(e.target.checked)}
                     />
-                    I verified these values are per 100 g, not 100 ml. Include them in the draft.
+                    I verified the values per 100 {unit} on the package. Include them in the draft.
                   </label>
                 )}
               </>
