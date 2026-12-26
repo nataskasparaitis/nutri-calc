@@ -6,16 +6,11 @@ class Items::Index
   initialize_with_keyword_params :page, :per_page, :search
 
   def run
-    scope = Item.active.order(:name, :id)
     term = Sanitize::Text.for(search)
-    if Items::Barcode.valid?(term)
-      scope = scope.where(gtin: term.rjust(14, "0"))
-    elsif term.present?
-      scope = scope.where("items.name LIKE ?", Sanitize::SearchPattern.for(term))
-    end
+    scope = term.present? ? Items::Search.new(term).call : Item.active
 
     result = Paginate.for(
-      scope: scope,
+      scope: scope.order(:name, :id),
       page: page,
       per_page: per_page
     )

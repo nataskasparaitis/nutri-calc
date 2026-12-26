@@ -52,7 +52,9 @@ Public catalog reads are available without signing in. Personal resources requir
 
 ## Nutrition and tracking
 
-Use `GET /items?search=milk` for a literal name search and `GET /items/:id/nutrition?grams=125` for a weighed portion. Energy is in kcal. Fat, carbohydrate, protein and salt are in grams.
+Use `GET /items?search=milk` to search foods and linked shop names. Words can be out of order or omit Lithuanian accents. Try `cola 2l`, `cola 2,0 l`, `cola 2000` or `varske 200g`. A trailing number can be a name token, grams or millilitres. An explicit unit filters the package total. Letter-only misses can return close spellings. Valid barcodes use exact GTIN lookup.
+
+Use `GET /items/:id/nutrition?grams=125` for a weighed portion. Energy is in kcal. Fat, carbohydrate, protein and salt are in grams.
 
 All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar dates in `YYYY-MM-DD` format.
 
