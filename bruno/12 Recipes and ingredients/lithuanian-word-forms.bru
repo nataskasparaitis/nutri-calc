@@ -1,0 +1,23 @@
+meta {
+  name: Find a recipe with obuoliais by searching for obuolys
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{baseUrl}}/api/v1/public_recipes?search=obuolys {{recipeSearchToken}}
+  body: none
+  auth: none
+}
+
+params:query {
+  search: obuolys {{recipeSearchToken}}
+}
+
+tests {
+  test("Find the published recipe by the singular ingredient name", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().recipes.map(recipe => recipe.id);
+    expect(ids).to.deep.equal([Number(bru.getVar("recipeId"))]);
+  });
+}

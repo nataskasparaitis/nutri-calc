@@ -81,6 +81,11 @@ visibility rules and filters. Results are ranked before pagination.
 - Exact names and whole words come first, followed by partial and close spellings.
   Spaces, hyphens and Lithuanian accents are optional in names. For example,
   `piknik` finds PIK-NIK before Pikniko. Word order can vary.
+- Common Lithuanian food nouns also match across cases and plurals. For example,
+  `sultys cido` finds CIDO sulčių gėrimas, and `obuolys` finds recipes with
+  obuoliais in their name or description. Only whole words in the
+  [food vocabulary](app/domain/search/lithuanian.rb) gain these matches.
+  Literal whole words rank higher. Pack sizes and barcodes still match exactly.
 - Words of 4–64 letters can match a nearby spelling even when a literal result
   exists. Trigram overlap, adjacent swaps and a limit on edits reduce false matches.
 - For foods, an explicit unit constrains the package total and dimension.
