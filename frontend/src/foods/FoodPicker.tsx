@@ -12,10 +12,10 @@ import {
 } from "./Favorites"
 import { lazy, Suspense, useEffect, useRef } from "react"
 import { ArrowLeft, Search, Plus, X, Ellipsis, Store, ChefHat, Tags } from "lucide-react"
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { useRead, type Page } from "../api/client"
-import { useFoodFilters } from "./filters"
+import { foodParams, useFoodFilters } from "./filters"
 import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
 import { Log } from "../diary/Log"
@@ -44,6 +44,7 @@ function FoodName({ food, size }: { food: Food; size: "picker" | "catalog" }) {
 type Results = ({ items: Food[] } | { favorite_items: Favorite[] }) & {
   pagination: Page
   has_other_foods: boolean
+  available_categories?: string[]
 }
 export function SearchList({
   choose,
@@ -88,6 +89,20 @@ export function SearchList({
   useEffect(() => {
     if (active && selected.current) selected.current.focus()
   }, [active])
+  const available = results.data?.available_categories
+  // A removed favorite or a retired food can invalidate a saved filter.
+  if (
+    gallery &&
+    active &&
+    !waiting &&
+    !results.isFetching &&
+    category &&
+    available &&
+    !available.includes(category)
+  ) {
+    const next = foodParams(new URLSearchParams(search), { view, text, page: 1 })
+    return <Navigate to={{ search: next.toString() }} replace />
+  }
   return (
     <div hidden={!active}>
       <div className="food-query">
@@ -134,6 +149,7 @@ export function SearchList({
         {gallery && (
           <CategoryFilter
             categories={results.data?.has_other_foods ? foodCategories : departments}
+            available={view === "all" ? undefined : (available ?? [])}
             value={category}
             choose={chooseCategory}
           />

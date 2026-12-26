@@ -11,14 +11,19 @@ export function categoryFrom(params: URLSearchParams, categories: Categories) {
 
 export function CategoryFilter({
   categories,
+  available,
   value = "",
   choose,
 }: {
   categories: Categories
+  available?: string[]
   value?: string
   choose: (value: string) => void
 }) {
-  const choices: Categories = { "": ["Everything", LayoutGrid], ...categories }
+  const visible = available
+    ? Object.fromEntries(Object.entries(categories).filter(([id]) => available.includes(id)))
+    : categories
+  const choices: Categories = { "": ["Everything", LayoutGrid], ...visible }
   return (
     <aside aria-label="Categories" className="category-filter">
       <label className="category-select">

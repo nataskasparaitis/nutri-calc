@@ -84,9 +84,6 @@ function CollectionTabs({ active, context }: { active: Collection; context: stri
 }
 
 export function RecipeCategories({ value, available }: { value?: string; available?: string[] }) {
-  const categories = available
-    ? Object.fromEntries(Object.entries(recipeCategories).filter(([id]) => available.includes(id)))
-    : recipeCategories
   const [params, update] = useSearchParams()
   function choose(category: string) {
     const next = withPage(params, 1)
@@ -94,5 +91,12 @@ export function RecipeCategories({ value, available }: { value?: string; availab
     else next.delete("category")
     void update(next)
   }
-  return <CategoryFilter categories={categories} value={value} choose={choose} />
+  return (
+    <CategoryFilter
+      categories={recipeCategories}
+      available={available}
+      value={value}
+      choose={choose}
+    />
+  )
 }
