@@ -54,10 +54,16 @@ export const cents = (s: string) =>
   /^\d{1,7}([.,]\d{1,2})?$/.test(s) && Number(s.replace(",", ".")) <= 1000000
     ? Math.round(Number(s.replace(",", ".")) * 100)
     : null
+function measure(value: number | undefined, small: string, large: string) {
+  if (!value) return null
+  // Package amounts have two decimal places in the base unit.
+  return value < 1000 ? value + " " + small : Math.round(value * 100) / 100000 + " " + large
+}
+
 export const pack = (p: Pack, fallback = "Pack size unknown") =>
   [
-    p.package_weight_grams && p.package_weight_grams + " g",
-    p.package_volume_ml && p.package_volume_ml + " ml",
+    measure(p.package_weight_grams, "g", "kg"),
+    measure(p.package_volume_ml, "ml", "L"),
     p.package_count && p.package_count + " pcs",
   ]
     .filter(Boolean)
