@@ -73,7 +73,7 @@ test("keeps recipe controls stationary and separates personal categories", async
   expect(await layout()).toEqual(start)
   await tabs.getByText("Popular recipes").click()
   await expect(page.getByLabel("Name or description")).toBeVisible()
-  expect(await choices()).toHaveLength(11)
+  await expect.poll(choices).toHaveLength(11)
   expect(await layout()).toEqual(start)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   await button("My collection").click()

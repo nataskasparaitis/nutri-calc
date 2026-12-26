@@ -1,0 +1,24 @@
+meta {
+  name: Match a joined brand and pack
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items?search=piknik {{searchToken}} 500
+  body: none
+  auth: none
+}
+
+params:query {
+  search: piknik {{searchToken}} 500
+}
+
+tests {
+  test("Match a joined brand and pack", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().items.map(row => row.id);
+    expect(ids).to.include(Number(bru.getVar("itemId")));
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}

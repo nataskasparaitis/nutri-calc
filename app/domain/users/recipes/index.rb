@@ -3,13 +3,14 @@
 class Users::Recipes::Index
   include Interactor::Initializer
 
-  initialize_with_keyword_params :user, :user_id, :page, :per_page, :category
+  initialize_with_keyword_params :user, :user_id, :page, :per_page, :category, :search
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
 
     collection = user.recipes.active
-    scope = collection.in_category(category).preload(recipe_items: :item).order(:name, :id)
+    scope = ::Recipes::Search.apply(collection.in_category(category), search)
+    scope = scope.preload(recipe_items: :item).order(:name, :id)
     result = Paginate.for(scope: scope, page: page, per_page: per_page)
 
     {

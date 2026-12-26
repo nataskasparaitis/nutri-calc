@@ -3,12 +3,9 @@
 class Recipes::Popular
   def call(params)
     scope = Recipe.published.in_category(params.permit(:category)[:category])
-    if params[:search].present?
-      pattern = Sanitize::SearchPattern.for(params.expect(:search))
-      scope = scope.where("recipes.name LIKE :text OR recipes.description LIKE :text", text: pattern)
-    end
     scope = with_items(scope, params.expect(:item_ids)) if params.key?(:item_ids)
     scope = Recipes::NutrientFilter.apply(scope, params)
+    scope = Recipes::Search.apply(scope, params.expect(:search)) if params[:search].present?
     counts = FavoriteRecipe.select("recipe_id, COUNT(DISTINCT user_id) AS favorites").group(:recipe_id)
     scope.joins("LEFT JOIN (#{counts.to_sql}) AS votes ON votes.recipe_id = recipes.id")
       .select("recipes.*, COALESCE(votes.favorites, 0) AS favorite_count")

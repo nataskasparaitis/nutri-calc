@@ -1,0 +1,24 @@
+meta {
+  name: Search my recipes with a transposition
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes?search=apkpeas
+  body: none
+  auth: none
+}
+
+params:query {
+  search: apkpeas
+}
+
+tests {
+  test("Search my recipes with a transposition", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().recipes.map(row => row.id);
+    expect(ids).to.include(Number(bru.getVar("recipeId")));
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}

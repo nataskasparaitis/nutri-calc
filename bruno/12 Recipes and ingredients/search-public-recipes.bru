@@ -1,0 +1,24 @@
+meta {
+  name: Find public recipes with a typo
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/api/v1/public_recipes?search=varskes apkpeas
+  body: none
+  auth: none
+}
+
+params:query {
+  search: varskes apkpeas
+}
+
+tests {
+  test("Find public recipes with a typo", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().recipes.map(row => row.id);
+    expect(ids).to.include(Number(bru.getVar("recipeId")));
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}
