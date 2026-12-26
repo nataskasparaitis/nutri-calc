@@ -9,6 +9,7 @@ RSpec.describe Items::Serialize do
       :item,
       id: 7,
       creator: creator,
+      category: "produce",
       image_url: "https://example.com/images/apple.png",
       name: "Apple",
       calories_per_100g: 52,
@@ -23,6 +24,7 @@ RSpec.describe Items::Serialize do
     expect(result).to eq(
       id: 7,
       creator_id: 3,
+      category: "produce",
       image_url: "https://example.com/images/apple.png",
       name: "Apple",
       calories_per_100g: 52.0,

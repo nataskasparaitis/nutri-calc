@@ -61,6 +61,7 @@ RSpec.describe Retail::Lastmile do
     data.merge!("constraintCode" => "alcohol", "conversionMeasure" => "L", "hasNutritions" => false)
     result = read
     expect(result[:package_volume_ml]).to eq(500)
+    expect(Items::Category.for(**result)).to eq("alcohol")
     expect(result).not_to have_key(:calories_per_100ml)
   end
 

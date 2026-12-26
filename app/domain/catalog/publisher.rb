@@ -19,7 +19,7 @@ class Catalog::Publisher
     item = resolve(data.merge(name: name))
     return "review" if item && StoreItem.exists?(store: @store, item: item)
 
-    item ||= Item.new(data.slice(*Retail::Publish::FIELDS).merge(name: name, creator: @run.user))
+    item ||= Item.new(data.slice(*Retail::Publish::FIELDS).merge(name: name, creator: @run.user, category: Items::Category.for(**data)))
     listing = StoreItem.new(store: @store, item: item, original_name: data[:name],
       **data.slice(:external_id, :source_url, :barcode, *HasPackage::FIELDS))
     price = observation(listing, data[:price], checked_at)

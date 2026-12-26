@@ -1,3 +1,5 @@
+import { CategoryFilter } from "../ui/CategoryFilter"
+import { foodCategories } from "./categories"
 import { asMeal, diaryQuery } from "../diary/portion"
 import { displayName, foodCount, foodSummary } from "./displayName"
 import { Barcode } from "./Barcode"
@@ -51,7 +53,8 @@ export function SearchList({
 }) {
   const user = useAccount()
   const { search } = useLocation()
-  const { text, page, change, submit, select, waiting, view } = useFoodFilters(gallery)
+  const { text, page, change, submit, select, waiting, view, category, chooseCategory } =
+    useFoodFilters(gallery)
   const source =
     view === "all"
       ? "items"
@@ -62,6 +65,7 @@ export function SearchList({
       "?" +
       new URLSearchParams({
         ...(view === "all" && { search: text }),
+        ...(category && { category }),
         page: String(page),
         per_page: "20",
       }),
@@ -123,74 +127,88 @@ export function SearchList({
           </div>
         )}
       </div>
-      {waiting || results.isPending ? (
-        <Loading>Finding foods…</Loading>
-      ) : results.error ? (
-        <Failure error={results.error} retry={results.refetch} />
-      ) : (
-        <>
-          <p role="status" className="small muted">
-            {foodCount(results.data.pagination.total_entries)}
-          </p>
-          {check.error && !favorites && (
-            <Button className="plain" onClick={() => void check.refetch()}>
-              Retry favorite status
-            </Button>
-          )}
-          {items.length === 0 && (
-            <Empty
-              title={
-                page > 1
-                  ? "No foods on this page"
-                  : view === "all"
-                    ? "No foods found"
-                    : view === "favorites"
-                      ? "No favorites yet"
-                      : "No foods logged yet"
-              }
-            >
-              {page === 1 && (
-                <p>
-                  {view === "all"
-                    ? "Try a different name or barcode."
-                    : view === "favorites"
-                      ? "Tap the heart on a food to save it here."
-                      : "Foods you log will appear here."}
-                </p>
-              )}
-              {view !== "all" && (
-                <Button className="soft" onClick={() => select(1, "all")}>
-                  Search all foods
+      <div className={gallery ? "category-layout" : undefined}>
+        {gallery && (
+          <CategoryFilter categories={foodCategories} value={category} choose={chooseCategory} />
+        )}
+        <div>
+          {waiting || results.isPending ? (
+            <Loading>Finding foods…</Loading>
+          ) : results.error ? (
+            <Failure error={results.error} retry={results.refetch} />
+          ) : (
+            <>
+              <p role="status" className="small muted">
+                {foodCount(results.data.pagination.total_entries)}
+              </p>
+              {check.error && !favorites && (
+                <Button className="plain" onClick={() => void check.refetch()}>
+                  Retry favorite status
                 </Button>
               )}
-            </Empty>
-          )}
-          <div className={gallery ? "food-grid" : undefined}>
-            {items.map((food) => (
-              <div className="food-card" key={food.id}>
-                <button
-                  type="button"
-                  className={gallery ? "food-row food-tile" : "food-row row spread"}
-                  onClick={(e) => {
-                    selected.current = e.currentTarget
-                    choose(food.id, food)
-                  }}
+              {items.length === 0 && (
+                <Empty
+                  title={
+                    page > 1
+                      ? "No foods on this page"
+                      : category
+                        ? "No foods in this category"
+                        : view === "all"
+                          ? "No foods found"
+                          : view === "favorites"
+                            ? "No favorites yet"
+                            : "No foods logged yet"
+                  }
                 >
-                  <FoodName food={food} size={gallery ? "catalog" : "picker"} />
-                </button>
-                <FavoriteButton food={food} matches={matches} />
+                  {category && (
+                    <Button className="soft" onClick={() => chooseCategory("")}>
+                      Show everything
+                    </Button>
+                  )}
+                  {page === 1 && !category && (
+                    <p>
+                      {view === "all"
+                        ? "Try a different name or barcode."
+                        : view === "favorites"
+                          ? "Tap the heart on a food to save it here."
+                          : "Foods you log will appear here."}
+                    </p>
+                  )}
+                  {!category && view !== "all" && (
+                    <Button className="soft" onClick={() => select(1, "all")}>
+                      Search all foods
+                    </Button>
+                  )}
+                </Empty>
+              )}
+              <div className={gallery ? "food-grid" : undefined}>
+                {items.map((food) => (
+                  <div className="food-card" key={food.id}>
+                    <button
+                      type="button"
+                      className={gallery ? "food-row food-tile" : "food-row row spread"}
+                      onClick={(e) => {
+                        selected.current = e.currentTarget
+                        choose(food.id, food)
+                      }}
+                    >
+                      <FoodName food={food} size={gallery ? "catalog" : "picker"} />
+                    </button>
+                    <FavoriteButton food={food} matches={matches} />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <Pager
-            page={results.data.pagination}
-            select={(n) => {
-              select(n)
-              window.scrollTo(0, 0)
-            }}
-          />
-        </>
-      )}
+              <Pager
+                page={results.data.pagination}
+                select={(n) => {
+                  select(n)
+                  window.scrollTo(0, 0)
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -77,6 +77,7 @@ class Api::V1::ItemsController < ApplicationController
   def index
     result = Items::Index.for(
       search: params.permit(:search)[:search],
+      category: params.permit(:category)[:category],
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )
@@ -91,7 +92,7 @@ class Api::V1::ItemsController < ApplicationController
   private
 
   def item_attributes
-    params.permit(:image_url, :name).to_h.symbolize_keys.merge(catalog_options).merge(nutrient_attributes)
+    params.permit(:image_url, :name, :category).to_h.symbolize_keys.merge(catalog_options).merge(nutrient_attributes)
   end
 
   def duplicate_item

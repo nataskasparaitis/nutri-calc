@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+# Shop departments take precedence over a name guess. Never use a shop's raw
+# category string as an application category or overwrite a moderator's edit.
+class Items::Category
+  ROOTS = {
+    "produce" => %w[vaisiai-darzoves-ir-geles darzoves-ir-vaisiai],
+    "dairy" => %w[pieno-produktai-ir-kiausiniai pieno-gaminiai-kiausiniai-ir-majonezas],
+    "bakery" => %w[duonos-gaminiai- duona-ir-kepiniai duonos-gaminiai-ir-konditerija],
+    "meat_fish" => %w[mesa-ir-zuvis- mesa-zuvis-ir-kulinarija],
+    "frozen" => %w[saldytas-maistas],
+    "pantry" => %w[bakaleja],
+    "snacks" => %w[saldumynai-ir-uzkandziai],
+    "drinks" => %w[gerimai],
+    "alcohol" => %w[alkoholiniai-ir-nealkoholiniai-gerimai alcohol],
+    "prepared" => %w[rimi-konditerija-ir-kulinarija],
+    "baby" => %w[vaiku-ir-kudikiu-prekes kudikiu-ir-vaiku-prekes],
+    "plant_based" => %w[augaliniai-produktai]
+  }.freeze
+  ALL = [ *ROOTS.keys, "other" ].freeze
+  GROUPS = {
+    "drinks" => /\Anealkoholiniai-gerimai\z/,
+    "alcohol" => /\A(?:alus|vynas|sidras-ir-kokteiliai|stiprieji-alkoholiniai-gerimai)\z/,
+    "snacks" => /\A(?:saldumynai|sausainiai-|traskuciai-|baltyminiai-batoneliai)/,
+    "prepared" => /\A(?:kulinarija|paruostas-maistas)/,
+    "plant_based" => /\Aaugaliniai-produktai\z/
+  }.freeze
+
+  def self.for(name:, category: nil, source_url: nil, **)
+    path = category.to_s.delete_prefix("/").sub(%r{\Ac/[^/]+/}, "")
+    path = source_url.to_s.partition("/produktai/").last if path.empty?
+    root, group = path.split("/", 3)
+    by_group = GROUPS.find { |_, pattern| pattern.match?(group) }
+    return by_group.first if by_group
+
+    department = ROOTS.find { |_, roots| roots.include?(root) }
+    return department.first if department
+
+    Items::CategoryName.for(name)
+  end
+end

@@ -12,6 +12,7 @@ export type Food = Label &
   VolumeLabel &
   Pack & {
     id: number
+    category?: string
     name: string
     creator_id: number | null
     image_url: string | null

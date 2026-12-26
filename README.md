@@ -24,6 +24,17 @@ After pulling database changes, run `ruby bin/rails db:prepare`. Development rel
 clear cached columns. If a running preview still reports an error after a migration,
 restart the Rails server and check the diary before submitting the entry again.
 
+## Food categories
+
+Filter the catalog, favorites, recent and frequent foods with `category`, for example
+`GET /api/v1/items?category=dairy`. Omitting the filter returns every category.
+Admins can correct the category in the food editor. New listings use their shop
+department when available and Lithuanian name rules otherwise.
+
+After upgrading an existing catalog, preview `ruby bin/rails catalog:categorize`.
+Run with `APPLY=1` to classify items still in Other foods. This leaves specific
+categories unchanged. Unrecognized names stay in Other foods for manual review.
+
 ## First use
 
 1. Open `bruno` as a collection, choose **local**, and send **Register** with your own email, nickname and a unique password of at least 12 characters. For a permanent account reference private Bruno variables in the body. Never save a real password in a tracked file. Registration sets a signed session cookie.
