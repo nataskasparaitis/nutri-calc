@@ -159,7 +159,10 @@ test("personal recipe cards save and remove without opening details", async ({ p
   await page.getByLabel("Category (optional)").selectOption("baking")
   await button("Create recipe").click()
   await page.getByText("Back to recipes").click()
-  const heart = button("Favorite recipe")
+  // The outgoing detail page also has a heart with the same accessible name.
+  const heart = page
+    .getByRole("article")
+    .getByRole("button", { name: "Favorite recipe", exact: true })
   await expect(heart).toHaveAccessibleDescription("Blueberry muffins")
   await expect(heart).toHaveAttribute("aria-pressed", "false")
   await expect(heart).toBeEnabled()
