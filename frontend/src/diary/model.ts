@@ -26,6 +26,7 @@ type PortionSize = { grams: number; millilitres?: never } | { grams?: never; mil
 export const portionLabel = (entry: PortionSize) =>
   entry.millilitres != null ? entry.millilitres + " ml" : entry.grams + " g"
 export type Entry = PortionSize & {
+  batch?: import("./recipePortion").RecipeBatch
   id: number
   eaten_on: string
   meal: Meal | null

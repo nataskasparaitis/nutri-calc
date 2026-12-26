@@ -1,0 +1,17 @@
+meta {
+  name: Remove the adjusted test portion
+  type: http
+  seq: 38
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries/{{adjustedEntryId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Remove the adjusted test portion", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

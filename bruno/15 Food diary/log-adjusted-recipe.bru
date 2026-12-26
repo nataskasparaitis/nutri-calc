@@ -1,0 +1,39 @@
+meta {
+  name: Log a recipe with a different ingredient weight
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "recipe_id": {{recipeId}},
+    "grams": 50,
+    "eaten_on": "2026-03-16",
+    "batch_version": "{{recipeBatchVersion}}",
+    "ingredient_grams": { "{{itemId}}": 150 }
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    const entry = res.getBody().food_log_entry;
+    bru.setVar("adjustedEntryId", entry.id);
+    bru.setVar("loggedBatchVersion", entry.batch.version);
+  }
+}
+
+tests {
+  test("Log a recipe with a different ingredient weight", function () {
+    expect(res.getStatus()).to.equal(201);
+    const entry = res.getBody().food_log_entry;
+    expect(entry.batch.ingredients[0].grams).to.equal(150);
+    expect(entry.grams).to.equal(50);
+    expect(entry.nutrition.calories).to.equal(60);
+  });
+}

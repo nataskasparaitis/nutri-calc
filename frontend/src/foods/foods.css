@@ -442,6 +442,7 @@ dialog video {
   .portion-editor > section.card {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
     align-items: start;
   }
   .portion-editor > section > h2 {

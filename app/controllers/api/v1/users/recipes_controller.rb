@@ -12,12 +12,14 @@ class Api::V1::Users::RecipesController < ApplicationController
 
   def nutrition
     recipe = Users::Recipes::Show.for(user: Current.user, user_id: params.expect(:user_id), id: params.expect(:id))
-    basis = Nutrition::Calculate.for(source: recipe)
+    batch = Nutrition::RecipeBatch.capture(recipe)
+    basis = batch.basis
     per_100g = Nutrition::Calculate.portion(basis, 100)
 
     render json: {
       code: Api::ResponseCodes::OK,
       weight_grams: basis[:weight].to_f,
+      batch: batch.details,
       total: Nutrition::Calculate.numbers(basis[:totals]),
       per_100g: per_100g && Nutrition::Calculate.numbers(per_100g)
     }

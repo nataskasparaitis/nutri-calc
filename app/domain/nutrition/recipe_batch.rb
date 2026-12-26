@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+# Keep the label values used for a particular meal, even when a recipe or
+# catalog item is later changed. Only amounts can come from the client.
+class Nutrition::RecipeBatch
+  class Changed < StandardError; end
+
+  attr_reader :data
+
+  def self.capture(recipe)
+    ingredients = recipe.recipe_items.includes(:item).order(:id).map do |line|
+      label = Nutrition::Calculate.for(source: line.item).fetch(:totals)
+      { "item_id" => line.item_id, "name" => line.item.name, "grams" => line.grams.to_s,
+        "per_100g" => label.transform_values { |v| v&.to_s } }
+    end
+    new("ingredients" => ingredients, "cooked_weight_grams" => recipe.cooked_weight_grams&.to_s)
+  end
+
+  def initialize(data)
+    @data = data
+    @rows = data.fetch("ingredients")
+    @cooked = data["cooked_weight_grams"]&.to_d
+  end
+
+  def basis
+    used = @rows.reject { |row| row["grams"].to_d.zero? }
+    totals = Nutrition::Calculate::NUTRIENTS.index_with { 0.to_d if used.any? }
+    used.each do |row|
+      grams = row["grams"].to_d
+      row.fetch("per_100g").each do |key, amount|
+        totals[key] = totals[key] && amount && totals[key] + amount.to_d * grams / 100
+      end
+    end
+    { weight: @cooked || used.sum { |row| row["grams"].to_d }, totals: totals }
+  end
+
+  def details
+    ingredients = @rows.map do |row|
+      row.merge("grams" => row["grams"].to_f, "per_100g" => row["per_100g"].transform_values { |n| n&.to_f })
+    end
+    { version: version, ingredients: ingredients, cooked_weight_grams: @cooked&.to_f }
+  end
+
+  def adjusted(changes)
+    raise Changed unless changes.fetch(:version) == version
+
+    amounts = changes.fetch(:amounts)
+    raise ActionController::ParameterMissing, :ingredient_grams unless (amounts.keys - @rows.pluck("item_id")).empty?
+
+    rows = @rows.map do |row|
+      row.merge("grams" => amounts.fetch(row["item_id"], row["grams"]).to_d.to_s)
+    end
+    raise ActionController::ParameterMissing, :ingredient_grams if rows.all? { |row| row["grams"].to_d.zero? }
+
+    cooked = changes.fetch(:cooked, @cooked)
+    self.class.new("ingredients" => rows, "cooked_weight_grams" => cooked&.to_s)
+  end
+
+  private
+
+  def version
+    # MySQL can reorder JSON object keys on round trip.
+    values = @rows.map do |row|
+      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort ]
+    end
+    Digest::SHA256.hexdigest([ data["cooked_weight_grams"], values ].to_json)
+  end
+end

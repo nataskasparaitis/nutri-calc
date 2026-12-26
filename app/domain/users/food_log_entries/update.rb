@@ -12,6 +12,7 @@ class Users::FoodLogEntries::Update
       entry = user.food_log_entries.lock.find(id)
       Users::FoodLogEntries::Assign.for(entry: entry, attributes: attributes)
       user.recipes.active.find(entry.recipe_id) if entry.will_save_change_to_recipe_id? && entry.recipe_id
+      Users::FoodLogEntries::AdjustRecipe.call(entry, attributes)
       entry.save!
       entry
     end

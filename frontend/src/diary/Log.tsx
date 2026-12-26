@@ -3,7 +3,9 @@ import { lazy, Suspense } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
 import { LabelValues } from "../foods/Preview"
-import { portionLabel, keys, type Nutrition } from "./model"
+import { portionLabel } from "./model"
+import { useIngredientEdits } from "./IngredientFields"
+import { portionNutrition } from "./recipePortion"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
@@ -44,15 +46,14 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
 const RecipeCost = lazy(() =>
   import("../recipes/RecipeCost").then((m) => ({ default: m.RecipeCost })),
 )
-function Estimate({ batch, grams }: { batch: BatchData; grams: number }) {
-  const nutrition = Object.fromEntries(
-    keys.map((k) => [
-      k,
-      batch.total[k] === null
-        ? null
-        : Number(((batch.total[k] * grams) / batch.weight_grams).toFixed(2)),
-    ]),
-  ) as Nutrition
+function Estimate({
+  batch,
+  grams,
+}: {
+  batch: Pick<BatchData, "weight_grams" | "total">
+  grams: number
+}) {
+  const nutrition = portionNutrition(batch, grams)
   return (
     <>
       <LabelValues values={nutrition} />
@@ -74,7 +75,11 @@ export function Log({ food, batch }: Source) {
   })
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
-  const result = portion(draft, food, batch ? "recipe_id" : "item_id")
+  const edits = useIngredientEdits(batch?.batch, draft, setDraft)
+  const result = edits.invalid
+    ? null
+    : portion(edits.current, food, batch ? "recipe_id" : "item_id")
+  const preview = edits.adjusted ?? batch
   const request = useWrite<{ food_log_entry: Entry }>(
     "users/" + user.id + "/food_log_entries",
     "POST",
@@ -92,20 +97,32 @@ export function Log({ food, batch }: Source) {
       className="stack portion-form"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!locked && result) request.mutate(result.body)
+        if (!locked && result) request.mutate({ ...result.body, ...edits.adjusted?.body })
       }}
     >
-      <Unsaved dirty={dirty || request.isPending} bypass={saved} />
+      <Unsaved
+        dirty={dirty || !!edits.adjusted || edits.invalid || request.isPending}
+        bypass={saved}
+      />
       <fieldset disabled={locked} className="stack">
         <legend className="sr">Log portion</legend>
+        {batch && preview && (!edits.adjusted || food.serving_name) && (
+          <p>
+            {preview.weight_grams} g ·{" "}
+            {batch.batch?.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
+            {food.serving_name && " · 1 " + food.serving_name + " = " + food.serving_grams + " g"}
+          </p>
+        )}
         <PortionFields
-          draft={draft}
+          draft={edits.current}
           update={(draft) => {
-            setDraft(draft)
+            edits.update(draft)
             setDirty(true)
           }}
           serving={draft.unit === "millilitres" ? undefined : food.serving_name}
-        />
+        >
+          {edits.fields}
+        </PortionFields>
       </fieldset>
       {result ? (
         <>
@@ -114,25 +131,29 @@ export function Log({ food, batch }: Source) {
             {draft.meal && " · " + mealName(draft.meal)}
           </h2>
           {batch ? (
-            <>
-              <Estimate batch={batch} grams={result.quantity} />
-            </>
+            <Estimate batch={edits.adjusted ?? batch} grams={result.quantity} />
           ) : (
             <Preview food={food} quantity={result.quantity} />
           )}
         </>
-      ) : (
+      ) : edits.invalid ? null : (
         <p role="status">
           Enter a valid day and a positive quantity. Use at most two decimal places for the amount
           and resulting portion.
         </p>
       )}
-      <Failure error={request.error} />
+      {request.error?.status === 409 ? (
+        <p role="alert" className="error">
+          This recipe changed. Reload the page to see the latest ingredients.
+        </p>
+      ) : (
+        <Failure error={request.error} />
+      )}
       {request.error?.uncertain && <CheckSave date={draft.date} reset={request.reset} />}
       <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
-      {batch && result && (
+      {batch && result && !edits.adjusted && (
         <Suspense fallback={<Loading />}>
           <RecipeCost id={food.id} grams={result.quantity} />
         </Suspense>

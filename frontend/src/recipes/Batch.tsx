@@ -13,7 +13,12 @@ import { Log } from "../diary/Log"
 import type { Nutrition } from "../diary/model"
 import type { Recipe } from "./model"
 
-export type BatchData = { weight_grams: number; total: Nutrition; per_100g: Nutrition | null }
+export type BatchData = {
+  batch?: import("../diary/recipePortion").RecipeBatch
+  weight_grams: number
+  total: Nutrition
+  per_100g: Nutrition | null
+}
 type Props = { recipe: Recipe; path: string }
 function BatchEditor({ recipe, path, close }: Props & { close: () => void }) {
   const { id } = useAccount()
@@ -141,12 +146,14 @@ export function Batch({ recipe, path }: Props) {
         <p>Nutrition is unavailable until you add ingredients with label values.</p>
       ) : (
         <>
-          <p>
-            {data.weight_grams} g ·{" "}
-            {recipe.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
-            {recipe.serving_name &&
-              " · 1 " + recipe.serving_name + " = " + recipe.serving_grams + " g"}
-          </p>
+          {!logging && (
+            <p>
+              {data.weight_grams} g ·{" "}
+              {recipe.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
+              {recipe.serving_name &&
+                " · 1 " + recipe.serving_name + " = " + recipe.serving_grams + " g"}
+            </p>
+          )}
 
           {logging ? (
             <Log food={recipe} batch={data} />
