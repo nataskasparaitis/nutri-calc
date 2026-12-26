@@ -46,6 +46,7 @@ export default defineConfig({
               "**/catalog.spec.ts",
               "**/nutrition-queue.spec.ts",
               "**/recipe-photos.spec.ts",
+              "**/recipes.spec.ts",
               "**/recipe-adjustment.spec.ts",
             ],
       use: { ...devices["iPhone 13"], browserName: "webkit" },
