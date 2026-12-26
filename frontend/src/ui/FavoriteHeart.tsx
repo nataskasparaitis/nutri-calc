@@ -11,8 +11,8 @@ type Props = {
   count?: number
 }
 
-export function FavoriteHeart({ kind, name, saved, busy, toggle, count }: Props) {
-  const total = count === undefined ? "" : `, ${count} ${count === 1 ? "favorite" : "favorites"}`
+export function FavoriteHeart({ kind, name, saved, busy, toggle, count = 0 }: Props) {
+  const total = count > 0 ? `, ${count} ${count === 1 ? "favorite" : "favorites"}` : ""
   return (
     <Button
       className="heart"
@@ -24,7 +24,7 @@ export function FavoriteHeart({ kind, name, saved, busy, toggle, count }: Props)
       onClick={toggle}
     >
       <Heart aria-hidden="true" size={20} fill={saved ? "currentColor" : "none"} />
-      {count !== undefined && <span aria-hidden="true">{count}</span>}
+      {count > 0 && <span aria-hidden="true">{count}</span>}
     </Button>
   )
 }

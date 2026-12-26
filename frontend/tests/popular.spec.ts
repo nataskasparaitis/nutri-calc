@@ -55,6 +55,37 @@ test("popular recipes keep server rank and page, restore focus and refresh favor
   await expect(card).toBeFocused()
 })
 
+test("a popular recipe shows a count only while it has favorites", async ({ page }) => {
+  await isolated(page)
+  await page.goto("/recipes")
+  const { nickname } = await register(page)
+  const { user } = await (await page.request.get("/api/v1/session")).json()
+  const name = "Soup " + nickname
+  const created = await page.request.post("/api/v1/users/" + user.id + "/recipes", {
+    headers: { "X-Nutri-Client": "web", Origin: new URL(page.url()).origin },
+    data: { name, visibility: "public" },
+  })
+  expect(created.ok()).toBe(true)
+  await page.goto("/recipes/popular?search=" + nickname)
+  const heart = page
+    .getByRole("article")
+    .filter({ hasText: name })
+    .getByRole("button", { name: /^Favorite recipe/ })
+  const expectEmpty = async () => {
+    await expect(heart).toHaveAttribute("aria-pressed", "false")
+    await expect(heart).toHaveAccessibleName("Favorite recipe")
+    await expect(heart).toHaveText("")
+    await expect(heart.locator("svg")).toHaveAttribute("fill", "none")
+  }
+  await expectEmpty()
+  await heart.click()
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await expect(heart).toHaveAccessibleName("Favorite recipe, 1 favorite")
+  await expect(heart).toHaveText("1")
+  await heart.click()
+  await expectEmpty()
+})
+
 test("popular filters combine text and ingredients and survive returning from a recipe", async ({
   page,
 }) => {
