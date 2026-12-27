@@ -22,6 +22,7 @@ export function PortionFields({
   const weight = batchWeight ?? pack
   const kind = batchWeight ? "batch" : "pack"
   const shares = weight && draft.unit !== "servings" ? portionShares(weight, kind) : []
+  const amount = positive(draft.quantity)
   const unit = draft.unit === "millilitres" ? "ml" : "g"
   return (
     <>
@@ -105,11 +106,11 @@ export function PortionFields({
                   type="button"
                   aria-label={name + ", " + quantity + " " + unit}
                   disabled={quantity > 99999.99}
-                  aria-pressed={positive(draft.quantity) === quantity}
+                  aria-pressed={amount === quantity}
                   onClick={() =>
                     update({
                       ...draft,
-                      quantity: String(quantity),
+                      quantity: kind === "pack" && amount === quantity ? "" : String(quantity),
                       batchQuarters: batchWeight ? quarters : undefined,
                     })
                   }

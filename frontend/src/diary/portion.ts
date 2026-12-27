@@ -12,10 +12,9 @@ export type Draft = {
 export function foodAmount(food: Food) {
   const volume = labelUnit(food) === "ml"
   const pack = positive(String(volume ? food.package_volume_ml : food.package_weight_grams))
-  const serving = !volume && food.serving_name ? positive(String(food.serving_grams)) : null
   return {
     unit: volume ? "millilitres" : "grams",
-    quantity: String(pack ?? serving ?? ""),
+    quantity: "",
     pack,
   } as const
 }
