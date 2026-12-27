@@ -26,13 +26,14 @@ type Match = {
   reason: string
   current: Record<string, number>
   proposed: Record<string, number>
-  unit: "g" | "ml"
-  source_unit: "g" | "ml"
+  unit: "g" | "ml" | null
+  source_unit: "g" | "ml" | null
   suggested_barcode?: string
   current_source?: { status: string; source?: string }
   can_accept: boolean
 }
 const reasons: Record<string, string> = {
+  unknown_unit: "Check nutrition unit",
   label_correction: "Check package label",
   generic_estimate: "Estimate for raw produce",
   similar_product: "Possible product match",
@@ -40,6 +41,28 @@ const reasons: Record<string, string> = {
   different_values: "Label values differ",
   previously_cleared: "Previously cleared",
   different_units: "Different label units",
+}
+
+function UnconfirmedLabel({ match }: { match: Match }) {
+  return (
+    <table className="nutrition-compare">
+      <caption className="sr">Unverified nutrition values</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nutrient</th>
+          <th scope="col">Source value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {keys.map((key) => (
+          <tr key={key}>
+            <th scope="row">{names[key]}</th>
+            <td>{amount(match.proposed[key], key === "calories" ? "kcal" : "g")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
 }
 
 function Compare({ match: m }: { match: Match }) {
@@ -103,6 +126,8 @@ function Suggestion({
   done: (message: string) => void
   reload: () => void
 }) {
+  const unknown = m.reason === "unknown_unit"
+  const [basis, setBasis] = useState("")
   const correction = m.reason === "label_correction"
   const replace = correction && Object.keys(m.proposed).length > 0
   const [checked, setChecked] = useState(false)
@@ -110,7 +135,7 @@ function Suggestion({
   const review = useWrite<{ state: string }>("nutrition_matches/" + m.id, "PATCH", ({ state }) => {
     done(
       (state === "accepted"
-        ? correction
+        ? correction || unknown
           ? "Verified package for "
           : estimate
             ? "Saved estimate for "
@@ -151,13 +176,23 @@ function Suggestion({
           Suggested barcode · <strong>{m.suggested_barcode}</strong>
         </p>
       )}
-      {(!correction || replace) && <Compare match={m} />}
+      {unknown ? <UnconfirmedLabel match={m} /> : (!correction || replace) && <Compare match={m} />}
       {correction && m.current_source && (
         <p className="small">
           Current label · {m.current_source.source ?? m.current_source.status}
         </p>
       )}
-      {correction && m.can_accept ? (
+      {unknown && m.can_accept ? (
+        <label className="field">
+          <span>What does the nutrition label say?</span>
+          <select value={basis} onChange={(e) => setBasis(e.target.value)} disabled={locked}>
+            <option value="">Check the package first</option>
+            <option value="accept_g">Per 100 g</option>
+            <option value="accept_ml">Per 100 ml</option>
+          </select>
+          <small>The pack size and the nutrition unit can differ.</small>
+        </label>
+      ) : correction && m.can_accept ? (
         <label className="row">
           <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
           <span>
@@ -179,11 +214,13 @@ function Suggestion({
         </p>
       ) : (
         <p className="small">
-          {correction
-            ? "The food or barcode has changed."
-            : m.unit !== m.source_unit
-              ? "The labels use different units."
-              : "This food has changed."}{" "}
+          {unknown
+            ? "The source or food has changed, or the label is invalid."
+            : correction
+              ? "The food or barcode has changed."
+              : m.unit !== m.source_unit
+                ? "The labels use different units."
+                : "This food has changed."}{" "}
           This suggestion cannot be applied.
         </p>
       )}
@@ -196,18 +233,20 @@ function Suggestion({
         {m.can_accept && (
           <Button
             icon={Check}
-            disabled={locked || (correction && !checked)}
-            onClick={() => review.mutate({ decision: "accept" })}
+            disabled={locked || (unknown && !basis) || (correction && !checked)}
+            onClick={() => review.mutate({ decision: unknown ? basis : "accept" })}
           >
-            {correction
-              ? replace
-                ? m.suggested_barcode
-                  ? "Replace label and add barcode"
-                  : "Replace label"
-                : "Add barcode"
-              : estimate
-                ? "Use estimate"
-                : "Fill missing values"}
+            {unknown
+              ? "Confirm unit"
+              : correction
+                ? replace
+                  ? m.suggested_barcode
+                    ? "Replace label and add barcode"
+                    : "Replace label"
+                  : "Add barcode"
+                : estimate
+                  ? "Use estimate"
+                  : "Fill missing values"}
           </Button>
         )}
         <Button

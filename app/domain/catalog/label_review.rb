@@ -9,6 +9,8 @@ class Catalog::LabelReview
   def call(item, report)
     baseline = NutritionMatch.baseline_for(item)
     report[:evidence].map do |row|
+      next "check_manually" if row[:unverified_label]
+
       proposal = row[:nutrients].stringify_keys
       proposal = {} if proposal.all? { |key, n| item[key] == n }
       proposal["barcode"] = row[:barcode] if row[:barcode] && !item.barcode
@@ -31,7 +33,7 @@ class Catalog::LabelReview
   def verified?(item, row, report)
     return false unless row[:source] == "manufacturer" && item.gtin && row[:barcode].to_s.rjust(14, "0") == item.gtin
     return false unless @hosts.include?(URI.parse(row[:url]).host)
-    return false if report[:issues].include?("check_pack") || item.nutrition_source || item.nutrition_estimate
+    return false if report[:issues].include?("check_pack") || item.protected_label? || item.nutrition_estimate
     return false unless report[:evidence].all? { |other| other[:nutrients] == row[:nutrients] }
 
     snapshot = CatalogSnapshot.find_by(item: item)

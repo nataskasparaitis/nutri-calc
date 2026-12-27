@@ -12,7 +12,8 @@ RSpec.describe Retail::RimiProduct do
     }
     expected.each do |sku, label|
       result = described_class.new(sample_page(sku), product_url(sku)).read
-      expect(result.values_at(:package_weight_grams, *Item::NUTRIENTS)).to eq(label)
+      expect([ result[:package_weight_grams], *result.fetch(:unverified_label).values_at(*Nutrition::Calculate::NUTRIENTS) ]).to eq(label)
+      expect(result.keys & Item::LABEL_FIELDS).to be_empty
       expect(result).not_to have_key(:barcode)
     end
   end
@@ -29,11 +30,14 @@ RSpec.describe Retail::RimiProduct do
     expect(reader.read).not_to have_key(:image_url)
     expect(reader.read).to include(salt_per_100ml: 0)
     page.at_css("td").content = "Kiekis 100 g/ml"
-    expect(reader.read).to include(salt_per_100ml: 0)
+    expect(reader.read).to include(unverified_label: { "salt" => 0 })
+    expect(reader.read.keys & Item::LABEL_FIELDS).to be_empty
     page.at_css("dd").content = "loose"
     expect(reader.read).not_to have_key(:salt_per_100ml)
     page.at_css("td").content = "100 g"
     expect(reader.read).to include(salt_per_100g: 0)
+    page.at_css("td").content = "100 g / 100 ml"
+    expect(reader.read.keys & Item::LABEL_FIELDS).to be_empty
     page.at_css("table").remove
     expect(reader.read[:review_quantity]).to be(true)
   end

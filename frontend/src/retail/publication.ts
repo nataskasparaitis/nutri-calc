@@ -2,6 +2,7 @@ import type { Food } from "../foods/food"
 import type { Price } from "../prices/format"
 import { api } from "../api/client"
 export type Proposal = Partial<Food> & {
+  unverified_label?: Record<string, number>
   name: string
   external_id: string
   source_url?: string

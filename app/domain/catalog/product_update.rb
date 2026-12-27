@@ -16,6 +16,9 @@ class Catalog::ProductUpdate
       return "other_source"
     end
 
+    if @data[:name] && Catalog::LabelAudit.pack_conflict?(@data[:name], @data)
+      return "review"
+    end
     changes = baseline.changes_for(@data)
     if @data[:barcode] && item.barcode.nil?
       return "review" unless Catalog::BarcodeRecovery.compatible?(@listing, @data)
@@ -24,7 +27,9 @@ class Catalog::ProductUpdate
     end
     package = @data.slice(*HasPackage::FIELDS).compact.select { |key, _| item[key].nil? }
     item.assign_attributes(changes.merge(package))
-    return "unchanged" unless item.changed?
+    unless item.changed?
+      return Catalog::UnitReview.queue(@listing, @data, dry_run: dry_run) || "unchanged"
+    end
     return "review" unless item.valid?
 
     unless dry_run
@@ -38,6 +43,7 @@ class Catalog::ProductUpdate
       @listing.update!(barcode: item.barcode) if recovered
       baseline.recorded = baseline.recorded.merge(item.attributes.slice(*changes.keys.map(&:to_s)))
       baseline.save!
+      Catalog::UnitReview.queue(@listing, @data)
     end
     "updated"
   end

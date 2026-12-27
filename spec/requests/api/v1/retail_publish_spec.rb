@@ -62,8 +62,9 @@ RSpec.describe "Reviewed publication" do
 
   it "applies approved corrections once, protects manual edits and keeps price histories separate" do
     row = preview(store)
-    expect(confirm(row, "separate", nil, name: "TOSTE 500")).to eq("created")
+    expect(confirm(row, "separate", nil, name: "TOSTE 500", salt_per_100g: 0.1)).to eq("created")
     bread = Item.find_by!(name: "TOSTE 500")
+    expect(bread.nutrition_source).to include("status" => "manual", "unit" => "g")
     post @path, params: @body, as: :json
     expect(json["counts"]).to eq("skipped" => 1, "failed" => 1)
     expect(confirm(preview(store, price: nil), "link", bread)).to eq("updated")

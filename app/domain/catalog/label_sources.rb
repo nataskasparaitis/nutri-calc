@@ -66,9 +66,10 @@ class Catalog::LabelSources
     return unless data && Retail::Refresh.new(listing).compatible?(data)
 
     panel = data.slice(*Item::LABEL_FIELDS).compact
-    return if panel.empty?
+    return if panel.empty? && !data[:unverified_label]
 
-    { source: listing.store.source, url: listing.source_url, name: data[:name], nutrients: panel }
+    { source: listing.store.source, url: listing.source_url, name: data[:name], nutrients: panel,
+      unverified_label: data[:unverified_label] }.compact
   rescue Retail::Client::Blocked
     raise
   rescue Retail::Client::Failure

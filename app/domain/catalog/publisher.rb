@@ -15,11 +15,17 @@ class Catalog::Publisher
     return "existing" if StoreItem.exists?(store: @store, external_id: data[:external_id])
     return "review" if ListingReview.exists?(store: @store, external_id: data[:external_id])
 
+    if (data[:unverified_label] || data.key?(:review_quantity)) && Catalog::LabelAudit.pack_conflict?(data[:name], data)
+      return "review"
+    end
     name = display_name(data)
     item = resolve(data.merge(name: name))
     return "review" if item && StoreItem.exists?(store: @store, item: item)
 
     item ||= Item.new(data.slice(*Retail::Publish::FIELDS).merge(name: name, creator: @run.user, category: Items::Category.for(**data)))
+    if item.new_record? && item.slice(*Item::LABEL_FIELDS).compact.any?
+      item.nutrition_source = { status: "imported", source: @store.source, url: data[:source_url], unit: item.volume_label? ? "ml" : "g" }
+    end
     listing = StoreItem.new(store: @store, item: item, original_name: data[:name],
       **data.slice(:external_id, :source_url, :barcode, *HasPackage::FIELDS))
     price = observation(listing, data[:price], checked_at)
@@ -28,7 +34,7 @@ class Catalog::Publisher
     return "excluded" if price_required? && !(price && price.current?(Time.current))
 
     outcome = item.new_record? ? "created" : "linked"
-    save(listing, price, outcome) unless @run.dry_run
+    save(listing, price, outcome, data) unless @run.dry_run
     outcome
   rescue Ambiguous, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     "review"
@@ -84,10 +90,11 @@ class Catalog::Publisher
     ItemPrice.new(price.slice(*ItemPrice::FIELDS).merge(checked_at: checked_at, store_item: listing))
   end
 
-  def save(listing, price, outcome)
+  def save(listing, price, outcome, data)
     ApplicationRecord.transaction(requires_new: true) do
       listing.save!
       CatalogSnapshot.capture!(listing) if outcome == "created"
+      Catalog::UnitReview.queue(listing, data)
       price&.save!
     end
   end

@@ -11,7 +11,7 @@ RSpec.describe Retail::Lastmile do
       "name" => { "lt" => name }, "erpCode" => "123", "chainId" => "CvKfTzV4TN5U8BTMF1Hl",
       "slugs" => [ slug ], "isActive" => true, "isApproved" => true, "constraintCode" => "fresh",
       "conversionMeasure" => "KG", "conversionValue" => 0.5, "photoUrl" => image,
-      "nutrition" => { "energy" => "500 kJ / 121 kcal", "fat" => "7", "carbs" => "2,7", "protein" => "12", "salt" => "0,9" },
+      "nutrition" => { "servingSize" => "100 g", "energy" => "500 kJ / 121 kcal", "fat" => "7", "carbs" => "2,7", "protein" => "12", "salt" => "0,9" },
       "hasNutritions" => true, "isInStock" => true, "prc" => offer
     }
   end
@@ -95,6 +95,8 @@ RSpec.describe Retail::Lastmile do
 
     it "reads volume labels independently of grams" do
       data["conversionMeasure"] = "L"
+      expect(read).to include(calories_per_100g: 121)
+      data["nutrition"]["servingSize"] = "100 ml"
       expect(read).to include(calories_per_100ml: 121, protein_per_100ml: 12)
       expect(read).not_to have_key(:calories_per_100g)
     end
@@ -102,7 +104,9 @@ RSpec.describe Retail::Lastmile do
 
   it "preserves units and refuses to turn nutrition by volume into nutrition by weight" do
     data["conversionMeasure"] = "L"
+    data["nutrition"].delete("servingSize")
     expect(read).to include(package_volume_ml: 500, package_weight_grams: 500)
+    expect(read[:unverified_label]).to include("calories" => 121)
     expect(read.keys & Item::NUTRIENTS).to be_empty
     data["conversionMeasure"] = "PCS"
     expect(read).to include(review_quantity: true)

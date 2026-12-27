@@ -44,6 +44,8 @@ class Catalog::NutritionFill
   end
 
   def conflict(missing)
+    return "previously_cleared" if @item.protected_label?
+
     return "different_units" if @item.volume_label? && @panel.keys.intersect?(Item::NUTRIENTS)
     return "different_units" if @item.slice(*Item::NUTRIENTS).compact.any? && @panel.keys.intersect?(Item::VOLUME_NUTRIENTS)
     return "different_values" if @panel.any? { |key, value| @item[key] && @item[key] != value.to_d }

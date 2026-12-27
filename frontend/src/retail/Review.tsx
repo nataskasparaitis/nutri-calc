@@ -46,9 +46,16 @@ function Product({ row }: { row: Row }) {
       {p && (row.state === "preview" || row.state === "published") && (
         <>
           <small>
-            Per 100 {labelUnit(p)} ·{" "}
+            {p.unverified_label ? "Unit unconfirmed" : "Per 100 " + labelUnit(p)} ·{" "}
             {keys
-              .map((k) => names[k] + " " + (p[`${k}_per_100${labelUnit(p)}`] ?? "—"))
+              .map(
+                (k) =>
+                  names[k] +
+                  " " +
+                  ((p.unverified_label
+                    ? p.unverified_label[k]
+                    : p[`${k}_per_100${labelUnit(p)}`]) ?? "—"),
+              )
               .join(" · ")}
           </small>
           {row.state === "preview" && (

@@ -23,13 +23,14 @@ class Catalog::MatchReview
 
   def decide!(decision, reviewer)
     raise Users::Errors::AccessDenied unless reviewer.admin?
-    raise ActionController::ParameterMissing, :decision unless %w[accept dismiss].include?(decision)
+    options = unit_review ? Catalog::UnitReview::DECISIONS.keys : [ "accept" ]
+    raise ActionController::ParameterMissing, :decision unless decision == "dismiss" || options.include?(decision)
 
     @match.with_lock do
       raise Changed unless @match.state == "pending"
 
-      if decision == "accept"
-        apply!
+      if decision != "dismiss"
+        apply!(decision)
         @match.update!(state: "accepted", reviewer: reviewer)
       else
         @match.update!(state: "dismissed", reviewer: reviewer)
@@ -39,7 +40,11 @@ class Catalog::MatchReview
 
   private
 
-  def apply!
+  def unit_review
+    Catalog::UnitReview.new(@match) if @match.reason == Catalog::UnitReview::REASON
+  end
+
+  def apply!(decision)
     # Lock both foods in a stable order for reciprocal catalog suggestions.
     id = @match.item_id
     donor_id = @match.source_url.delete_prefix("/foods/").to_i if @match.source == "catalog"
@@ -47,6 +52,7 @@ class Catalog::MatchReview
     item = foods[id]
     raise Changed unless item && compatible?(item)
 
+    return unit_review.apply!(item, decision) if unit_review
     return correction.apply!(item) if correction
 
     if donor_id
@@ -68,6 +74,7 @@ class Catalog::MatchReview
 
   def compatible?(item)
     return false unless @match.baseline == NutritionMatch.baseline_for(item)
+    return unit_review.compatible?(item) if unit_review
     return correction.compatible?(item) if correction
 
     if @match.source == "composition"
@@ -80,6 +87,8 @@ class Catalog::MatchReview
   end
 
   def source_unit
+    return if unit_review
+
     @match.proposed.keys.any? { |key| key.end_with?("_100ml") } ? "ml" : "g"
   end
 

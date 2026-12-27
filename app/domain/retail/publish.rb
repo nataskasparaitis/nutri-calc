@@ -54,12 +54,15 @@ class Retail::Publish
     if item
       Retail::Identity.check!(listing, item, @row.proposal["barcode"], @data[:barcode])
     else
-      item = Item.create!(@data.slice(*FIELDS).merge(creator: @row.retail_import.user, category: Items::Category.for(**@data)))
+      item = Item.new(@data.slice(*FIELDS).merge(creator: @row.retail_import.user, category: Items::Category.for(**@data)))
+      item.mark_label_manual if item.slice(*Item::LABEL_FIELDS).compact.any?
+      item.save!
       CatalogPhotoJob.schedule(item)
       status = :created
     end
 
     listing.update!(@data.slice(:source_url, :barcode, *HasPackage::FIELDS).merge(item: item, original_name: @row.proposal.fetch("name")))
+    Catalog::UnitReview.queue(listing, @data)
     if @data[:price]
       listing.item_prices.create!(@data[:price].slice(*ItemPrice::FIELDS).merge(checked_at: @row.updated_at))
     end

@@ -45,7 +45,8 @@ RSpec.describe "Private import previews" do
     expect { 2.times { RetailPreviewJob.perform_now(id) } }.not_to change(Item, :count)
     get "#{path}/#{id}", params: { per_page: 2 }
     expect(json["rows"].last["state"]).to eq("failed")
-    expect(json["rows"].first["missing"]).to eq([])
+    expect(json["rows"].first["missing"]).to eq(Item::NUTRIENTS.map(&:to_s))
+    expect(json["rows"].first.dig("proposal", "unverified_label")).to include("calories" => 276)
     post "#{path}/#{id}/retry_failed"
     expect { RetailPreviewJob.perform_now(id) }.not_to change(ItemPrice, :count)
     expect(calls.size).to eq(6)
