@@ -1,12 +1,13 @@
-import { labelUnit } from "../foods/food"
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
-import { Button, Field, Dialog, Loading } from "../ui/controls"
+import { Button, Dialog, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
-import { positive, type Food } from "../foods/food"
+import { labelUnit, type Food } from "../foods/food"
+import { AmountFields } from "../diary/AmountFields"
+import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
 import { SearchList } from "../foods/FoodPicker"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import "./recipes.css"
@@ -104,12 +105,22 @@ function IngredientForm({
   close,
   done,
 }: Choice & { path: string; close: () => void; done: (removed: boolean) => void }) {
-  const [value, setValue] = useState(line ? String(line.grams) : "")
+  const [draft, setDraft] = useState<AmountDraft>({
+    unit: "grams",
+    quantity: line ? String(line.grams) : defaultAmount,
+  })
   const [confirm, ask] = useState(false)
   const url = path + (line ? "/" + line.id : "")
   const save = useWrite(url, line ? "PATCH" : "POST", () => done(false))
   const remove = useWrite(url, "DELETE", () => done(true))
-  const grams = positive(value.trim())
+  const grams = portionQuantity(draft, item.serving_grams)
+  const servings = draft.unit === "servings"
+  const error =
+    !draft.quantity || grams
+      ? undefined
+      : servings
+        ? "Choose a positive count that gives a weight up to 99,999.99 g with at most two decimals."
+        : "Use a positive weight with up to two decimals."
   const busy = save.isPending || remove.isPending
   const valid = !!grams && !busy && line?.grams !== grams
   return (
@@ -138,20 +149,38 @@ function IngredientForm({
         </div>
       ) : (
         <form
-          className="stack"
+          className="stack portion-form"
           onSubmit={(e) => {
             e.preventDefault()
             if (valid) save.mutate({ grams, ...(!line && { item_id: item.id }) })
           }}
         >
-          <Field
-            label="Ingredient weight (g)"
-            value={value}
-            inputMode="decimal"
-            disabled={busy}
-            onChange={(e) => setValue(e.target.value)}
-            error={value && !grams ? "Use a positive weight with up to two decimals." : undefined}
-          />
+          <fieldset disabled={busy} className="stack">
+            <legend className="sr">Ingredient amount</legend>
+            <AmountFields
+              draft={draft}
+              update={setDraft}
+              editing={!!line}
+              weightLabel="Ingredient weight (g)"
+              pack={item.package_weight_grams}
+              serving={item.serving_grams ? item.serving_name : undefined}
+              servingGrams={item.serving_grams}
+              error={error}
+            />
+            {servings && (
+              <small role="status">
+                {grams ? (
+                  <>
+                    {draft.quantity} × {item.serving_grams} g = <strong>{grams} g</strong>
+                  </>
+                ) : (
+                  <>
+                    1 × {item.serving_name} = {item.serving_grams} g
+                  </>
+                )}
+              </small>
+            )}
+          </fieldset>
           {save.error?.field("item_id") ? (
             <p role="alert">Already in this recipe. Edit its weight in the ingredient list.</p>
           ) : (

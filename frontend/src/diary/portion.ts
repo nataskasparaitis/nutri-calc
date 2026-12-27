@@ -1,14 +1,13 @@
 import { labelUnit, positive, type Food } from "../foods/food"
 import { meals, type Meal } from "./model"
 import { isDay } from "./date"
-export type Draft = {
-  date: string
-  meal: string
+export type AmountDraft = {
   unit: "grams" | "servings" | "millilitres"
   quantity: string
   // An explicit choice can have the same weight as the 100 g default.
   quarters?: number
 }
+export type Draft = AmountDraft & { date: string; meal: string }
 export const defaultAmount = "100"
 export function foodAmount(food: Food) {
   const volume = labelUnit(food) === "ml"
@@ -64,7 +63,7 @@ export function servingCount(grams: number, servingGrams: number) {
   return positive(String(count)) && servingAmount(count, servingGrams) === grams ? count : null
 }
 
-export function portionQuantity(draft: Draft, servingGrams?: number | null) {
+export function portionQuantity(draft: AmountDraft, servingGrams?: number | null) {
   const n = positive(draft.quantity)
   if (draft.unit !== "servings") return n
   return n && servingGrams ? servingAmount(n, servingGrams) : null

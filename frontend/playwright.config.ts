@@ -50,6 +50,7 @@ export default defineConfig({
               "**/recipe-photos.spec.ts",
               "**/recipes.spec.ts",
               "**/recipe-adjustment.spec.ts",
+              "**/ingredient-portions.spec.ts",
             ],
       use: { ...devices["iPhone 13"], browserName: "webkit" },
     },

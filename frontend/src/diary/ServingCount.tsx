@@ -10,9 +10,11 @@ export function ServingCount({
   grams,
   value,
   change,
+  error,
 }: {
   grams: number
   value: string
+  error?: string
   change: (value: string) => void
 }) {
   const id = useId()
@@ -25,6 +27,8 @@ export function ServingCount({
         <input
           id={id}
           inputMode="decimal"
+          aria-invalid={!!error}
+          aria-describedby={error ? id + "-error" : undefined}
           required
           value={value}
           onChange={(e) => change(e.target.value)}
@@ -47,6 +51,11 @@ export function ServingCount({
           </select>
         </div>
       </div>
+      {error && (
+        <small className="error" id={id + "-error"}>
+          {error}
+        </small>
+      )}
     </div>
   )
 }
