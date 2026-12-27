@@ -8,7 +8,7 @@ import {
   Plus,
 } from "lucide-react"
 import { Link, NavLink, useLocation } from "react-router-dom"
-import { useEffect, type ReactNode } from "react"
+import { useLayoutEffect, type ReactNode } from "react"
 export function Brand() {
   return (
     <span className="brand">
@@ -41,7 +41,8 @@ export function Shell({
   day?: string
 }) {
   const { pathname } = useLocation()
-  useEffect(() => {
+  // Set route focus before paint so we never take focus back from a keyboard action.
+  useLayoutEffect(() => {
     if (document.activeElement?.classList.contains("food-row")) return
     document.getElementById("content")?.focus({ preventScroll: true })
     window.scrollTo(0, 0)

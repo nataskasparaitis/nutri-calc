@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { isolated, register, bread } from "./helpers"
 
 test.beforeEach(async ({ page }) => {
@@ -98,11 +98,7 @@ test("an uncertain deletion checks the diary before another attempt", async ({ p
   expect(count).toBe(1)
 })
 
-test("move a portion to an empty meal and undo it without changing nutrition", async ({
-  page,
-  isMobile,
-  browserName,
-}) => {
+async function moveToDinner(page: Page, isMobile: boolean, browserName: string) {
   const row = page.locator("a.log")
   const lunch = page.locator('[data-meal="lunch"]')
   const dinner = page.locator('[data-meal="dinner"]')
@@ -156,11 +152,33 @@ test("move a portion to an empty meal and undo it without changing nutrition", a
   await expect(dinner.locator("a.log")).toHaveAttribute("href", href)
   await expect(dinner).toContainText("220 kcal")
   await expect(lunch).toContainText("Nothing logged")
+  return { lunch, dinner }
+}
+
+test("move a portion to an empty meal and undo it without changing nutrition", async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  const { lunch } = await moveToDinner(page, isMobile, browserName)
   await page.getByRole("button", { name: "Undo", exact: true }).click()
   await expect(lunch.locator("a.log")).toContainText("100 g")
   await page.reload()
   await expect(lunch.locator("a.log")).toContainText("220 kcal")
   await expect(page.getByText("1 logged")).toBeVisible()
+})
+
+test("move notice expires without undoing dinner when the pointer is stationary", async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  const { dinner } = await moveToDinner(page, isMobile, browserName)
+  const notice = page.locator(".move-notice")
+  await expect(notice).toContainText("Moved to")
+  await expect(notice).toHaveCount(0, { timeout: 10000 })
+  await page.reload()
+  await expect(dinner.locator("a.log")).toContainText("220 kcal")
 })
 
 test("cancel while dragging and recover from a failed move", async ({ page }) => {
