@@ -1,6 +1,7 @@
-import { Target } from "lucide-react"
+import { useMutation } from "@tanstack/react-query"
+import { Eraser, Target } from "lucide-react"
 import { useState, type SubmitEvent } from "react"
-import { cache, useRead, useWrite } from "../api/client"
+import { api, cache, useRead, type ApiError } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { decimal } from "../foods/food"
@@ -20,7 +21,6 @@ function GoalForm({
   busy: boolean
 }) {
   const [errors, setErrors] = useState<Partial<Record<Nutrient, string>>>({})
-  const [empty, setEmpty] = useState(false)
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -34,15 +34,12 @@ function GoalForm({
       else next[key] = number
     }
     setErrors(invalid)
-    const blank = !Object.keys(invalid).length && !Object.keys(next).length
-    setEmpty(blank)
-    if (!blank && !Object.keys(invalid).length && !busy) save(next)
+    if (!Object.keys(invalid).length && !busy) save(next)
   }
   return (
     <form onSubmit={submit} className="stack">
       <small>
-        Set at least one daily target. Leave a field blank to remove its goal. Zero counts as a
-        target.
+        All goals are optional. Leave a field blank to remove its goal. Zero counts as a target.
       </small>
       <div className="goal-fields">
         {keys.map((key) => (
@@ -57,10 +54,14 @@ function GoalForm({
           />
         ))}
       </div>
-      {empty && <span role="alert">Keep at least one goal.</span>}
       <Button type="submit" disabled={busy}>
         {busy ? "Saving…" : "Save goals"}
       </Button>
+      {!!Object.keys(targets).length && (
+        <Button icon={Eraser} className="plain" disabled={busy} onClick={() => save({})}>
+          Clear all goals
+        </Button>
+      )}
     </form>
   )
 }
@@ -69,13 +70,20 @@ function GoalDialog({ close }: { close: () => void }) {
   const user = useAccount()
   const path = "users/" + user.id + "/nutrition_goals"
   const goals = useRead<Response>(user.id, path, true, 0)
-  const change = useWrite<Response>(path, "PUT", (response) => {
-    cache.setQueryData([user.id, path], response)
-    void cache.invalidateQueries({
-      queryKey: [user.id],
-      predicate: (q) => String(q.queryKey[1]).includes("/nutrition/"),
-    })
-    close()
+  const change = useMutation<Response, ApiError, Targets>({
+    mutationFn: (values) =>
+      api(
+        path,
+        Object.keys(values).length ? { method: "PUT", body: values } : { method: "DELETE" },
+      ),
+    onSuccess: (response) => {
+      cache.setQueryData([user.id, path], response)
+      void cache.invalidateQueries({
+        queryKey: [user.id],
+        predicate: (q) => String(q.queryKey[1]).includes("/nutrition/"),
+      })
+      close()
+    },
   })
   return (
     <Dialog

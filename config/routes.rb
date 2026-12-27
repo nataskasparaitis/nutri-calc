@@ -55,7 +55,7 @@ Rails.application.routes.draw do
       resource :session, only: %i[show create destroy]
       resources :users, only: %i[create destroy update], constraints: { id: /\d+/ } do
         resource :store_preferences, only: %i[update destroy], module: :users
-        resource :nutrition_goals, only: %i[show update], module: :users
+        resource :nutrition_goals, only: %i[show update destroy], module: :users
         get "nutrition/daily", to: "users/nutrition#daily"
         get "nutrition/summary", to: "users/nutrition#summary"
         get "nutrition/history", to: "users/nutrition#history"

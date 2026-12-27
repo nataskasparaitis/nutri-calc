@@ -1,0 +1,18 @@
+meta {
+  name: Clear all nutrition goals
+  type: http
+  seq: 22
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/nutrition_goals
+  body: none
+  auth: none
+}
+
+tests {
+  test("Clear all targets", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nutrition_goals).to.deep.equal({});
+  });
+}

@@ -42,4 +42,29 @@ RSpec.describe "Api::V1::Users::NutritionGoals" do
     end
     expect(user.reload.nutrition_goals).to be_nil
   end
+
+  it "clears only the owner's targets and preserves diary totals across repeated requests" do
+    entry = create(:food_log_entry, user: user)
+    user.update!(nutrition_goals: { "calories" => 0, "salt" => 5 })
+    delete path
+    expect(response).to have_http_status(:unauthorized)
+    sign_in_as(create(:user))
+    delete path
+    expect(response).to have_http_status(:forbidden)
+    expect(user.reload.nutrition_goals.fetch("salt")).to eq(5)
+
+    log_in
+    before = Users::Nutrition::Daily.for(user: user, date: entry.eaten_on)
+    2.times do
+      delete path
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("nutrition_goals")).to eq({})
+    end
+    expect(user.reload.nutrition_goals).to be_nil
+    daily = Users::Nutrition::Daily.for(user: user, date: entry.eaten_on)
+    daily[:nutrition].each do |key, values|
+      expect(values).to eq(consumed: before[:nutrition][key][:consumed], goal: nil, remaining: nil)
+    end
+    expect(user.food_log_entries.sole).to eq(entry)
+  end
 end
