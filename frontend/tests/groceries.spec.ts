@@ -319,3 +319,62 @@ test("each shopper completes only their own items and can keep using the list", 
     await member.close()
   }
 })
+test("simultaneous shoppers can both complete once even when both retry", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(80000)
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    await share(page, member)
+    await addItem(page, "Eggs")
+    await addItem(page, "Bread")
+    await addItem(page, "Milk")
+    await member.reload()
+    await Promise.all([
+      page.getByRole("checkbox", { name: "Bread" }).click(),
+      member.getByRole("checkbox", { name: "Eggs" }).click(),
+    ])
+    const readers = [page, member]
+    for (const p of readers)
+      await expect(p.getByRole("button", { name: "Complete my trip · 1" })).toBeEnabled()
+    const status = await Promise.all(
+      readers.map((p) =>
+        p.evaluate(async () => {
+          const endpoint = "/api/v1/grocery_lists/" + location.pathname.split("/").pop()
+          const headers = {
+            "X-Nutri-Client": "web",
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          }
+          const { checkout } = await fetch(endpoint + "/grocery_items", { headers }).then((r) =>
+            r.json(),
+          )
+          const submit = async () =>
+            (
+              await fetch(endpoint + "/trips", {
+                method: "POST",
+                referrerPolicy: "strict-origin",
+                headers,
+                body: JSON.stringify({ revision: checkout.revision }),
+              })
+            ).status
+          return (await Promise.all([submit(), submit()])).sort()
+        }),
+      ),
+    )
+    expect(status).toEqual([
+      [201, 409],
+      [201, 409],
+    ])
+    await page.reload()
+    await expect(page.locator(".trip-row")).toHaveCount(2)
+    await expect(page.getByRole("checkbox")).toHaveCount(1)
+    await expect(page.getByRole("checkbox", { name: "Milk" })).not.toBeChecked()
+    for (const row of await page.locator(".trip-row summary").all()) await row.click()
+    await expect(page.locator(".trip-row li")).toHaveCount(2)
+    expect((await page.locator(".trip-row li").allTextContents()).sort()).toEqual(["Bread", "Eggs"])
+  } finally {
+    await member.close()
+  }
+})

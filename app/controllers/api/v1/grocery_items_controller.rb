@@ -10,7 +10,7 @@ class Api::V1::GroceryItemsController < Api::V1::GroceryController
   end
 
   def create
-    item = list.grocery_items.create!(name: params.expect(:name))
+    item = list.with_shopper_lock(Current.user) { list.grocery_items.create!(name: params.expect(:name)) }
     respond({ item: item.details }, status: :created)
   end
 
@@ -40,7 +40,7 @@ class Api::V1::GroceryItemsController < Api::V1::GroceryController
   end
 
   def change_line(scope, attributes, revision_required: false)
-    GroceryItem.transaction do
+    list.with_shopper_lock(Current.user) do
       item = scope.lock.find(food_id(:id))
       if (revision_required || params.key?(:revision)) && params[:revision] != item.revision
         next head :conflict

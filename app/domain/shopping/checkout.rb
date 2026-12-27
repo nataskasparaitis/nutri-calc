@@ -14,8 +14,7 @@ class Shopping::Checkout
   end
 
   def complete!(expected)
-    GroceryTrip.transaction do
-      @list.grocery_members.accepted.lock.find_by!(user: @shopper) unless @list.user_id == @shopper.id
+    @list.with_shopper_lock(@shopper) do
       rows = selection.lock.pluck(:id, :updated_at)
       raise Changed if rows.empty? || revision(rows) != expected
 
