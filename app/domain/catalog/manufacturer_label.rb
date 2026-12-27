@@ -9,7 +9,7 @@ class Catalog::ManufacturerLabel
     return unless product["quantity"].is_a?(String)
 
     pack = Retail::Quantity.parse(product["quantity"])
-    return unless pack == item.package_attributes
+    return unless pack == item.package_attributes && pack.keys.intersect?(%i[package_weight_grams package_volume_ml])
     return unless Retail::ProductKey.for(item.name, pack) == Retail::ProductKey.for(product["name"], pack)
 
     code = Retail::ProductBarcode.read(product)
@@ -28,9 +28,9 @@ class Catalog::ManufacturerLabel
     return if panel.empty?
 
     basis = label["servingSize"].to_s.downcase.delete(" ")
-    if basis == "100ml" && pack[:package_volume_ml]
+    if basis == "100ml"
       panel = Retail::Label.by_volume(panel)
-    elsif basis != "100g" || !pack[:package_weight_grams]
+    elsif basis != "100g"
       return
     end
     { source: "manufacturer", name: product["name"], url: product["url"], nutrients: panel }

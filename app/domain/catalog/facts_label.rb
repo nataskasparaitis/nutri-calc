@@ -41,16 +41,16 @@ class Catalog::FactsLabel
     @nutrients = details.fetch(:nutriments).slice(*FIELDS.keys).transform_keys(FIELDS)
   end
 
-  def evidence(item)
+  def evidence(item, independent: false)
     return if item.gtin && item.gtin != barcode.rjust(14, "0")
     return if pack.empty? || pack.any? { |key, amount| item[key] != amount.to_d }
     return if item.package_count.to_i > 1 && !pack[:package_count]
 
     # The legacy OFF _100g keys are also used for millilitres. Require
-    # agreement between the explicit reference unit and the actual pack.
-    panel = if @basis == "100g" && pack[:package_weight_grams]
+    # a matching dimension for legacy fills. An audit can compare either basis.
+    panel = if @basis == "100g" && (pack[:package_weight_grams] || independent)
       @nutrients
-    elsif @basis == "100ml" && pack[:package_volume_ml]
+    elsif @basis == "100ml" && (pack[:package_volume_ml] || independent)
       Retail::Label.by_volume(@nutrients)
     end
     return if panel.blank?
