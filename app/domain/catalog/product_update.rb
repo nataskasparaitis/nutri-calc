@@ -31,6 +31,7 @@ class Catalog::ProductUpdate
       recovered = item.barcode_changed?
       begin
         item.save!
+        CatalogPhotoJob.schedule(item)
       rescue ActiveRecord::RecordNotUnique
         return "review"
       end

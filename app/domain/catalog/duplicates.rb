@@ -29,10 +29,18 @@ class Catalog::Duplicates
     load_new
     key = Catalog::ProductName.new(data.fetch(:name), data)
     hits = keys(key).flat_map { |token| @index.fetch(token, []) }.uniq
-    ids = hits.filter_map { |id, name| id if key.similarity(name) }
-    matches = Item.where(id: ids.uniq).preload(:store_items).select do |item|
-      self.class.names(item).any? { |name| candidate?(key.similarity(name), item, data, store_id) }
+    ids = hits.filter_map do |id, name|
+      id if key.similarity(name) || (data[:fingerprint] && Catalog::VisualMatch.possible?(key, name))
     end
+    items = Item.where(id: ids.uniq).preload(:store_items).to_a
+    scores = Catalog::VisualMatch.distances(data[:fingerprint], items)
+    matches = items.select do |item|
+      close = scores.fetch(item.id, Float::INFINITY) <= Catalog::VisualMatch::REVIEW
+      self.class.names(item).any? do |name|
+        candidate?(key.similarity(name), item, data, store_id) || (close && Catalog::VisualMatch.possible?(key, name))
+      end
+    end
+    matches.sort_by! { |item| scores.fetch(item.id, Float::INFINITY) }
     # A merged food can have both a retired row and a live shop alias.
     # Retired rows alone still hold the import to avoid recreating them.
     matches.reject(&:deleted_at).presence || matches
@@ -54,7 +62,9 @@ class Catalog::Duplicates
 
     labels = names(item)
     return false unless key.variants == labels.first.variants
-    return false unless labels.any? { |name| key.equivalent?(name) }
+    distance = Catalog::VisualMatch.distances(data[:fingerprint], [ item ])[item.id]
+    return false if distance && distance > Catalog::VisualMatch::CONFLICT
+    return false unless labels.any? { |name| key.equivalent?(name) || Catalog::VisualMatch.supports?(key, name, distance) }
 
     Catalog::DuplicateLabel.new(item, data).agree?
   end

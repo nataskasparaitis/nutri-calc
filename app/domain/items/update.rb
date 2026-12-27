@@ -11,6 +11,7 @@ class Items::Update
     item = Item.active.find(id)
     raise Users::Errors::AccessDenied unless user.admin?
     item.update!(attributes)
+    CatalogPhotoJob.schedule(item)
     item
   end
 end

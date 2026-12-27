@@ -10,6 +10,8 @@ class Items::Create
   def run
     raise Users::Errors::AccessDenied unless creator.admin?
 
-    creator.created_items.create!(attributes.slice(*FIELDS))
+    item = creator.created_items.create!(attributes.slice(*FIELDS))
+    CatalogPhotoJob.schedule(item)
+    item
   end
 end
