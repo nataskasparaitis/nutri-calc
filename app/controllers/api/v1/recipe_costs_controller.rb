@@ -25,7 +25,10 @@ class Api::V1::RecipeCostsController < Api::V1::CatalogController
     raise Users::Errors::AccessDenied unless food_id(:user_id) == Current.user.id
 
     portion = positive_amount(:grams) if params.key?(:grams)
-    Pricing::RecipeCost.compare(amounts, stores, quote_options, portion: portion)
+    fraction = positive_amount(:batch_fraction) if params.key?(:batch_fraction)
+    raise ActionController::ParameterMissing, :batch_fraction if fraction && (portion || fraction > 1)
+
+    Pricing::RecipeCost.compare(amounts, stores, quote_options, portion: portion, fraction: fraction)
   end
 
   def amounts
@@ -45,7 +48,7 @@ class Api::V1::RecipeCostsController < Api::V1::CatalogController
       batch = Nutrition::RecipeBatch.capture(recipe).adjusted(adjustment)
       Pricing::RecipeAmounts.from_batch(batch, serving_grams: recipe.serving_grams)
     else
-      Pricing::RecipeAmounts.saved(recipes.includes(recipe_items: :item).find(food_id(:id)))
+      Pricing::RecipeAmounts.saved(recipes.find(food_id(:id)))
     end
   end
 end

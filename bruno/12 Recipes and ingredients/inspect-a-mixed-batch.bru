@@ -1,0 +1,21 @@
+meta {
+  name: Inspect a mixed batch
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/nutrition
+  body: none
+  auth: none
+}
+
+tests {
+  test("Inspect a mixed batch", function () {
+    expect(res.getStatus()).to.equal(200);
+    const batch = res.getBody().batch;
+    bru.setVar("liquidVersion", batch.version);
+    const line = batch.ingredients.find(row => row.item_id === Number(bru.getVar("drinkId")));
+    expect(line.per_100ml.calories).to.equal(53);
+  });
+}

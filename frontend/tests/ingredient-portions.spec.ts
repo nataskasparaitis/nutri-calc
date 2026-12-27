@@ -153,6 +153,7 @@ test("distinguish a missing pack conversion from a missing nutrient when logging
   const btn = (name: string) => page.getByRole("button", { name, exact: true })
   await page.getByLabel("Search foods").fill(name)
   await page.getByRole("button", { name: new RegExp(name) }).click()
+  await page.getByLabel("Ingredient unit").selectOption("g")
   await page.getByLabel("Ingredient weight (g)").fill("10")
   await btn("Save ingredient").click()
   const warning = page.locator(".nutrition-gaps")
@@ -198,4 +199,44 @@ test("distinguish a missing pack conversion from a missing nutrient when logging
   await page.getByRole("link", { name: /Toast/ }).click()
   await expect(sauce).toContainText("net weight of the 85 ml pack")
   await expect(warning).toContainText("labels saved when you logged it")
+})
+
+test("measure liquid in ml, adjust a share, and reopen its original nutrition", async ({
+  page,
+}, info) => {
+  const name = "Citrus juice " + info.project.name
+  await addFood(page, name, {
+    package_volume_ml: 500,
+    calories_per_100ml: 40,
+    protein_per_100ml: 1,
+    fat_per_100ml: 0,
+    carbohydrate_per_100ml: 9,
+    salt_per_100ml: 0,
+  })
+  await createRecipe(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await expect(page.getByLabel("Volume (ml)")).toHaveValue("100")
+  await button("Half pack, 250 ml").click()
+  await button("Save ingredient").click()
+  await expect(page.locator(".recipe-ingredient")).toContainText("250 ml")
+  await expect(page.getByText("100 kcal", { exact: true })).toBeVisible()
+  await button("Edit " + name).click()
+  await page.getByLabel("Volume (ml)").fill("200")
+  await button("Save ingredient").click()
+  await page.getByRole("link", { name: "Log portion" }).click()
+  await expect(button("Log recipe")).toBeDisabled()
+  await button("Half batch").click()
+  await expect(page.getByText("40 kcal", { exact: true })).toBeVisible()
+  await button("Adjust ingredients").click()
+  await page.getByLabel(name + " (ml)").fill("150")
+  await expect(page.getByText("30 kcal", { exact: true })).toBeVisible()
+  await button("Log recipe").click()
+  await page.getByRole("link", { name: /Toast/ }).click()
+  await expect(button("Half batch")).toHaveAttribute("aria-pressed", "true")
+  await button("Whole batch").click()
+  await expect(page.getByText("60 kcal", { exact: true })).toBeVisible()
+  await button("Save changes").click()
+  await expect(page.getByRole("link", { name: /Toast/ })).toContainText("Whole batch")
 })

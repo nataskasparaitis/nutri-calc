@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_011000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_012000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -114,11 +114,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_011000) do
     t.string "meal", limit: 12
     t.bigint "food_log_copy_id"
     t.decimal "millilitres", precision: 7, scale: 2
+    t.decimal "batch_fraction", precision: 3, scale: 2
     t.index ["food_log_copy_id"], name: "index_food_log_entries_on_food_log_copy_id"
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
-    t.check_constraint "(`grams` is null) <> (`millilitres` is null)", name: "one_portion_measure"
+    t.check_constraint "((((`grams` is not null) + (`millilitres` is not null)) + (`batch_fraction` is not null)) = 1) and ((`batch_fraction` is null) or ((`recipe_id` is not null) and (`batch_fraction` > 0) and (`batch_fraction` <= 1)))", name: "one_portion_measure"
   end
 
   create_table "grocery_comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -331,11 +332,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_011000) do
   create_table "recipe_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "recipe_id", null: false
     t.bigint "item_id", null: false
-    t.decimal "grams", precision: 7, scale: 2, null: false
+    t.decimal "grams", precision: 7, scale: 2
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.decimal "millilitres", precision: 7, scale: 2
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id", "item_id"], name: "idx_recipe_id_item_id", unique: true
+    t.check_constraint "(`grams` is null) <> (`millilitres` is null)", name: "one_ingredient_measure"
   end
 
   create_table "recipes", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

@@ -11,7 +11,9 @@ class FoodLogEntry < ApplicationRecord
 
   validates :millilitres, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }, allow_nil: true
   validate :volume_portion, if: :millilitres?
-  validates :grams, unless: :millilitres?, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
+  validates :batch_fraction, numericality: { greater_than: 0, less_than_or_equal_to: 1 }, allow_nil: true
+  validate :batch_portion
+  validates :grams, unless: -> { millilitres || batch_fraction }, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
   validates :eaten_on, presence: true
   validates :item, presence: { message: "must exist" }, if: -> { item_id.present? }
   validates :recipe, presence: { message: "must exist" }, if: -> { recipe_id.present? }
@@ -31,15 +33,15 @@ class FoodLogEntry < ApplicationRecord
 
   def nutrition
     basis = {
-      weight: nutrition_snapshot.fetch("weight").to_d,
+      weight: batch_fraction ? 1 : nutrition_snapshot.fetch("weight").to_d,
       totals: nutrition_snapshot.fetch("totals").transform_values { |v| v&.to_d }
     }
-    Nutrition::Calculate.portion(basis, millilitres || grams)
+    Nutrition::Calculate.portion(basis, batch_fraction || millilitres || grams)
   end
 
   def store_nutrition(basis, batch = nil)
     self.nutrition_snapshot = {
-      "weight" => basis[:weight].to_s,
+      "weight" => basis[:weight]&.to_s,
       "totals" => basis[:totals].transform_values { |v| v&.to_s }
     }
     nutrition_snapshot["batch"] = batch.data if batch
@@ -47,6 +49,17 @@ class FoodLogEntry < ApplicationRecord
   end
 
   private
+
+  def batch_portion
+    if batch_fraction && (!recipe || grams || millilitres)
+      errors.add(:batch_fraction, "Choose a recipe and one portion measure")
+    end
+    return unless recipe && grams
+
+    if nutrition_snapshot && (new_record? || !will_save_change_to_recipe_id?) && nutrition_snapshot["weight"].nil?
+      errors.add(:grams, "Weigh the batch or choose a fraction")
+    end
+  end
 
   def store_measure
     # A whole-batch ingredient edit can also change the weight.
@@ -69,6 +82,10 @@ class FoodLogEntry < ApplicationRecord
   def capture_nutrition
     if recipe
       batch = Nutrition::RecipeBatch.capture(recipe)
+      if grams && batch.weight.nil?
+        errors.add(:grams, "Weigh the batch or choose a fraction")
+        raise ActiveRecord::RecordInvalid, self
+      end
       store_nutrition(batch.basis, batch)
     else
       store_nutrition(millilitres ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item))

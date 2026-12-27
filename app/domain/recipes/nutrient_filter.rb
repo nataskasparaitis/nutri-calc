@@ -11,8 +11,10 @@ class Recipes::NutrientFilter
 
       # The column comes only from the fixed nutrient list. A single missing
       # value makes the total unknown, just as on the recipe detail endpoint.
-      column = "items.#{name}_per_100g"
-      total = "SUM(#{column} * recipe_items.grams) / 100"
+      column = "CASE WHEN recipe_items.millilitres IS NOT NULL THEN items.#{name}_per_100ml " \
+        "ELSE COALESCE(items.#{name}_per_100g, items.#{name}_per_100ml * items.package_volume_ml / " \
+        "NULLIF(items.package_weight_grams, 0)) END"
+      total = "SUM((#{column}) * COALESCE(recipe_items.grams, recipe_items.millilitres)) / 100"
       ingredients = ingredients.having("COUNT(#{column}) = COUNT(*)")
       ingredients = ingredients.having("#{total} >= ?", low) if low
       ingredients = ingredients.having("#{total} <= ?", high) if high

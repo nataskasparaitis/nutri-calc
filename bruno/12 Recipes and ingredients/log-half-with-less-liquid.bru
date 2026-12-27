@@ -1,0 +1,26 @@
+meta {
+  name: Log half with less liquid
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/food_log_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  { "recipe_id": {{recipeId}}, "batch_fraction": 0.5, "eaten_on": "2026-03-16", "ingredient_millilitres": { "{{drinkId}}": 75 }, "batch_version": "{{liquidVersion}}" }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("liquidEntry", res.getBody().food_log_entry.id);
+}
+
+tests {
+  test("Log half with less liquid", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().food_log_entry.batch_fraction).to.equal(0.5);
+  });
+}

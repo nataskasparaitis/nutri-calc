@@ -92,7 +92,7 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
     result = Users::FoodLogEntries::Serialize.for(entry: entry)
     # Portion previews must scale the saved label before rounding, even for retired items.
     result[:basis] = {
-      weight: entry.nutrition_snapshot.fetch("weight").to_f,
+      weight: entry.nutrition_snapshot.fetch("weight")&.to_f,
       totals: entry.nutrition_snapshot.fetch("totals").transform_values { |value| value && value.to_f }
     }
     batch = entry.nutrition_snapshot["batch"]
@@ -112,6 +112,7 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
 
       attributes[:serving_name] = params.expect(:serving_name)
     end
+    attributes[:batch_fraction] = positive_amount(:batch_fraction) if params.key?(:batch_fraction)
     attributes[:millilitres] = positive_amount(:millilitres) if params.key?(:millilitres)
     attributes[:grams] = params.expect(:grams) if params.key?(:grams)
     attributes[:eaten_on] = calendar_date(:eaten_on) if params.key?(:eaten_on)

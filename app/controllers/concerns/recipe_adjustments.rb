@@ -13,11 +13,21 @@ module RecipeAdjustments
   private
 
   def adjustment_requested?
-    %i[ingredient_grams cooked_weight_grams batch_version].any? { |key| params.key?(key) }
+    %i[ingredient_grams ingredient_millilitres cooked_weight_grams batch_version].any? { |key| params.key?(key) }
   end
 
   def adjustment
-    weights = params[:ingredient_grams]
+    grams = params.key?(:ingredient_grams) ? amounts_for(:ingredient_grams) : {}
+    volumes = params.key?(:ingredient_millilitres) ? amounts_for(:ingredient_millilitres) : {}
+    raise ActionController::ParameterMissing, :ingredient_grams if grams.empty? && volumes.empty?
+
+    result = { amounts: grams, volumes: volumes, version: params.expect(:batch_version) }
+    result[:cooked] = positive_amount(:cooked_weight_grams) if params.key?(:cooked_weight_grams)
+    result
+  end
+
+  def amounts_for(field)
+    weights = params[field]
     unless weights.is_a?(ActionController::Parameters) && weights.present?
       raise ActionController::ParameterMissing, :ingredient_grams
     end
@@ -30,8 +40,6 @@ module RecipeAdjustments
 
       amounts[key.to_i] = value.to_s.to_d
     end
-    result = { amounts: amounts, version: params.expect(:batch_version) }
-    result[:cooked] = positive_amount(:cooked_weight_grams) if params.key?(:cooked_weight_grams)
-    result
+    amounts
   end
 end

@@ -6,14 +6,14 @@ import { useAccount } from "../auth/session"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { servingWeight } from "../foods/servings"
-import { labelUnit, type Food } from "../foods/food"
+import { labelUnit, perHundred, type Food } from "../foods/food"
 import { AmountFields } from "../diary/AmountFields"
 import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
 import { SearchList } from "../foods/FoodPicker"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import "./recipes.css"
 
-type Ingredient = { id: number; item: Food; grams: number }
+type Ingredient = { id: number; item: Food; grams?: number; millilitres?: number }
 type Data = { recipe_items: Ingredient[]; pagination: Page }
 type Choice = { item: Food; line?: Ingredient }
 
@@ -57,7 +57,7 @@ export function Ingredients({ path }: { path: string }) {
                 <div>
                   <strong>{line.item.name}</strong>
                   <br />
-                  {line.grams} g
+                  {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
                 </div>
               </div>
               <Button
@@ -106,9 +106,11 @@ function IngredientForm({
   close,
   done,
 }: Choice & { path: string; close: () => void; done: (removed: boolean) => void }) {
+  const volumeLabel =
+    labelUnit(item) === "ml" && Object.values(perHundred(item)).some((value) => value != null)
   const [draft, setDraft] = useState<AmountDraft>({
-    unit: "grams",
-    quantity: line ? String(line.grams) : defaultAmount,
+    unit: (line ? line.millilitres != null : volumeLabel) ? "millilitres" : "grams",
+    quantity: line ? String(line.millilitres ?? line.grams) : defaultAmount,
   })
   const [confirm, ask] = useState(false)
   const url = path + (line ? "/" + line.id : "")
@@ -121,9 +123,10 @@ function IngredientForm({
       ? undefined
       : servings
         ? "Choose a positive count that gives a weight up to 99,999.99 g with at most two decimals."
-        : "Use a positive weight with up to two decimals."
+        : "Use a positive amount with up to two decimals."
   const busy = save.isPending || remove.isPending
-  const valid = !!grams && !busy && line?.grams !== grams
+  const volume = draft.unit === "millilitres"
+  const valid = !!grams && !busy && (volume ? line?.millilitres : line?.grams) !== grams
   return (
     <Dialog
       title={confirm ? "Remove ingredient?" : line ? "Edit ingredient" : "Add ingredient"}
@@ -132,12 +135,14 @@ function IngredientForm({
       }}
     >
       <p>{item.name}</p>
-      {labelUnit(item) === "ml" && !(item.package_weight_grams && item.package_volume_ml) && (
-        <p role="status">
-          This label uses millilitres. To calculate nutrition in grams, the food needs both net
-          weight and volume for the same pack.
-        </p>
-      )}
+      {!volume &&
+        labelUnit(item) === "ml" &&
+        !(item.package_weight_grams && item.package_volume_ml) && (
+          <p role="status">
+            This label uses millilitres. To calculate nutrition in grams, the food needs both net
+            weight and volume for the same pack.
+          </p>
+        )}
       {confirm ? (
         <div className="row wrap">
           <Button className="soft" disabled={busy} onClick={() => ask(false)}>
@@ -153,18 +158,39 @@ function IngredientForm({
           className="stack portion-form"
           onSubmit={(e) => {
             e.preventDefault()
-            if (valid) save.mutate({ grams, ...(!line && { item_id: item.id }) })
+            if (valid)
+              save.mutate({
+                ...(volume ? { millilitres: grams } : { grams }),
+                ...(!line && { item_id: item.id }),
+              })
           }}
         >
           <fieldset disabled={busy} className="stack">
             <legend className="sr">Ingredient amount</legend>
+            {volumeLabel && !confirm && (
+              <label className="field">
+                Ingredient unit
+                <select
+                  value={volume ? "ml" : "g"}
+                  onChange={(e) =>
+                    setDraft({
+                      unit: e.target.value === "ml" ? "millilitres" : "grams",
+                      quantity: "",
+                    })
+                  }
+                >
+                  <option value="ml">Millilitres (ml)</option>
+                  <option value="g">Grams (g)</option>
+                </select>
+              </label>
+            )}
             <AmountFields
               draft={draft}
               update={setDraft}
               editing={!!line}
               weightLabel="Ingredient weight (g)"
-              pack={item.package_weight_grams}
-              serving={item}
+              pack={volume ? item.package_volume_ml : item.package_weight_grams}
+              serving={volume ? undefined : item}
               error={error}
             />
             {servings && (

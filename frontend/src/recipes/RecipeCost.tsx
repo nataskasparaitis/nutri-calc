@@ -1,3 +1,4 @@
+import { fractionLabel } from "../diary/portionLabel"
 import { Calculator, Store as StoreIcon } from "lucide-react"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -16,6 +17,7 @@ import { recipesPath } from "./model"
 type Props = {
   id: number
   grams?: number
+  fraction?: number
   amounts?: BatchAmounts & { food_log_entry_id?: number }
   invalid?: boolean
 }
@@ -26,26 +28,38 @@ type Estimate = {
   complete: boolean
   missing_names: Record<number, string>
   missing_item_ids: number[]
-  ingredients: (Offer & { grams: number; cost_cents: number })[]
+  ingredients: (Offer & { millilitres?: number; grams?: number; cost_cents: number })[]
   portion_costs: {
-    weight_grams: number
+    weight_grams: number | null
+    requested_fraction?: number
     requested_grams: number | null
     cents: { per_100g: number | null; serving: number | null; requested: number | null }
   }
 }
 function Breakdown({ cost }: { cost: Estimate }) {
-  const { weight_grams, requested_grams, cents } = cost.portion_costs
+  const { weight_grams, requested_grams, requested_fraction, cents } = cost.portion_costs
   return (
     <div className="stack">
       {cost.complete ? (
         <div className="recipe-price-summary">
-          <strong role={requested_grams === weight_grams ? "status" : undefined}>
-            Batch · {weight_grams} g · {euro(cost.total_cents)}
+          <strong
+            role={
+              requested_grams != null && requested_grams === weight_grams ? "status" : undefined
+            }
+          >
+            Batch {weight_grams != null && <>· {weight_grams} g </>}· {euro(cost.total_cents)}
           </strong>
-          <p>
-            {euro(cents.per_100g)} per 100 g{" "}
-            {cents.serving != null && " · " + euro(cents.serving) + " per serving"}
-          </p>
+          {cents.per_100g != null && (
+            <p>
+              {euro(cents.per_100g)} per 100 g{" "}
+              {cents.serving != null && " · " + euro(cents.serving) + " per serving"}
+            </p>
+          )}
+          {requested_fraction != null && (
+            <strong role="status">
+              {fractionLabel(requested_fraction)} · {euro(cents.requested)}
+            </strong>
+          )}
           {requested_grams != null && requested_grams !== weight_grams && (
             <strong role="status">
               Your {requested_grams} g · {euro(cents.requested)}
@@ -62,7 +76,8 @@ function Breakdown({ cost }: { cost: Estimate }) {
         <div key={i.listing.id}>
           <strong>{i.listing.original_name}</strong>
           <p>
-            {i.grams} g used · {euro(i.cost_cents)}
+            {i.millilitres != null ? i.millilitres + " ml" : i.grams + " g"} used ·{" "}
+            {euro(i.cost_cents)}
             {i.quote.promotion && " · Discount applied"}
           </p>
           <small>
@@ -92,8 +107,8 @@ function Comparison({ costs, grams }: { costs: Costs; grams?: number }) {
               c.total_cents === best &&
               (tied ? "· Joint lowest" : "· Lowest complete")}
             {c.complete &&
-              grams &&
-              grams !== c.portion_costs.weight_grams &&
+              (c.portion_costs.requested_fraction ||
+                (grams && grams !== c.portion_costs.weight_grams)) &&
               " · Portion " + euro(c.portion_costs.cents.requested)}
           </summary>
           <Breakdown cost={c} />
@@ -132,12 +147,13 @@ function EstimateResult({
     <Breakdown cost={result.data} />
   )
 }
-function Cost({ id, grams, amounts, invalid }: Props) {
+function Cost({ id, grams, fraction, amounts, invalid }: Props) {
   const { id: user } = useAccount()
   const { selected, eligibility, source, terms } = useMarket()
   const [multiple, compare] = useState(false)
   const [choice, choose] = useState("")
   const store = selected.find((s) => String(s.id) === choice) ?? selected[0]
+  if (fraction) eligibility.set("batch_fraction", String(fraction))
   if (grams) eligibility.set("grams", String(grams))
   if (store && !multiple) eligibility.set("store_id", String(store.id))
   const path = recipesPath(user) + "/" + id + (multiple ? "/costs?" : "/cost?") + eligibility

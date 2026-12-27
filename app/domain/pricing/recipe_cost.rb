@@ -3,17 +3,19 @@
 class Pricing::RecipeCost
   attr_reader :store
 
-  def self.compare(batch, stores, options, portion: nil)
+  def self.compare(batch, stores, options, portion: nil, fraction: nil)
     by_item = batch.ingredients.index_by(&:item_id)
     offers = Pricing::Market.new(stores, options).offers(by_item.keys) do |listing|
-      size = listing.package_weight_grams
-      (by_item.fetch(listing.item_id).grams / size).ceil if size
+      ingredient = by_item.fetch(listing.item_id)
+      size = listing[ingredient.size_field]
+      (ingredient.amount / size).ceil if size
     end
     by_store = offers.group_by { |row| row.dig(:store, :id) }
-    stores.map { |store| new(batch, store, by_store.fetch(store.id, []), portion) }
+    stores.map { |store| new(batch, store, by_store.fetch(store.id, []), portion, fraction) }
   end
 
-  def initialize(batch, store, offers, portion)
+  def initialize(batch, store, offers, portion, fraction)
+    @fraction = fraction
     @portion = portion
     @batch = batch
     @store = store
@@ -44,9 +46,10 @@ class Pricing::RecipeCost
     weight = @batch.weight
     amounts = { per_100g: 100, serving: @batch.serving_grams, requested: @portion }
     costs = amounts.transform_values do |grams|
-      (subtotal * grams / weight).round if grams && complete? && weight.positive?
+      (subtotal * grams / weight).round if grams && complete? && weight&.positive?
     end
-    { weight_grams: weight.to_f, requested_grams: @portion&.to_f, cents: costs }
+    costs[:requested] = (subtotal * @fraction).round if @fraction && complete?
+    { weight_grams: weight&.to_f, **(@fraction ? { requested_fraction: @fraction.to_f } : {}), requested_grams: @portion&.to_f, cents: costs }
   end
 
   def missing
@@ -56,10 +59,10 @@ class Pricing::RecipeCost
   def lines
     @lines ||= @ingredients.filter_map do |ingredient|
       choices = @offers.fetch(ingredient.item_id, []).map do |offer|
-        grams = offer[:listing][:package_weight_grams]
+        size = offer[:listing][ingredient.size_field]
         quote = offer[:quote]
-        amount = quote[:total_cents] * ingredient.grams / (grams.to_d * quote[:packs])
-        offer.merge(grams: ingredient.grams.to_f, cost_cents: amount)
+        amount = quote[:total_cents] * ingredient.amount / (size.to_d * quote[:packs])
+        offer.merge(ingredient.unit => ingredient.amount.to_f, cost_cents: amount)
       end
       choices.min_by { |line| line[:cost_cents] }
     end

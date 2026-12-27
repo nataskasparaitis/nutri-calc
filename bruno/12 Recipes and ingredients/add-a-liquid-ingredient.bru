@@ -1,0 +1,26 @@
+meta {
+  name: Add a liquid ingredient
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items
+  body: json
+  auth: none
+}
+
+body:json {
+  { "item_id": {{drinkId}}, "millilitres": 100 }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("liquidLine", res.getBody().recipe_item.id);
+}
+
+tests {
+  test("Add a liquid ingredient", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().recipe_item.millilitres).to.equal(100);
+  });
+}

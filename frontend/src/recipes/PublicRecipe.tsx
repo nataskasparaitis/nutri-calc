@@ -19,11 +19,12 @@ type Shared = Omit<Recipe, "user_id" | "visibility"> & {
   ingredients: {
     item_id: number
     name: string
-    grams: number
+    grams?: number
+    millilitres?: number
     estimate?: import("../foods/food").Food["nutrition_estimate"]
   }[]
   total: Nutrition
-  weight_grams: number
+  weight_grams: number | null
 }
 
 export function PublicRecipe() {
@@ -101,7 +102,9 @@ export function PublicRecipe() {
               recipe.ingredients.map((line) => (
                 <div key={line.item_id} className="row spread">
                   <strong>{line.name}</strong>
-                  <span>{line.grams} g</span>
+                  <span>
+                    {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
+                  </span>
                 </div>
               ))
             ) : (
@@ -109,7 +112,7 @@ export function PublicRecipe() {
             )}
           </section>
           <section className="card stack">
-            <h2>Whole recipe · {recipe.weight_grams} g</h2>
+            <h2>Whole recipe{recipe.weight_grams != null && " · " + recipe.weight_grams + " g"}</h2>
             {missing(recipe.total) && <p className="missing">Missing {missing(recipe.total)}</p>}
             <LabelValues values={recipe.total} />
             {recipe.ingredients.map(

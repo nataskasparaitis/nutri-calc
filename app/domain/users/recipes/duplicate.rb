@@ -15,7 +15,7 @@ class Users::Recipes::Duplicate
       copy = original.dup
       copy.update!(user: user, name: name, visibility: "private")
       original.recipe_items.includes(:item).each do |ingredient|
-        copy.recipe_items.create!(item: ingredient.item, grams: ingredient.grams)
+        copy.recipe_items.create!(item: ingredient.item, **ingredient.amount)
       end
       copy
     end

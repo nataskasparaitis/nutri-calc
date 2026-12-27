@@ -6,18 +6,23 @@ class Users::FoodLogEntries::Assign
   initialize_with_keyword_params :entry, :attributes
 
   def run
-    if attributes.key?(:millilitres)
+    if attributes.key?(:batch_fraction)
+      raise ActionController::ParameterMissing, :batch_fraction if attributes.keys.intersect?(%i[grams millilitres servings])
+
+      entry.grams = entry.millilitres = nil
+    elsif attributes.key?(:millilitres)
+      entry.batch_fraction = nil
       raise ActionController::ParameterMissing, :millilitres if attributes.key?(:servings) || attributes.key?(:grams)
 
       entry.grams = nil
     elsif attributes.key?(:grams) || attributes.key?(:servings)
-      entry.millilitres = nil
+      entry.millilitres = entry.batch_fraction = nil
     end
-    entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :millilitres, :meal, :eaten_on))
-    return unless attributes.keys.intersect?(%i[item_id recipe_id grams millilitres servings adjustment])
+    entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :millilitres, :batch_fraction, :meal, :eaten_on))
+    return unless attributes.keys.intersect?(%i[item_id recipe_id grams millilitres batch_fraction servings adjustment])
 
     entry.portion_measure = measure
-    entry.portion_measure.delete("servings") if attributes.key?(:grams) || attributes.key?(:millilitres)
+    entry.portion_measure.delete("servings") if attributes.keys.intersect?(%i[grams millilitres batch_fraction])
     return unless attributes.key?(:servings)
 
     select_serving(attributes[:serving_name]) if attributes.key?(:serving_name)

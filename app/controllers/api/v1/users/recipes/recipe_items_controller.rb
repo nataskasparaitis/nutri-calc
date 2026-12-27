@@ -39,7 +39,7 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       user_id: params.expect(:user_id),
       recipe_id: params.expect(:recipe_id),
       item_id: food_id(:item_id),
-      grams: params.expect(:grams)
+      amount: ingredient_amount
     )
 
     render json: {
@@ -55,7 +55,7 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       user_id: params.expect(:user_id),
       recipe_id: params.expect(:recipe_id),
       id: params.expect(:id),
-      grams: params.expect(:grams)
+      amount: ingredient_amount
     )
 
     render json: {
@@ -73,5 +73,17 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
     )
 
     head :no_content
+  end
+
+  private
+
+  def ingredient_amount
+    if params.key?(:millilitres)
+      raise ActionController::ParameterMissing, :millilitres if params.key?(:grams)
+
+      { millilitres: positive_amount(:millilitres), grams: nil }
+    else
+      { grams: params.expect(:grams), millilitres: nil }
+    end
   end
 end

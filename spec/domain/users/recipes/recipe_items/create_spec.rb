@@ -6,7 +6,7 @@ RSpec.describe Users::Recipes::RecipeItems::Create do
   let(:item) { create(:item) }
 
   def create_recipe_item(user_id: user.id, recipe_id: recipe.id, item_id: item.id, grams: 150)
-    described_class.for(user: user, user_id: user_id, recipe_id: recipe_id, item_id: item_id, grams: grams)
+    described_class.for(user: user, user_id: user_id, recipe_id: recipe_id, item_id: item_id, amount: { grams: grams })
   end
 
   it "adds the item to the recipe and returns it" do

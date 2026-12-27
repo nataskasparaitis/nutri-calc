@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Keep the label values used for a particular meal, even when a recipe or
-# catalog item is later changed. Only amounts can come from the client.
+# Save each amount in the unit it was entered in, along with its original label.
+# The mass of a liquid can only be derived from the same package's net weight.
 class Nutrition::RecipeBatch
   class Changed < StandardError; end
 
@@ -9,16 +9,22 @@ class Nutrition::RecipeBatch
 
   def self.capture(recipe)
     ingredients = recipe.recipe_items.includes(:item).order(:id).map do |line|
-      label = Nutrition::Calculate.for(source: line.item).fetch(:totals)
-      { "item_id" => line.item_id, "name" => line.item.name, "grams" => line.grams.to_s,
-        "per_100g" => label.transform_values { |v| v&.to_s }, "estimate" => line.item.nutrition_estimate,
-        "volume_label" => unconverted_label(line.item, label) }.compact
+      item = line.item
+      row = { "item_id" => line.item_id, "name" => item.name, "estimate" => item.nutrition_estimate }.compact
+      if line.millilitres
+        label = Nutrition::Calculate.volume(item).fetch(:totals)
+        ratio = item.package_weight_grams / item.package_volume_ml if item.package_weight_grams && item.package_volume_ml
+        row.merge("millilitres" => line.millilitres.to_s, "grams_per_ml" => ratio&.to_s,
+          "per_100ml" => label.transform_values { |v| v&.to_s })
+      else
+        label = Nutrition::Calculate.for(source: item).fetch(:totals)
+        row.merge("grams" => line.grams.to_s, "per_100g" => label.transform_values { |v| v&.to_s },
+          "volume_label" => unconverted_label(item, label)).compact
+      end
     end
     new("ingredients" => ingredients, "cooked_weight_grams" => recipe.cooked_weight_grams&.to_s)
   end
 
-  # The recipe uses grams. Keep the original label when its values cannot be
-  # converted so saved entries can explain the gap even after a catalog edit.
   def self.unconverted_label(item, per_100g)
     return if per_100g.any? { |_, value| value } || !item.volume_label?
 
@@ -38,20 +44,21 @@ class Nutrition::RecipeBatch
   end
 
   def used_ingredients
-    @used_ingredients ||= @rows.reject { |row| row["grams"].to_d.zero? }
+    @used_ingredients ||= @rows.reject { |row| amount(row).zero? }
   end
 
   def weight
-    @cooked || used_ingredients.sum { |row| row["grams"].to_d }
+    return @cooked if @cooked
+    return if used_ingredients.any? { |row| row["millilitres"] && !row["grams_per_ml"] }
+
+    used_ingredients.sum { |row| (amount(row) * (row["grams_per_ml"] || 1).to_d).round(2) }
   end
 
   def basis
-    used = used_ingredients
-    totals = Nutrition::Calculate::NUTRIENTS.index_with { 0.to_d if used.any? }
-    used.each do |row|
-      grams = row["grams"].to_d
-      row.fetch("per_100g").each do |key, amount|
-        totals[key] = totals[key] && amount && totals[key] + amount.to_d * grams / 100
+    totals = Nutrition::Calculate::NUTRIENTS.index_with { 0.to_d if used_ingredients.any? }
+    used_ingredients.each do |row|
+      (row["per_100g"] || row.fetch("per_100ml")).each do |key, value|
+        totals[key] = totals[key] && value && totals[key] + value.to_d * amount(row) / 100
       end
     end
     { weight: weight, totals: totals }
@@ -59,7 +66,12 @@ class Nutrition::RecipeBatch
 
   def details
     ingredients = @rows.map do |row|
-      row.merge("grams" => row["grams"].to_f, "per_100g" => row["per_100g"].transform_values { |n| n&.to_f })
+      if row["millilitres"]
+        row.merge("millilitres" => amount(row).to_f, "grams_per_ml" => row["grams_per_ml"]&.to_f,
+          "per_100ml" => row["per_100ml"].transform_values { |n| n&.to_f })
+      else
+        row.merge("grams" => amount(row).to_f, "per_100g" => row["per_100g"].transform_values { |n| n&.to_f })
+      end
     end
     { version: version, ingredients: ingredients, cooked_weight_grams: @cooked&.to_f }
   end
@@ -67,13 +79,14 @@ class Nutrition::RecipeBatch
   def adjusted(changes)
     raise Changed unless changes.fetch(:version) == version
 
-    amounts = changes.fetch(:amounts)
-    raise ActionController::ParameterMissing, :ingredient_grams unless (amounts.keys - @rows.pluck("item_id")).empty?
-
+    grams = changes.fetch(:amounts).dup
+    volumes = changes.fetch(:volumes, {}).dup
     rows = @rows.map do |row|
-      row.merge("grams" => amounts.fetch(row["item_id"], row["grams"]).to_d.to_s)
+      key, amounts = row["millilitres"] ? [ "millilitres", volumes ] : [ "grams", grams ]
+      row.merge(key => (amounts.delete(row["item_id"]) || amount(row)).to_d.to_s)
     end
-    raise ActionController::ParameterMissing, :ingredient_grams if rows.all? { |row| row["grams"].to_d.zero? }
+    raise ActionController::ParameterMissing, :ingredient_millilitres if volumes.any?
+    raise ActionController::ParameterMissing, :ingredient_grams if grams.any? || rows.all? { |row| amount(row).zero? }
 
     cooked = changes.fetch(:cooked, @cooked)
     self.class.new("ingredients" => rows, "cooked_weight_grams" => cooked&.to_s)
@@ -81,9 +94,17 @@ class Nutrition::RecipeBatch
 
   private
 
+  def amount(row)
+    (row["grams"] || row.fetch("millilitres")).to_d
+  end
+
   def version
-    # MySQL can reorder JSON object keys on round trip.
+    # Preserve the digest of historical gram snapshots.
     values = @rows.map do |row|
+      if row["millilitres"]
+        next [ row["item_id"], row["name"], "ml", row["millilitres"], row["per_100ml"].sort, row["grams_per_ml"] ]
+      end
+
       label = row["volume_label"]
       volume = [ label["per_100ml"].sort, label["package_weight_grams"], label["package_volume_ml"] ] if label
       [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort, volume ].compact
