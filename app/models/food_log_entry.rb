@@ -21,8 +21,13 @@ class FoodLogEntry < ApplicationRecord
   validate :recipe_not_deleted, if: :will_save_change_to_recipe_id?
   validate :recipe_belongs_to_user, if: :will_save_change_to_recipe_id?
 
+  attr_accessor :portion_measure
+
   before_create :capture_nutrition, unless: :nutrition_snapshot?
   before_update :capture_nutrition, if: :new_basis?
+
+  before_create :store_measure, if: :portion_measure
+  before_update :store_measure, if: :portion_measure
 
   def nutrition
     basis = {
@@ -42,6 +47,12 @@ class FoodLogEntry < ApplicationRecord
   end
 
   private
+
+  def store_measure
+    # A whole-batch ingredient edit can also change the weight.
+    portion_measure.delete("servings") unless portion_measure["servings"].to_d * portion_measure["serving_grams"].to_d == grams
+    nutrition_snapshot["measure"] = portion_measure
+  end
 
   def new_basis?
     will_save_change_to_item_id? || will_save_change_to_recipe_id? || millilitres_in_database.nil? != millilitres.nil?
