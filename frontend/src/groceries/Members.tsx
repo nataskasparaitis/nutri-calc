@@ -7,7 +7,7 @@ import { Failure } from "../api/Failure"
 import { Button, Field, Loading, Confirm, Dialog } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 
-type Member = { id: number; nickname: string }
+type Member = { id: number; nickname: string; pending: boolean }
 export function Members({ path, owner }: { path: string; owner: boolean }) {
   const [open, show] = useState(false)
   return (
@@ -16,7 +16,7 @@ export function Members({ path, owner }: { path: string; owner: boolean }) {
         {owner ? "Share list" : "Members"}
       </Button>
       {open && (
-        <Dialog title="List members" close={() => show(false)}>
+        <Dialog title="Group members" close={() => show(false)}>
           <People path={path + "/members"} owner={owner} />
         </Dialog>
       )}
@@ -73,17 +73,17 @@ function People({ path, owner }: { path: string; owner: boolean }) {
               share.reset()
               set(e.target.value)
             }}
-            hint="Members can see and update this list."
+            hint="They must accept before they can see or change this list."
           />
           {error?.status === 404 ? (
             <p role="alert">No account found. Check the exact nickname.</p>
           ) : error?.status === 400 ? (
-            <p role="alert">That person already has access.</p>
+            <p role="alert">Already invited or a member of this group.</p>
           ) : (
             <Failure error={error} />
           )}
           <Button type="submit" disabled={!nickname.trim() || share.isPending}>
-            Share
+            Send invitation
           </Button>
         </form>
       )}
@@ -96,7 +96,10 @@ function People({ path, owner }: { path: string; owner: boolean }) {
           {result.data.members.length === 0 && <p>No members yet.</p>}
           {result.data.members.map((m) => (
             <div className="row spread" key={m.id}>
-              <strong>{m.nickname}</strong>
+              <div>
+                <strong>{m.nickname}</strong>
+                {m.pending && <small className="pending-invite">Invitation pending</small>}
+              </div>
               {(owner || user.nickname === m.nickname) && (
                 <Button
                   className="plain"
@@ -105,7 +108,7 @@ function People({ path, owner }: { path: string; owner: boolean }) {
                     choose(m)
                   }}
                 >
-                  {owner ? "Remove access" : "Leave list"}
+                  {m.pending ? "Cancel invitation" : owner ? "Remove access" : "Leave list"}
                 </Button>
               )}
             </div>
@@ -115,16 +118,18 @@ function People({ path, owner }: { path: string; owner: boolean }) {
       )}
       {selected && (
         <Confirm
-          title={owner ? "Remove access?" : "Leave list?"}
-          action={owner ? "Remove" : "Leave"}
+          title={selected.pending ? "Cancel invitation?" : owner ? "Remove access?" : "Leave list?"}
+          action={selected.pending ? "Revoke" : owner ? "Remove" : "Leave"}
           cancel={() => choose(undefined)}
           busy={remove.isPending}
           confirm={() => remove.mutate(undefined)}
         >
           <p>
-            {owner
-              ? selected.nickname + " will lose access to this list."
-              : "You will need the owner to share the list with you again."}
+            {selected.pending
+              ? selected.nickname + " will no longer be able to accept this invitation."
+              : owner
+                ? selected.nickname + " will lose access to this list."
+                : "You will need the owner to share the list with you again."}
           </p>
           <Failure error={remove.error} />
         </Confirm>

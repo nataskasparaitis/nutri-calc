@@ -1,3 +1,4 @@
+import { Invitations } from "./Invitations"
 import { GroceryItems } from "./GroceryItems"
 import "./groceries.css"
 import { Members } from "./Members"
@@ -44,7 +45,8 @@ function ListForm({ list, close }: { list?: List; close: () => void }) {
       >
         <Field
           label="List name"
-          placeholder="Weekend shopping"
+          placeholder="Home groceries"
+          hint={list ? undefined : "Use this list on your own or invite a group after creating it."}
           required
           maxLength={120}
           value={name}
@@ -77,6 +79,13 @@ function Index() {
           New list
         </Button>
       </div>
+      <Invitations>
+        {result.data?.lists.length === 0 && (
+          <Empty title="No lists here yet">
+            <p>Create a list for yourself or a group. Reuse it every time you shop.</p>
+          </Empty>
+        )}
+      </Invitations>
       {creating && <ListForm close={() => show(false)} />}
       {result.isPending ? (
         <Loading />
@@ -84,11 +93,6 @@ function Index() {
         <Failure error={result.error} retry={result.refetch} />
       ) : (
         <>
-          {!result.data.lists.length && (
-            <Empty title="No lists here yet">
-              <p>Start a list for your next shopping trip.</p>
-            </Empty>
-          )}
           {result.data.lists.map((list) => (
             <Link className="card row spread" key={list.id} to={"/groceries/" + list.id}>
               <div className="row">

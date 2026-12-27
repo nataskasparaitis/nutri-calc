@@ -1,0 +1,22 @@
+meta {
+  name: Return to list owner
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email":"{{email}}","password":"{{password}}"}
+}
+
+tests {
+  test("Return to list owner", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().user.id).to.equal(Number(bru.getVar("userId")));
+  });
+}

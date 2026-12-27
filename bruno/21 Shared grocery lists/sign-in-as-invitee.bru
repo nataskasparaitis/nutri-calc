@@ -1,0 +1,21 @@
+meta {
+  name: Sign in as invitee
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email":"{{adminEmail}}","password":"{{adminPassword}}"}
+}
+
+tests {
+  test("Sign in as invitee", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

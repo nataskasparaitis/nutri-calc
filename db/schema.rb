@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -161,6 +161,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "accepted_at"
     t.index ["grocery_list_id", "user_id"], name: "index_grocery_members_on_grocery_list_id_and_user_id", unique: true
     t.index ["grocery_list_id"], name: "index_grocery_members_on_grocery_list_id"
     t.index ["user_id"], name: "index_grocery_members_on_user_id"

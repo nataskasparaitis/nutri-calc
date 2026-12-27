@@ -91,3 +91,14 @@ dialog:has(.basket-options) {
   top: 0.5rem;
   padding-inline: 0.5rem;
 }
+
+.invitation {
+  border-left: 0.25rem solid var(--green);
+}
+.invitation p {
+  margin-block: 0.25rem 0;
+}
+.pending-invite {
+  display: block;
+  color: var(--green-dark);
+}
