@@ -1,3 +1,4 @@
+import { RemoveEntry } from "./RemoveEntry"
 import { Trash2, ArrowLeft } from "lucide-react"
 import { CopyAction } from "./CopyAction"
 import { Suspense, useRef, useState } from "react"
@@ -5,7 +6,7 @@ import { useNavigate, useParams, Link } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
-import { Button, Confirm, Loading, Unsaved } from "../ui/controls"
+import { Button, Loading, Unsaved } from "../ui/controls"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import { RecipePhoto } from "../recipes/RecipePhoto"
 import "./edit.css"
@@ -100,10 +101,9 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const patch = useWrite<{ food_log_entry: Entry }>(path, "PATCH", (result) =>
     finish(result.food_log_entry.eaten_on),
   )
-  const remove = useWrite<void>(path, "DELETE", () => finish(entry.eaten_on))
-  const busy = patch.isPending || remove.isPending
-  const missing = patch.error?.status === 404 || remove.error?.status === 404
-  const locked = busy || missing || patch.error?.uncertain || remove.error?.uncertain
+  const busy = patch.isPending
+  const missing = patch.error?.status === 404
+  const locked = busy || missing || patch.error?.uncertain
   return (
     <section className="card stack">
       <Unsaved dirty={dirty || busy} bypass={saved} />
@@ -198,19 +198,11 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       </div>
       {missing && <Button onClick={() => finish(entry.eaten_on)}>Refresh diary</Button>}
       {confirm && (
-        <Confirm
-          title={"Remove " + entryName(entry) + "?"}
-          action="Remove"
-          busy={busy}
+        <RemoveEntry
+          entry={entry}
           cancel={() => setConfirm(false)}
-          confirm={() => {
-            if (missing || remove.error?.uncertain) finish(entry.eaten_on)
-            else remove.mutate(undefined)
-          }}
-        >
-          <p>This removes the portion logged on {entry.eaten_on}.</p>
-          <Failure error={remove.error} />
-        </Confirm>
+          finish={() => finish(entry.eaten_on)}
+        />
       )}
     </section>
   )

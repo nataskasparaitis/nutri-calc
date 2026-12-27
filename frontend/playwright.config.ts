@@ -41,6 +41,7 @@ export default defineConfig({
         process.env.PERF_LAB === "1"
           ? []
           : [
+              "**/diary-row.spec.ts",
               "**/release.spec.ts",
               "**/session.spec.ts",
               "**/catalog.spec.ts",

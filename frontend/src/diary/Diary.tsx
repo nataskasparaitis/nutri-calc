@@ -1,7 +1,7 @@
-import { portionLabel } from "./portionLabel"
+import { useState } from "react"
 import { CopyAction } from "./CopyAction"
-import { RecipePhoto } from "../recipes/RecipePhoto"
-import { FoodPhoto } from "../foods/FoodPhoto"
+import { DiaryRow } from "./DiaryRow"
+import { RemoveEntry } from "./RemoveEntry"
 import { Receipt } from "./Log"
 import { Link, useSearchParams } from "react-router-dom"
 import {
@@ -20,16 +20,7 @@ import { useAccount } from "../auth/session"
 import { Button, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { isDay, localDay, shift, useDay } from "./date"
-import {
-  missing,
-  meals,
-  mealName,
-  entryName,
-  amount,
-  entriesPath,
-  type Daily,
-  type Entries,
-} from "./model"
+import { type Entry, meals, mealName, entriesPath, type Daily, type Entries } from "./model"
 import { NutritionSummary } from "./NutritionSummary"
 import "./diary.css"
 
@@ -91,15 +82,32 @@ function Calendar({ day, select }: { day: string; select: (value: string) => voi
 const icons = { breakfast: Coffee, lunch: Sun, dinner: MoonStar, snack: Apple, other: Utensils }
 function MealList({
   data,
+  removed,
   day,
   select,
 }: {
+  removed: () => void
   data: Entries
   day: string
   select: (n: number) => void
 }) {
+  const [confirm, setConfirm] = useState<Entry>()
+  const [revealed, reveal] = useState<number>()
   return (
     <>
+      {confirm && (
+        <RemoveEntry
+          entry={confirm}
+          cancel={() => setConfirm(undefined)}
+          finish={() => {
+            setConfirm(undefined)
+            reveal(undefined)
+            removed()
+            if (data.food_log_entries.length === 1 && data.pagination.current_page > 1)
+              select(data.pagination.current_page - 1)
+          }}
+        />
+      )}
       {data.pagination.total_pages > 1 && (
         <small>
           Showing {data.food_log_entries.length} entries on this page. Nutrition totals cover the
@@ -133,22 +141,13 @@ function MealList({
               </Link>
             </div>
             {entries.map((entry) => (
-              <Link key={entry.id} to={"/entries/" + entry.id + "?date=" + day} className="row log">
-                {entry.recipe ? (
-                  <RecipePhoto recipe={entry.recipe} small />
-                ) : (
-                  <FoodPhoto size="diary" source={entry.item?.image_url} />
-                )}
-                <div>
-                  <strong>{entryName(entry)}</strong>
-                  <br />
-                  <small>{portionLabel(entry)}</small>
-                  {missing(entry.nutrition) && (
-                    <small className="missing">Missing {missing(entry.nutrition)}</small>
-                  )}
-                </div>
-                <span className="log-energy">{amount(entry.nutrition?.calories, "kcal")}</span>
-              </Link>
+              <DiaryRow
+                key={entry.id}
+                entry={entry}
+                remove={() => setConfirm(entry)}
+                revealed={revealed === entry.id}
+                reveal={(visible) => reveal(visible ? entry.id : undefined)}
+              />
             ))}
           </section>
         )
@@ -158,6 +157,7 @@ function MealList({
   )
 }
 export function Diary() {
+  const [revision, refresh] = useState(0)
   const day = useDay()
   const [params, setParams] = useSearchParams()
   const page = Number(params.get("page"))
@@ -170,7 +170,7 @@ export function Diary() {
   return (
     <div className="stack diary">
       <Calendar day={day} select={(date) => setParams({ date })} />
-      <Receipt key={day} day={day} />
+      <Receipt key={day + ":" + revision} day={day} />
       <div className="dashboard">
         <div className="stack">
           {totals.isPending && (
@@ -191,6 +191,8 @@ export function Diary() {
           <Failure error={entries.error} retry={entries.refetch} />
           {entries.data && (
             <MealList
+              key={day + ":" + page}
+              removed={() => refresh((r) => r + 1)}
               data={entries.data}
               day={day}
               select={(n) => setParams({ date: day, page: String(n) })}
