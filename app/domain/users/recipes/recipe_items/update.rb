@@ -3,12 +3,12 @@
 class Users::Recipes::RecipeItems::Update
   include Interactor::Initializer
 
-  initialize_with_keyword_params :user, :user_id, :recipe_id, :id, :grams
+  initialize_with_keyword_params :user, :user_id, :recipe_id, :id, :amount
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe_item = user.recipes.active.find(recipe_id).recipe_items.find(id)
-    recipe_item.update!(grams: grams)
+    recipe_item.update!(amount)
     recipe_item
   end
 end

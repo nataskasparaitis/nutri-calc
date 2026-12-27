@@ -18,7 +18,7 @@ class Nutrition::Calculate
   end
 
   def self.portion(basis, grams)
-    return if basis.fetch(:weight).zero?
+    return unless basis.fetch(:weight)&.positive?
 
     basis.fetch(:totals).transform_values { |value| value && value * grams / basis.fetch(:weight) }
   end

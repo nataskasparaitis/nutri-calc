@@ -4,22 +4,37 @@ import { keys, type Nutrition } from "./model"
 export type RecipeBatch = {
   version: string
   cooked_weight_grams: number | null
-  ingredients: {
+  ingredients: ({
     item_id: number
     name: string
-    grams: number
-    per_100g: Nutrition
+
     volume_label?: {
       per_100ml: Nutrition
       package_weight_grams?: number
       package_volume_ml?: number
     }
     estimate?: import("../foods/food").Food["nutrition_estimate"]
-  }[]
+  } & (
+    | {
+        grams: number
+        per_100g: Nutrition
+        millilitres?: never
+        per_100ml?: never
+        grams_per_ml?: never
+      }
+    | {
+        grams?: never
+        per_100g?: never
+        millilitres: number
+        per_100ml: Nutrition
+        grams_per_ml: number | null
+      }
+  ))[]
 }
 export type BatchAmounts = {
   batch_version: string
-  ingredient_grams: Record<number, number>
+  ingredient_grams?: Record<number, number>
+  ingredient_millilitres?: Record<number, number>
   cooked_weight_grams?: number
 }
 
@@ -28,9 +43,7 @@ export function loggedAmounts(id: number, batch: RecipeBatch, draft?: BatchAmoun
     food_log_entry_id: id,
     ...(draft ?? {
       batch_version: batch.version,
-      ingredient_grams: Object.fromEntries(
-        batch.ingredients.map((line) => [line.item_id, line.grams]),
-      ),
+      ...amountMaps(batch, {}),
     }),
   }
 }
@@ -38,40 +51,58 @@ export type Adjustments = {
   grams: Record<number, string>
   cooked?: string
 }
+export function ingredientAmount(line: RecipeBatch["ingredients"][number]) {
+  return line.millilitres ?? line.grams
+}
+function amountMaps(batch: RecipeBatch, amounts: Record<number, number>) {
+  const grams: Record<number, number> = {}
+  const volumes: Record<number, number> = {}
+  for (const line of batch.ingredients) {
+    const map = line.millilitres == null ? grams : volumes
+    map[line.item_id] = amounts[line.item_id] ?? ingredientAmount(line)
+  }
+  return {
+    ...(Object.keys(grams).length > 0 && { ingredient_grams: grams }),
+    ...(Object.keys(volumes).length > 0 && { ingredient_millilitres: volumes }),
+  }
+}
+
 export function batchWeight(batch: RecipeBatch) {
-  return (
-    batch.cooked_weight_grams ??
-    batch.ingredients.reduce((sum, line) => sum + Math.round(line.grams * 100), 0) / 100
-  )
+  return recalculate(batch, { grams: {} })?.weight_grams ?? undefined
 }
 
 export function recalculate(batch: RecipeBatch, edits: Adjustments) {
   const cooked = edits.cooked === undefined ? batch.cooked_weight_grams : positive(edits.cooked)
   if (edits.cooked !== undefined && cooked == null) return null
   let hundredths = 0
+  let unweighed = false
+  let used = false
   let changed = cooked !== batch.cooked_weight_grams
   const amounts: Record<number, number> = {}
   const total = Object.fromEntries(keys.map((k) => [k, 0])) as Nutrition
   for (const line of batch.ingredients) {
     const input = edits.grams[line.item_id]
-    const grams = input === undefined ? line.grams : decimal(input)
-    if (grams === null) return null
-    changed ||= grams !== line.grams
-    amounts[line.item_id] = grams
-    if (grams === 0) continue
-    hundredths += Math.round(grams * 100)
+    const initial = line.millilitres ?? line.grams
+    const amount = input === undefined ? initial : decimal(input)
+    if (amount === null) return null
+    changed ||= amount !== initial
+    amounts[line.item_id] = amount
+    if (amount === 0) continue
+    used = true
+    if (line.millilitres != null && !line.grams_per_ml) unweighed = true
+    else hundredths += Math.round(amount * (line.grams_per_ml ?? 1) * 100)
     for (const k of keys) {
-      const value = line.per_100g[k]
-      total[k] = value == null || total[k] == null ? null : total[k] + (value * grams) / 100
+      const value = (line.per_100ml ?? line.per_100g)[k]
+      total[k] = value == null || total[k] == null ? null : total[k] + (value * amount) / 100
     }
   }
-  if (!hundredths) return null
+  if (!used) return null
   return {
-    weight_grams: cooked ?? hundredths / 100,
+    weight_grams: cooked ?? (unweighed ? null : hundredths / 100),
     total,
     body: changed
       ? {
-          ingredient_grams: amounts,
+          ...amountMaps(batch, amounts),
           batch_version: batch.version,
           ...(cooked != null && { cooked_weight_grams: cooked }),
         }
@@ -79,13 +110,21 @@ export function recalculate(batch: RecipeBatch, edits: Adjustments) {
   }
 }
 
-export function portionNutrition(batch: { total: Nutrition; weight_grams: number }, grams: number) {
+export function portionNutrition(
+  batch: { total: Nutrition; weight_grams: number | null },
+  grams: number,
+  fraction = false,
+) {
+  const denominator = fraction ? 1 : batch.weight_grams
   const values = { ...batch.total }
   for (const key of keys) {
     const total = values[key]
-    if (total == null) continue
+    if (!denominator || total == null) {
+      values[key] = null
+      continue
+    }
     // Keep half-hundredth ties from rounding down due to binary floating point.
-    const scaled = (total * grams * 100) / batch.weight_grams
+    const scaled = (total * grams * 100) / denominator
     values[key] = Math.round(scaled + scaled * Number.EPSILON) / 100
   }
   return values

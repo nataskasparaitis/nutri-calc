@@ -63,23 +63,25 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset }: Props
         <p className="small">
           {batch.cooked_weight_grams
             ? "Portions use the cooked weight."
-            : "Portions use the sum of ingredient weights."}{" "}
-          Enter grams for the whole batch. Use 0 to skip an ingredient. Changes apply only to this
+            : batch.ingredients.some((line) => line.millilitres != null)
+              ? "Use the units shown for each ingredient."
+              : "Portions use the sum of ingredient weights."}{" "}
+          Enter amounts for the whole batch. Use 0 to skip an ingredient. Changes apply only to this
           log.
         </p>
         {batch.ingredients.map((line) => (
           <label key={line.item_id}>
             <span>{line.name}</span>
             <input
-              aria-label={line.name + " (g)"}
+              aria-label={line.name + (line.millilitres != null ? " (ml)" : " (g)")}
               disabled={stale}
               inputMode="decimal"
-              value={edits.grams[line.item_id] ?? String(line.grams)}
+              value={edits.grams[line.item_id] ?? String(line.millilitres ?? line.grams)}
               onChange={(e) =>
                 update({ ...edits, grams: { ...edits.grams, [line.item_id]: e.target.value } })
               }
             />
-            <span aria-hidden="true">g</span>
+            <span aria-hidden="true">{line.millilitres != null ? "ml" : "g"}</span>
           </label>
         ))}
         {batch.cooked_weight_grams != null && (

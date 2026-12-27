@@ -67,3 +67,27 @@ it("sends a diary entry's original amounts until this draft overrides them", () 
   })
   expect(stored.ingredients[1]?.grams).toBe(80)
 })
+
+it("separates liquid and weighed amounts and never assumes that ml are grams", () => {
+  const juice = {
+    item_id: 3,
+    name: "Juice",
+    millilitres: 150,
+    per_100ml: label,
+    grams_per_ml: null,
+  }
+  const mixed: RecipeBatch = { ...batch, ingredients: [batch.ingredients[0]!, juice] }
+  const preview = recalculate(mixed, { grams: { 3: "100" } })!
+  expect(preview.weight_grams).toBeNull()
+  expect(preview.body).toEqual({
+    batch_version: "saved",
+    ingredient_grams: { 1: 200 },
+    ingredient_millilitres: { 3: 100 },
+  })
+  expect(portionNutrition(preview, 100).calories).toBeNull()
+  expect(portionNutrition(preview, 0.25, true).calories).toBe(90)
+  expect(recalculate(mixed, { grams: { 3: "0" } })?.weight_grams).toBe(200)
+  const converted = { ...mixed, ingredients: [{ ...juice, grams_per_ml: 1.2 }] }
+  expect(batchWeight(converted)).toBe(180)
+  expect(loggedAmounts(1, converted)).not.toHaveProperty("ingredient_grams")
+})

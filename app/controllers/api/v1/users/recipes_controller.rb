@@ -18,7 +18,7 @@ class Api::V1::Users::RecipesController < ApplicationController
 
     render json: {
       code: Api::ResponseCodes::OK,
-      weight_grams: basis[:weight].to_f,
+      weight_grams: basis[:weight]&.to_f,
       batch: batch.details,
       total: Nutrition::Calculate.numbers(basis[:totals]),
       per_100g: per_100g && Nutrition::Calculate.numbers(per_100g)

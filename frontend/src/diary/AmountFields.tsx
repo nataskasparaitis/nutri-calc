@@ -80,6 +80,28 @@ export function AmountFields({
       quantity: switching ? draft.quantity : editing ? String(converted ?? "") : "1",
     })
   }
+  if (draft.unit === "batch_fraction")
+    return (
+      <div className="field pack-shares" role="group" aria-label="Share of batch">
+        <span>How much of the batch did you eat?</span>
+        <div>
+          {portionShares(1, "batch").map(({ name, label, quantity }) => (
+            <button
+              type="button"
+              key={name}
+              aria-label={name}
+              aria-pressed={amount === quantity}
+              onClick={() =>
+                update({ ...draft, quantity: amount === quantity ? "" : String(quantity) })
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <small>To log grams, add the cooked weight under Batch and serving.</small>
+      </div>
+    )
   return (
     <div className={shares.length && !sizes.length ? "pair pack-amount" : "pair"}>
       {sizes.length > 0 && (

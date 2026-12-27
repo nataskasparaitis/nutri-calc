@@ -16,7 +16,7 @@ class Recipes::Photos
     # Include the alternatives even with a custom photo so a broken link can recover.
     lines = recipe.recipe_items
     lines = lines.preload(:item) unless lines.loaded?
-    ingredients = lines.sort_by { |line| [ -line.grams, line.id ] }
+    ingredients = lines.sort_by { |line| [ -(line.grams || line.millilitres), line.id ] }
     urls = ingredients.lazy.reject { |line| line.item.deleted_at? }
       .map { |line| line.item.image_url }
       .select { |url| valid_url?(url) }.uniq.take(MAX_INGREDIENTS).to_a

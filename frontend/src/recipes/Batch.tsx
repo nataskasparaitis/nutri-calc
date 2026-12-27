@@ -16,7 +16,7 @@ import type { Recipe } from "./model"
 
 export type BatchData = {
   batch: import("../diary/recipePortion").RecipeBatch
-  weight_grams: number
+  weight_grams: number | null
   total: Nutrition
   per_100g: Nutrition | null
 }
@@ -107,7 +107,7 @@ function useBatch(path: string) {
   return useRead<BatchData>(id, path + "/nutrition")
 }
 function canLog(data: BatchData) {
-  return data.weight_grams > 0 && data.batch.ingredients.length > 0
+  return (data.weight_grams === null || data.weight_grams > 0) && data.batch.ingredients.length > 0
 }
 export function LogPortionLink({ path }: { path: string }) {
   const { data, error, isFetching } = useBatch(path)
@@ -154,14 +154,17 @@ export function Batch({ recipe, path }: Props) {
         <p>Add an ingredient to log this recipe.</p>
       ) : (
         <>
-          {!logging && (
-            <p>
-              {data.weight_grams} g ·{" "}
-              {recipe.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
-              {recipe.serving_name &&
-                " · 1 " + recipe.serving_name + " = " + recipe.serving_grams + " g"}
-            </p>
-          )}
+          {!logging &&
+            (data.weight_grams == null ? (
+              <p>Log a share of the batch, or enter its cooked weight to log grams.</p>
+            ) : (
+              <p>
+                {data.weight_grams} g ·{" "}
+                {recipe.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
+                {recipe.serving_name &&
+                  " · 1 " + recipe.serving_name + " = " + recipe.serving_grams + " g"}
+              </p>
+            ))}
 
           {logging ? (
             <Log food={recipe} batch={data} />

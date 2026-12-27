@@ -12,8 +12,18 @@ function portionDescription(entry: SavedPortion) {
 }
 
 export function portionLabel(entry: SavedPortion) {
-  const amount = entry.millilitres != null ? entry.millilitres + " ml" : entry.grams + " g"
+  const amount =
+    entry.batch_fraction != null
+      ? fractionLabel(entry.batch_fraction)
+      : entry.millilitres != null
+        ? entry.millilitres + " ml"
+        : entry.grams + " g"
   return [portionDescription(entry), amount, entry.estimated && "Estimated nutrition"]
     .filter(Boolean)
     .join(" · ")
+}
+
+export function fractionLabel(fraction: number) {
+  const part = portionShares(1, "batch").find((share) => share.quantity === fraction)
+  return (part?.label ?? Math.round(100 * fraction) + "%") + " batch"
 }

@@ -1,3 +1,4 @@
+import { fractionLabel } from "./portionLabel"
 import { RemoveEntry } from "./RemoveEntry"
 import { Trash2, ArrowLeft } from "lucide-react"
 import { CopyAction } from "./CopyAction"
@@ -52,8 +53,13 @@ export function Edit() {
 }
 function Editor({ entry, path }: { entry: Entry; path: string }) {
   const user = useAccount()
-  const originalUnit = entry.millilitres != null ? "millilitres" : "grams"
-  const original = entry.millilitres ?? entry.grams
+  const fractional = entry.batch_fraction != null
+  const originalUnit = fractional
+    ? "batch_fraction"
+    : entry.millilitres != null
+      ? "millilitres"
+      : "grams"
+  const original = entry.batch_fraction ?? entry.millilitres ?? entry.grams
   const [draft, update] = useState<Draft>(() => ({
     date: entry.eaten_on,
     meal: entry.meal ?? "",
@@ -83,18 +89,19 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
             [draft.unit]: draft.unit === "servings" ? positive(draft.quantity) : quantity,
           }
         : portionChanges
-  const preview = entry.basis?.weight
-    ? { total: entry.basis.totals, weight_grams: entry.basis.weight }
-    : null
+  const preview =
+    entry.basis && (entry.basis.weight || fractional)
+      ? { total: entry.basis.totals, weight_grams: entry.basis.weight }
+      : null
   const values =
     !quantity || edits.invalid
       ? null
       : edits.adjusted
-        ? portionNutrition(edits.adjusted, quantity)
+        ? portionNutrition(edits.adjusted, quantity, fractional)
         : quantity === original
           ? entry.nutrition
           : preview
-            ? portionNutrition(preview, quantity)
+            ? portionNutrition(preview, quantity, fractional)
             : null
   const dirty = !body || !!Object.keys(body).length
   function finish(date: string) {
@@ -147,7 +154,10 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           {quantity && !edits.invalid && (
             <div className="stack" aria-live="polite">
               <strong>
-                Your portion · {quantity} {originalUnit === "grams" ? "g" : "ml"}
+                Your portion ·{" "}
+                {fractional
+                  ? fractionLabel(quantity)
+                  : quantity + (originalUnit === "grams" ? " g" : " ml")}
                 {entry.estimated && " · Estimated nutrition"}
               </strong>
               {entry.batch && values ? (
@@ -180,7 +190,8 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <Suspense fallback={<Loading />}>
             <RecipeCost
               id={entry.recipe.id}
-              grams={quantity ?? undefined}
+              grams={fractional ? undefined : (quantity ?? undefined)}
+              fraction={fractional ? (quantity ?? undefined) : undefined}
               invalid={!quantity || edits.invalid}
               amounts={loggedAmounts(entry.id, entry.batch, edits.adjusted?.body)}
             />

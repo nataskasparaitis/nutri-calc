@@ -9,7 +9,7 @@ class Users::Recipes::RecipeItems::Serialize
     {
       id: recipe_item.id,
       recipe_id: recipe_item.recipe_id,
-      grams: recipe_item.grams.to_f,
+      **recipe_item.amount,
       item: Items::Serialize.for(item: recipe_item.item)
     }
   end

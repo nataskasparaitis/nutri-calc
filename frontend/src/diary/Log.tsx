@@ -1,4 +1,4 @@
-import { portionLabel } from "./portionLabel"
+import { fractionLabel, portionLabel } from "./portionLabel"
 import { Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
@@ -51,9 +51,12 @@ export function Log({ food, batch }: Source) {
   const [params] = useSearchParams()
   const day = useDay()
   const navigate = useNavigate()
-  const initial = batch
-    ? { unit: "grams" as const, quantity: defaultAmount, pack: null }
-    : foodAmount(food)
+  const initial =
+    batch && batch.weight_grams == null
+      ? { unit: "batch_fraction" as const, quantity: "", pack: null }
+      : batch
+        ? { unit: "grams" as const, quantity: defaultAmount, pack: null }
+        : foodAmount(food)
   const [draft, setDraft] = useState<Draft>({
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
@@ -78,6 +81,7 @@ export function Log({ food, batch }: Source) {
     },
   )
   const locked = request.isPending || request.error?.uncertain
+  const fractional = draft.unit === "batch_fraction"
   const reference = draft.unit !== "servings" && !draft.quarters && result?.quantity === 100
   return (
     <form
@@ -120,19 +124,25 @@ export function Log({ food, batch }: Source) {
               "Nutrition per 100 g"
             ) : (
               <>
-                {initial.pack === result.quantity
-                  ? "Whole pack"
-                  : edits.weight === result.quantity
-                    ? "Whole batch"
-                    : "Your portion"}{" "}
-                · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+                {fractional
+                  ? fractionLabel(result.quantity)
+                  : initial.pack === result.quantity
+                    ? "Whole pack"
+                    : edits.weight === result.quantity
+                      ? "Whole batch"
+                      : "Your portion"}{" "}
+                {!fractional && (
+                  <>
+                    · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+                  </>
+                )}
                 {draft.meal && " · " + mealName(draft.meal)}
               </>
             )}
           </h2>
           {batch ? (
             <RecipeNutrition
-              values={portionNutrition(edits.preview ?? batch, result.quantity)}
+              values={portionNutrition(edits.preview ?? batch, result.quantity, fractional)}
               batch={batch.batch}
               amounts={edits.adjusted?.body}
             />
@@ -140,9 +150,16 @@ export function Log({ food, batch }: Source) {
             <Preview food={food} quantity={result.quantity} />
           )}
         </>
-      ) : edits.invalid ? null : batch &&
-        draft.unit === "grams" &&
-        Number(edits.current.quantity) > 99999.99 ? (
+      ) : edits.invalid ? null : fractional && batch ? (
+        <>
+          <h2>Whole recipe</h2>
+          <RecipeNutrition
+            values={edits.preview?.total ?? batch.total}
+            batch={batch.batch}
+            amounts={edits.adjusted?.body}
+          />
+        </>
+      ) : batch && draft.unit === "grams" && Number(edits.current.quantity) > 99999.99 ? (
         <p role="status">Choose a smaller portion. The maximum is 99,999.99 g.</p>
       ) : !edits.current.quantity ? (
         <p role="status">Enter the amount you had in {draft.unit}.</p>
@@ -168,7 +185,8 @@ export function Log({ food, batch }: Source) {
         <Suspense fallback={<Loading />}>
           <RecipeCost
             id={food.id}
-            grams={result?.quantity}
+            grams={fractional ? undefined : result?.quantity}
+            fraction={fractional ? result?.quantity : undefined}
             amounts={edits.adjusted?.body}
             invalid={!result}
           />

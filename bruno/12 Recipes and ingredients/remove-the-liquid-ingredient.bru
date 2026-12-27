@@ -1,0 +1,17 @@
+meta {
+  name: Remove the liquid ingredient
+  type: http
+  seq: 46
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items/{{liquidLine}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Remove the liquid ingredient", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

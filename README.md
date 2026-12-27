@@ -438,3 +438,16 @@ complete manufacturer label can replace an unchanged import only when its GTIN,
 product and pack match, no conflicting evidence was found and the host is trusted.
 Dismissed suggestions stay dismissed for the same food and evidence. Changes
 affect future calculations. Saved diary snapshots retain their original values.
+
+
+### Recipe amounts
+
+Send one of `grams` and `millilitres` for each ingredient. Liquid amounts use the
+per-100 ml label directly. An ingredient's mass is only derivable when the same
+pack has a known net weight and volume. Without a measured batch weight or a
+complete conversion, `weight_grams` and `per_100g` are null. The whole batch still
+has totals. Send `batch_fraction` (0.01–1, e.g. 0.5 for half) instead of grams to
+log or price a share. For one-off changes use the saved `batch_version` and
+`ingredient_millilitres` or `ingredient_grams` maps keyed by food ID. The map must
+match each saved unit. Zero omits a line for that meal only. Existing gram-based
+ingredients remain in grams until their owner explicitly changes them.
