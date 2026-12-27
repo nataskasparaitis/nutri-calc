@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { foodNutrition, type Food } from "../foods/food"
-import { foodAmount, portionShares, servingAmount } from "./portion"
+import { foodAmount, portionShares, servingAmount, servingCount } from "./portion"
 
 const pizza = {
   package_weight_grams: 370,
@@ -62,4 +62,10 @@ it("scales the matching label immediately, preserving unknowns, zero and half-up
   expect(foodNutrition(pizza, 185).salt).toBe(2.78)
   expect(foodNutrition({ calories_per_100ml: 52 } as Food, 250).calories).toBe(130)
   expect(foodNutrition({ protein_per_100g: 2.01 } as Food, 50).protein).toBe(1.01)
+})
+
+it("only converts to servings when the portion can round-trip", () => {
+  expect(servingCount(120, 40)).toBe(3)
+  expect(servingCount(46.25, 46.25)).toBe(1)
+  expect(servingCount(100, 46.25)).toBeNull()
 })
