@@ -14,6 +14,8 @@ class CatalogSnapshot < ApplicationRecord
 
   def changes_for(data)
     data.slice(*FIELDS).compact.select do |field, value|
+      next false if item.protected_label? && Item::LABEL_FIELDS.include?(field)
+
       previous = recorded[field.to_s]
       current = item[field]
       current.as_json == previous && current != value && item.class.type_for_attribute(field.to_s).cast(value) != current

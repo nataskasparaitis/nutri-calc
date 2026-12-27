@@ -55,6 +55,15 @@ class Item < ApplicationRecord
     super.merge(serving_sizes: [ { "name" => serving_name, "grams" => serving_grams.to_f }, *additional_servings ])
   end
 
+  def mark_label_manual
+    self.nutrition_source = { status: "manual", unit: volume_label? ? "ml" : "g" }
+    self.nutrition_estimate = nil
+  end
+
+  def protected_label?
+    nutrition_source && %w[manual verified].include?(nutrition_source["status"])
+  end
+
   def volume_label?
     return true if VOLUME_NUTRIENTS.any? { |key| self[key] }
 

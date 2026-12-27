@@ -118,7 +118,13 @@ export function EditRow({
               ),
             )}
           </div>
-          {action === "new" && (
+          {action === "new" && proposal.unverified_label && (
+            <p>
+              These nutrition values need a unit. Check the package in Review nutrition after
+              publishing.
+            </p>
+          )}
+          {action === "new" && !proposal.unverified_label && (
             <>
               <h3>Nutrition per 100 {labelUnit(proposal)}</h3>
               <div className="pair">

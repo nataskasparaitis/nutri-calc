@@ -31,6 +31,8 @@ RSpec.describe Catalog::BarboraProduct do
 
   it "parses the correct public product and never fills in omitted nutrients" do
     store = Store.find_or_create_by!(source: "barbora", area: "")
+    expect(read).to include(unverified_label: { "calories" => 250, "fat" => 0 })
+    item[:nutrients][:servingSize] = "100 g"
     allow_any_instance_of(Retail::Client).to receive(:get).with(url).and_return(page)
     result = Catalog::Reader.new(store).read(url: url, external_id: "123")
     expect(result).to include(package_weight_grams: 500, calories_per_100g: 250, fat_per_100g: 0, image_url: image)
@@ -48,6 +50,10 @@ RSpec.describe Catalog::BarboraProduct do
     name.replace("Water")
     item[:comparativeUnit] = { type: "l" }
     expect(read[:package_volume_ml]).to eq(500)
+    expect(read.keys & Item::LABEL_FIELDS).to be_empty
+    item[:nutrients][:servingSize] = "100 g"
+    expect(read).to include(calories_per_100g: 250, package_volume_ml: 500)
+    item[:nutrients][:servingSize] = "100 ml"
     expect(read).to include(calories_per_100ml: 250, fat_per_100ml: 0)
     expect(read).not_to have_key(:calories_per_100g)
     item[:title] = "Other"

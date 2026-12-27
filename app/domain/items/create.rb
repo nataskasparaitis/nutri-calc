@@ -10,7 +10,9 @@ class Items::Create
   def run
     raise Users::Errors::AccessDenied unless creator.admin?
 
-    item = creator.created_items.create!(attributes.slice(*FIELDS))
+    item = creator.created_items.build(attributes.slice(*FIELDS))
+    item.mark_label_manual if item.slice(*Item::LABEL_FIELDS).compact.any?
+    item.save!
     CatalogPhotoJob.schedule(item)
     item
   end

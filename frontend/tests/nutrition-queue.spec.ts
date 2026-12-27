@@ -188,3 +188,49 @@ test("review an explicit change in reference unit", async ({ page }) => {
   await expect(page.getByText("No suggestions to review")).toBeVisible()
   expect(approved).toBe(true)
 })
+
+test("verify the label reference without a default unit", async ({ page }) => {
+  await isolated(page)
+  let decision = ""
+  const match = {
+    id: 1,
+    item_id: 3,
+    name: "Hot pepper sauce",
+    pack: { package_volume_ml: 85 },
+    source: "rimi",
+    source_name: "Hot pepper sauce 85 ml",
+    source_url: "https://example.org/label",
+    reason: "unknown_unit",
+    current: {},
+    proposed: { calories: 18, fat: 0.5, salt: 10, protein: 0.6, carbohydrate: 2.5 },
+    unit: null,
+    source_unit: null,
+    can_accept: true,
+  }
+  await page.route("**/nutrition_matches**", (r) => {
+    if (r.request().method() === "PATCH") {
+      decision = r.request().postDataJSON().decision
+      return r.fulfill({ json: { state: "accepted" } })
+    }
+    return r.fulfill({
+      json: {
+        matches: decision ? [] : [match],
+        pagination: { total_pages: 1, total_entries: 1, current_page: 1, per_page: 5 },
+      },
+    })
+  })
+  await page.goto("/catalog")
+  await login(page)
+  await page.getByRole("button", { name: "Review nutrition" }).click()
+
+  const confirm = page.getByRole("button", { name: "Confirm unit" })
+  await expect(confirm).toBeDisabled()
+  await expect(page.getByRole("row", { name: /Energy/ })).toContainText("18 kcal")
+  await expect(page.getByRole("row", { name: /Salt/ })).toContainText("10 g")
+  const unit = page.getByRole("combobox", { name: /nutrition label/ })
+  await expect(unit).toHaveValue("")
+  await unit.selectOption({ label: "Per 100 g" })
+  await confirm.click()
+  await expect(page.getByText("No suggestions to review")).toBeVisible()
+  expect(decision).toBe("accept_g")
+})

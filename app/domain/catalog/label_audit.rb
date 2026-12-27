@@ -7,6 +7,7 @@ class Catalog::LabelAudit
   end
 
   def each(scope = Item.active)
+    @pending = NutritionMatch.pending.where(reason: Catalog::UnitReview::REASON).pluck(:item_id).to_set
     scope.preload(store_items: :store).find_each do |item|
       evidence = @sources.for(item)
       panel = item.slice(*Item::LABEL_FIELDS).compact.symbolize_keys
@@ -28,12 +29,18 @@ class Catalog::LabelAudit
 
   def checks(item, panel, evidence)
     issues = []
+    issues << "unknown_unit" if @pending.include?(item.id)
     if unit(panel) == "ml" && !(item.package_weight_grams && item.package_volume_ml)
       issues << "missing_conversion"
     end
     issues << "incomplete" if panel.size < Item::NUTRIENTS.size
     issues << "check_pack" if pack_conflict?(item)
     evidence.each do |source|
+      if source[:unverified_label]
+        issues << "unknown_unit"
+        next
+      end
+
       proposed = source.fetch(:nutrients)
       issues << "different_units" if panel.any? && unit(proposed) != unit(panel)
       issues << "different_values" if proposed.any? { |key, value| panel[key] && panel[key] != value.to_d }
@@ -43,11 +50,13 @@ class Catalog::LabelAudit
 
   def pack_conflict?(item)
     names = [ item.name, *item.store_items.map(&:original_name) ]
-    names.any? do |name|
-      sizes = name.scan(/(?<![\p{L}\d.,])(?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l)\b(?!\.?\s*proteino)/i)
-      sizes.any? do |size|
-        Retail::Quantity.parse(size).any? { |field, n| item[field] != n.to_d }
-      end
+    names.any? { |name| self.class.pack_conflict?(name, item) }
+  end
+
+  def self.pack_conflict?(name, item)
+    sizes = name.scan(/(?<![\p{L}\d.,])(?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l)\b(?!\.?\s*proteino)/i)
+    sizes.any? do |size|
+      Retail::Quantity.parse(size).any? { |field, n| item[field] != n.to_d }
     end
   end
 end

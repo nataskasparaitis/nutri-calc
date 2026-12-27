@@ -9,6 +9,11 @@ class Catalog::RecoverNutrition
   end
 
   def self.call(listing, data, dry_run:)
+    if data[:unverified_label]
+      listing.item.lock! unless dry_run
+      return Catalog::UnitReview.queue(listing, data, dry_run: dry_run) || "unchanged"
+    end
+
     Catalog::NutritionFill.new(listing.item, source: listing.store.source, name: listing.original_name,
       url: listing.source_url, nutrients: data).call(dry_run: dry_run)
   end

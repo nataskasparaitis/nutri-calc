@@ -16,6 +16,10 @@ tests {
     expect(res.getBody().matches).to.be.an("array");
     expect(res.getBody().pagination.current_page).to.equal(1);
     for (const match of res.getBody().matches) {
+      if (match.reason === "unknown_unit") {
+        expect(match.source_unit).to.equal(null);
+        expect(Object.keys(match.proposed)).not.to.be.empty;
+      }
       if (match.reason === "label_correction" && match.can_accept) {
         expect(["g", "ml"]).to.include(match.source_unit);
         if (match.suggested_barcode) expect(match.suggested_barcode).to.match(/^\d{8,14}$/);

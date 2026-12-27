@@ -451,3 +451,19 @@ log or price a share. For one-off changes use the saved `batch_version` and
 `ingredient_millilitres` or `ingredient_grams` maps keyed by food ID. The map must
 match each saved unit. Zero omits a line for that meal only. Existing gram-based
 ingredients remain in grams until their owner explicitly changes them.
+
+
+### Import safeguards
+
+A shop's per-kilo or per-litre comparison price describes the sale unit. Only
+an explicit nutrition reference can set a label automatically. Rimi tables marked
+`100 g/ml`, and Barbora and LastMile nutrition values without an explicit
+per-100 reference, stay out of totals. The importer can still save the food,
+pack and price. For foods with no label, check Catalog → Review nutrition,
+compare the printed pack against the values and choose **Per 100 g** or
+**Per 100 ml**. No unit is preselected. Dismiss evidence you cannot verify.
+
+Use `catalog:audit_labels` for conflicting pack sizes and unresolved units.
+`SHOPS=1` also reports ambiguous live tables without treating them as confirmed.
+A refresh preserves manual and verified panels, including deliberately blank
+values. A price refresh alone never updates nutrition.

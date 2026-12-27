@@ -24,15 +24,12 @@ class Catalog::BarboraProduct
     unit = @data.expand(row["comparativeUnit"].to_h)["type"]
     pack = quantity(name, unit, row["netAmount"])
     pack.merge!(Retail::PackWeight.read(name, pack[:package_volume_ml]))
-    nutrients = label(row) if unit == "kg" && pack[:package_weight_grams]
-    if unit == "l" && pack[:package_volume_ml] && !pack[:package_weight_grams]
-      nutrients = Retail::Label.by_volume(label(row))
-    end
+    nutrients = Retail::Label.explicit(label(row), @data.expand(row["nutrients"].to_h)["servingSize"])
     {
       source_url: @url, external_id: id, name: name, category: row["categoryPathUrl"],
-      barcode: Retail::ProductBarcode.read(row),
+      barcode: Retail::ProductBarcode.read(row), review_quantity: pack.empty?,
       image_url: @data.image(row), price: Retail::BarboraOffer.new(root).read
-    }.merge(pack).merge(nutrients.to_h).compact
+    }.merge(pack).merge(nutrients).compact
   end
 
   private

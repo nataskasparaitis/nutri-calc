@@ -265,3 +265,29 @@ test("admin price checks keep stale data separate and isolate retailer failures"
   await expect(page.getByRole("heading", { name: /Barbora/ })).toBeVisible()
   await expect(page.getByText(/Changed 1/)).toHaveCount(0)
 })
+
+test("preview does not silently assign a pack unit to ambiguous nutrition", async ({ page }) => {
+  await mock(page)
+  const proposal = {
+    name: "Dressing",
+    external_id: "38",
+    package_volume_ml: 85,
+    unverified_label: { calories: 18 },
+  }
+  await page.route("**/retail_imports/1?*", (r) =>
+    r.fulfill({
+      json: {
+        import: job,
+        rows: [{ ...rows[0], proposal }],
+        pagination: { ...pagination, total_entries: 1 },
+      },
+    }),
+  )
+  await page.goto("/imports/1")
+  await login(page)
+  await expect(page.getByText(/Unit unconfirmed/)).toContainText("18")
+  await page.getByText("Review product", { exact: true }).click()
+  await page.getByRole("combobox", { name: "Action" }).selectOption("new")
+  await expect(page.getByText(/These nutrition values need a unit/)).toBeVisible()
+  await expect(page.getByText("Nutrition per 100 ml")).toHaveCount(0)
+})

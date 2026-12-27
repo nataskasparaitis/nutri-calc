@@ -24,7 +24,7 @@ class Retail::RimiProduct
       barcode: Retail::ProductBarcode.read(product),
       price: Retail::RimiOffer.new(@page.at_css(".product__main-info"), offers).read,
       original_quantity: net, review_quantity: size.empty?
-    }.compact.merge(size).merge(nutrients(info, size))
+    }.compact.merge(size).merge(nutrients(info))
   end
 
   private
@@ -49,14 +49,13 @@ class Retail::RimiProduct
     field.parent.css("dd").text.squish if field
   end
 
-  def nutrients(info, size)
+  def nutrients(info)
     table = info.css("table").find { |node| node.css("th, td").map(&:text).join(" ").match?(/\b100\s*(?:g|ml)\b/i) }
     return {} unless table
 
-    basis = table.text.downcase.gsub(/\s+/, "")[/100(g\/ml|ml|g)/, 1]
-    return Retail::Label.read(table) if basis == "g" || (basis == "g/ml" && size[:package_weight_grams] && !size[:package_volume_ml])
-    return Retail::Label.by_volume(Retail::Label.read(table)) if basis == "ml" || (size[:package_volume_ml] && !size[:package_weight_grams])
-
-    {}
+    header = table.css("th, td").map { |cell| cell.text.squish.downcase }.join(" ")
+    units = header.scan(/\b100\s*(g\s*\/\s*ml|ml\s*\/\s*g|ml|g)\b/i).flatten
+    basis = units.sole if units.one? && !header.match?(/(?:porcij|serving)/i)
+    Retail::Label.reference(Retail::Label.read(table), basis)
   end
 end
