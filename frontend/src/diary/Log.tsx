@@ -1,3 +1,4 @@
+import { portionLabel } from "./portionLabel"
 import { Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
@@ -13,15 +14,7 @@ import { Failure } from "../api/Failure"
 import type { Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
-import {
-  type Entry,
-  type Entries,
-  entryName,
-  amount,
-  entriesPath,
-  mealName,
-  portionLabel,
-} from "./model"
+import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
 import { PortionFields } from "./PortionFields"
 import { asMeal, defaultAmount, foodAmount, portion, type Draft } from "./portion"
 

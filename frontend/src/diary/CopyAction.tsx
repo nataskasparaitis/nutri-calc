@@ -1,4 +1,4 @@
-import { portionLabel } from "./model"
+import { portionLabel } from "./portionLabel"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Link } from "react-router-dom"

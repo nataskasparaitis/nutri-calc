@@ -15,7 +15,7 @@ test("register, log servings, move, remove, isolate and sign out", async ({ page
   await expect(page.getByLabel("Number of servings")).toHaveValue("2")
   await expect(page.getByText("176 kcal", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Log food" }).click()
-  await expect(page.getByText(/logged · 80 g/)).toBeVisible()
+  await expect(page.getByText(/logged · 2 × Slice · 80 g/)).toBeVisible()
   await page.reload()
   await page.getByRole("link", { name: /Ruginė/ }).click()
   await expect(page.getByLabel("Measure", { exact: true })).toHaveValue("servings")

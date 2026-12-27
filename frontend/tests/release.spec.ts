@@ -37,7 +37,7 @@ test("release assets, deep links, barcode fallback, logging and sign-out", async
   await bread(page)
   await page.getByLabel("Measure", { exact: true }).selectOption("servings")
   await page.getByRole("button", { name: "Log food", exact: true }).click()
-  await expect(page.getByText(/logged · 40 g/)).toBeVisible()
+  await expect(page.getByText(/logged · 1 × Slice · 40 g/)).toBeVisible()
   const session = await page.request.get(origin + "/api/v1/session")
   expect(session.headers()["cache-control"]).toContain("no-store")
   await logout(page)
