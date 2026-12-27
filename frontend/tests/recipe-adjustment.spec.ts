@@ -52,7 +52,7 @@ test("adjust ingredients during logging and after a reload without changing the 
   await btn("Log recipe").click()
   const diary = page.getByRole("link", { name: /Oats and bread/ })
   await expect(diary).toContainText("650 kcal")
-  await expect(diary).toContainText("260 g")
+  await expect(diary).toContainText("Whole batch · 260 g")
   await diary.click()
   await page.route("**/api/v1/stores", (r) =>
     r.fulfill({
@@ -145,11 +145,11 @@ test("a long ingredient with no label still allows a fractional diary entry", as
   await expect(warning).toBeVisible()
   await btn("Log recipe").click()
   const log = page.getByRole("link", { name: /Chocolate toast/ })
-  await expect(log).toContainText("60 g")
+  await expect(log).toContainText("¼ batch · 60 g")
   await expect(log).toContainText("Unknown")
   await log.click()
   await expect(page.getByLabel("Portion (g)", { exact: true })).toHaveValue("60")
   await btn("Half batch, 120 g").click()
   await btn("Save changes").click()
-  await expect(log).toContainText("120 g")
+  await expect(log).toContainText("½ batch · 120 g")
 })

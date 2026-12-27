@@ -55,6 +55,10 @@ RSpec.describe "Diary ingredient adjustments" do
     updated = json.fetch("food_log_entry")
     expect(updated.dig("batch", "ingredients").last["name"]).to eq("Aviečių uogienė")
     expect(updated["grams"]).to eq(260)
+    get path, params: { eaten_on: base[:eaten_on] }
+    summary = json.fetch("food_log_entries").sole
+    expect(summary.fetch("batch_weight_grams")).to eq(260)
+    expect(summary).not_to have_key("batch")
     expect(updated.dig("nutrition", "calories")).to eq(390)
     patch target, params: adjust(30, log["batch"]), as: :json
     expect(response).to have_http_status(:conflict)

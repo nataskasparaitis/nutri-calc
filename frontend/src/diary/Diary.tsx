@@ -1,4 +1,4 @@
-import { portionLabel } from "./model"
+import { portionLabel } from "./portionLabel"
 import { CopyAction } from "./CopyAction"
 import { RecipePhoto } from "../recipes/RecipePhoto"
 import { FoodPhoto } from "../foods/FoodPhoto"
