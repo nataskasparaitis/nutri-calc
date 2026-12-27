@@ -69,6 +69,11 @@ RSpec.describe Catalog::LabelAudit do
     allow(reader).to receive(:read).and_return(nil, {}, {}, { name: food.name, calories_per_100ml: 17 })
     3.times { expect(sources.for(food)).to be_empty }
     expect(report(described_class.new(sources: sources))[food.id][:issues]).to include("different_values")
+    allow(reader).to receive(:read).and_return(name: food.name, unverified_label: { "calories" => 18 })
+    row = report(described_class.new(sources: sources))[food.id]
+    expect(row[:issues]).to include("unknown_unit")
+    expect(row[:issues]).not_to include("different_units")
+    expect(Catalog::LabelReview.new(apply: true).call(food, row)).to eq([ "check_manually" ])
     allow(reader).to receive(:read).and_raise(Retail::Client::Missing)
     expect(sources.for(food)).to be_empty
     allow(reader).to receive(:read).and_raise(Retail::Client::Blocked)
