@@ -52,8 +52,8 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const [draft, update] = useState<Draft>(() => ({
     date: entry.eaten_on,
     meal: entry.meal ?? "",
-    unit: originalUnit,
-    quantity: String(original),
+    unit: entry.measure?.servings ? "servings" : originalUnit,
+    quantity: String(entry.measure?.servings ?? original),
     quarters: entry.batch && original === batchWeight(entry.batch) ? 4 : undefined,
   }))
   const [confirm, setConfirm] = useState(false)
@@ -62,7 +62,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const navigate = useNavigate()
   const saved = useRef(false)
   const edits = useIngredientEdits(food ? undefined : entry.batch, draft)
-  const source = food ? undefined : entry.item
+  const source = food ? undefined : (entry.measure ?? entry.item)
   const pack = originalUnit === "grams" ? source?.package_weight_grams : source?.package_volume_ml
   const quantity = portionQuantity(edits.current, source?.serving_grams)
   const portionChanges = changes(entry, edits.current, food)
@@ -70,7 +70,11 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
     !portionChanges || edits.invalid
       ? null
       : edits.adjusted
-        ? { ...portionChanges, ...edits.adjusted.body, grams: quantity }
+        ? {
+            ...portionChanges,
+            ...edits.adjusted.body,
+            [draft.unit]: draft.unit === "servings" ? positive(draft.quantity) : quantity,
+          }
         : portionChanges
   const calories = entry.nutrition?.calories
   const estimate =

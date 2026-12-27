@@ -23,6 +23,8 @@ tests {
     const body = res.getBody();
     expect(body.code).to.equal(0);
     expect(body.food_log_entry.meal).to.equal("breakfast");
+    expect(body.food_log_entry.measure.servings).to.equal(2);
+    expect(body.food_log_entry.measure.serving_grams).to.equal(75);
     expect(body.food_log_entry.grams).to.equal(150);
     expect(body.food_log_entry.item.id).to.equal(Number(bru.getVar("itemId")));
   });

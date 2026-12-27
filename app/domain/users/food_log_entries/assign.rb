@@ -14,13 +14,28 @@ class Users::FoodLogEntries::Assign
       entry.millilitres = nil
     end
     entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :millilitres, :meal, :eaten_on))
+    return unless attributes.keys.intersect?(%i[item_id recipe_id grams millilitres servings adjustment])
+
+    entry.portion_measure = measure
+    entry.portion_measure.delete("servings") if attributes.key?(:grams) || attributes.key?(:millilitres)
     return unless attributes.key?(:servings)
 
-    source = entry.item || entry.recipe
-    if attributes.key?(:grams) || !source&.serving_grams
-      raise ActionController::ParameterMissing, :servings
+    weight = entry.portion_measure["serving_grams"]
+    raise ActionController::ParameterMissing, :servings if attributes.key?(:grams) || !weight
+
+    entry.grams = weight.to_d * attributes.fetch(:servings)
+    entry.portion_measure["servings"] = attributes.fetch(:servings).to_f
+  end
+
+  private
+
+  def measure
+    unless entry.will_save_change_to_item_id? || entry.will_save_change_to_recipe_id?
+      saved = entry.nutrition_snapshot&.fetch("measure", nil)
+      return saved.dup if saved
     end
 
-    entry.grams = source.serving_grams * attributes.fetch(:servings)
+    source = entry.item || entry.recipe
+    (source&.serving_attributes || {}).merge(entry.item&.package_attributes || {}).stringify_keys
   end
 end

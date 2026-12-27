@@ -22,7 +22,16 @@ export const mealName = (meal: string | null) =>
   meal ? meal.charAt(0).toUpperCase() + meal.slice(1) : "Unassigned"
 type Source = { id: number; name: string }
 type PortionSize = { grams: number; millilitres?: never } | { grams?: never; millilitres: number }
-type SavedPortion = PortionSize & { estimated?: boolean }
+type SavedPortion = PortionSize & {
+  estimated?: boolean
+  measure?: {
+    serving_grams?: number
+    serving_name?: string
+    servings?: number
+    package_weight_grams?: number
+    package_volume_ml?: number
+  }
+}
 export const portionLabel = (entry: SavedPortion) =>
   (entry.millilitres != null ? entry.millilitres + " ml" : entry.grams + " g") +
   (entry.estimated ? " · Estimated nutrition" : "")

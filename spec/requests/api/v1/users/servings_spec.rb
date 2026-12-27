@@ -16,21 +16,37 @@ RSpec.describe "Api::V1::Users::Servings" do
 
   it "converts named servings once and keeps grams after label changes" do
     user.update!(admin: true)
-    item.update!(creator: user)
+    item.update!(creator: user, package_weight_grams: 360)
     log_in
     patch api_v1_item_path(item), params: { serving_name: "egg", serving_grams: 60 }, as: :json
     expect(response.parsed_body.dig("item", "serving_name")).to eq("egg")
     post path, params: attributes.merge(item_id: item.id), as: :json
     expect(response.parsed_body.fetch("food_log_entry")).to include("meal" => "lunch", "grams" => 90)
     entry = user.food_log_entries.sole
-    item.reload.update!(serving_grams: 55)
+    measure = { "serving_name" => "egg", "serving_grams" => 60, "servings" => 1.5, "package_weight_grams" => 360 }
+    expect(response.parsed_body.dig("food_log_entry", "measure")).to eq(measure)
+    item.reload.update!(serving_grams: 55, package_weight_grams: 330)
     patch "#{path}/#{entry.id}", params: { meal: "snack" }, as: :json
     expect(entry.reload.grams).to eq(90)
+    expect(response.parsed_body.dig("food_log_entry", "measure")).to eq(measure)
     patch "#{path}/#{entry.id}", params: { servings: 2 }, as: :json
-    expect(entry.reload.grams).to eq(110)
+    expect(entry.reload.grams).to eq(120)
     patch api_v1_item_path(item), params: { serving_name: nil, serving_grams: nil }, as: :json
     expect(item.reload.serving_grams).to be_nil
-    expect(entry.reload.grams).to eq(110)
+    expect(entry.reload.grams).to eq(120)
+    expect(entry.nutrition_snapshot.fetch("measure")).to eq(measure.merge("servings" => 2))
+    patch "#{path}/#{entry.id}", params: { grams: 120 }, as: :json
+    expect(response.parsed_body.dig("food_log_entry", "measure")).to eq(measure.except("servings"))
+  end
+
+  it "uses the available label for a legacy entry and resets measures on replacement" do
+    log_in
+    item.update!(serving_name: "bar", serving_grams: 40)
+    entry = create(:food_log_entry, user: user, item: item)
+    patch "#{path}/#{entry.id}", params: { servings: 1.5 }, as: :json
+    expect(entry.reload.grams).to eq(60)
+    patch "#{path}/#{entry.id}", params: { item_id: create(:item, package_weight_grams: 700).id }, as: :json
+    expect(response.parsed_body.dig("food_log_entry", "measure")).to eq("package_weight_grams" => 700)
   end
 
   it "accepts a recipe serving" do
