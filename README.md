@@ -124,7 +124,9 @@ Unreported nutrients stay null. In daily, history and summary responses, `missin
 
 ### Adjust ingredients for one diary entry
 
-New logs start with the whole recipe. Choose **¼**, **½**, **¾** or **Whole** to follow the batch weight as you change ingredients, or enter exact grams to keep the portion fixed. A cooked weight or named serving is optional. Missing labels leave the affected nutrients unknown. Expand the notice to see which ingredients are missing values.
+New food and recipe logs start at **100 g** or **100 ml** with no fraction selected. Tap a fraction again to return to 100. For a named serving, type the count or use the arrow to pick one.
+
+Choose **¼**, **½**, **¾** or **Whole** to follow the batch weight as you change ingredients, or enter exact grams to keep the portion fixed. A cooked weight or named serving is optional. Missing labels leave the affected nutrients unknown. Expand the notice to see which ingredients are missing values.
 
 Choose **Adjust ingredients** in the recipe log or diary editor. Enter grams for the entire batch, then choose the portion you ate. For example, 200 g of curd and 60 g of jam give a 260 g batch. A 130 g portion gets half the nutrients. If the recipe has a cooked weight, use the measured yield for this batch instead.
 

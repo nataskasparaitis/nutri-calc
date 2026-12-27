@@ -6,15 +6,16 @@ export type Draft = {
   meal: string
   unit: "grams" | "servings" | "millilitres"
   quantity: string
-  // Only an explicit recipe shortcut follows changes to the batch weight.
-  batchQuarters?: number
+  // An explicit choice can have the same weight as the 100 g default.
+  quarters?: number
 }
+export const defaultAmount = "100"
 export function foodAmount(food: Food) {
   const volume = labelUnit(food) === "ml"
   const pack = positive(String(volume ? food.package_volume_ml : food.package_weight_grams))
   return {
     unit: volume ? "millilitres" : "grams",
-    quantity: "",
+    quantity: defaultAmount,
     pack,
   } as const
 }
@@ -51,6 +52,13 @@ export function diaryQuery(search: string, log = false) {
   if (log) result.set("log", "1")
   return result.size ? "?" + result : ""
 }
+export function servingAmount(count: number, servingGrams: number) {
+  const hundredths = (Math.round(count * 100) * Math.round(servingGrams * 100)) / 100
+  return Number.isInteger(hundredths) && hundredths > 0 && hundredths <= 9999999
+    ? hundredths / 100
+    : null
+}
+
 export function portion(
   draft: Draft,
   food: Pick<Food, "id" | "serving_grams">,
@@ -59,15 +67,11 @@ export function portion(
   const n = positive(draft.quantity)
   if (!n || !isDay(draft.date)) return null
   const { unit } = draft
-  if (unit === "servings" && !food.serving_grams) return null
-  const hundredths =
-    unit !== "servings"
-      ? Math.round(n * 100)
-      : (Math.round(n * 100) * Math.round(food.serving_grams! * 100)) / 100
-  if (!Number.isInteger(hundredths) || hundredths > 9999999) return null
+  const quantity = unit === "servings" ? servingAmount(n, food.serving_grams ?? 0) : n
+  if (!quantity) return null
   const meal = asMeal(draft.meal)
   return {
-    quantity: hundredths / 100,
+    quantity,
     body: { [source]: food.id, eaten_on: draft.date, ...(meal && { meal }), [unit]: n },
   }
 }

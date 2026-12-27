@@ -1,0 +1,30 @@
+.serving-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.serving-count input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.serving-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 0 12px 12px 0;
+  background: var(--mint);
+  color: var(--green-dark);
+  border: 1px solid currentColor;
+  border-left: none;
+}
+.serving-picker:focus-within {
+  outline: 3px solid #6251bc;
+  outline-offset: 3px;
+}
+/* Keep the native mobile picker over the arrow, separate from the editable field. */
+.serving-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
