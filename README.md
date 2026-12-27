@@ -103,7 +103,7 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 | Request | Details |
 | --- | --- |
 | GET `recipes/:id/nutrition` | Total nutrients, batch weight and per 100 g values. Set `cooked_weight_grams` on a recipe to override the ingredient weight sum. |
-| GET, PUT `nutrition_goals` | Replace daily goals with a nonempty subset of `calories`, `fat`, `carbohydrate`, `protein`, `salt`. Omitted targets are cleared. |
+| GET, PUT, DELETE `nutrition_goals` | PUT replaces goals with a nonempty subset of `calories`, `fat`, `carbohydrate`, `protein`, `salt`. Omitted targets are cleared. DELETE clears all goals and keeps logged food intact. |
 | GET `nutrition/daily?date=2026-03-16` | Consumed, goal and remaining for each nutrient. A negative remainder indicates an exceeded goal. |
 | GET `nutrition/summary` and `nutrition/history` | Supply `from` and `to` for up to 366 inclusive days. Totals and daily averages include empty days. History returns daily rows. |
 | GET `items/recent` and `items/frequent` | Active items logged directly by the current user. |
