@@ -15,8 +15,15 @@ export function MoveNotice({ children, dismiss, autoHide, busy }: Props) {
     <div
       className="move-notice row"
       role="status"
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true)
+      onPointerMove={(event) => {
+        // A notice can appear beneath a stationary pointer, including WebKit's emulated mouse.
+        if (
+          autoHide &&
+          event.pointerType === "mouse" &&
+          window.matchMedia("(any-hover: hover)").matches
+        ) {
+          setHovered(true)
+        }
       }}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
