@@ -74,6 +74,12 @@ jobs:
         with:
           bundler-cache: true
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Test offline package recognition
+        run: npm ci --prefix tools/label-scanner --ignore-scripts && npm test --prefix tools/label-scanner
+
       - name: Run tests
         env:
           RAILS_ENV: test

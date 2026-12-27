@@ -48,3 +48,5 @@ bruno/.env*
 /frontend/test-results/
 /frontend/playwright-report/
 /frontend/coverage/
+
+/tools/label-scanner/node_modules/
