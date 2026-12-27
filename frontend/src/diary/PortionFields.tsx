@@ -2,22 +2,26 @@ import { useRef } from "react"
 import { positive } from "../foods/food"
 import { Field } from "../ui/controls"
 import { meals, mealName } from "./model"
-import { packShares, type Draft } from "./portion"
+import { portionShares, type Draft } from "./portion"
 export function PortionFields({
   draft,
   update,
   serving,
   pack,
+  batchWeight,
   children,
 }: {
   draft: Draft
   update: (value: Draft) => void
   serving?: string
   pack?: number | null
+  batchWeight?: number
   children?: import("react").ReactNode
 }) {
   const lastGrams = useRef(draft.quantity)
-  const shares = pack && draft.unit !== "servings" ? packShares(pack) : []
+  const weight = batchWeight ?? pack
+  const kind = batchWeight ? "batch" : "pack"
+  const shares = weight && draft.unit !== "servings" ? portionShares(weight, kind) : []
   const unit = draft.unit === "millilitres" ? "ml" : "g"
   return (
     <>
@@ -46,7 +50,6 @@ export function PortionFields({
           </select>
         </div>
       </div>
-      {children}
       <div className={shares.length && !serving ? "pair pack-amount" : "pair"}>
         {serving && (
           <div className="field">
@@ -74,29 +77,42 @@ export function PortionFields({
             draft.unit === "millilitres"
               ? "Volume (ml)"
               : draft.unit === "grams"
-                ? children
-                  ? "Portion weight (g)"
+                ? batchWeight
+                  ? "Portion (g)"
                   : "Weight (g)"
                 : "Number of servings"
           }
           inputMode="decimal"
           required
           value={draft.quantity}
-          onChange={(e) => update({ ...draft, quantity: e.target.value })}
+          onChange={(e) =>
+            update({
+              ...draft,
+              quantity: e.target.value,
+              batchQuarters: draft.unit === "servings" ? draft.batchQuarters : undefined,
+            })
+          }
         />
         {shares.length > 0 && (
-          <div className="field pack-shares" role="group" aria-label="Share of pack">
+          <div className="field pack-shares" role="group" aria-label={"Share of " + kind}>
             <span>
-              Pack · {pack} {unit}
+              {batchWeight ? "Batch" : "Pack"} · {weight} {unit}
             </span>
             <div>
-              {shares.map(({ name, label, quantity }) => (
+              {shares.map(({ name, label, quantity, quarters }) => (
                 <button
                   key={name}
                   type="button"
                   aria-label={name + ", " + quantity + " " + unit}
+                  disabled={quantity > 99999.99}
                   aria-pressed={positive(draft.quantity) === quantity}
-                  onClick={() => update({ ...draft, quantity: String(quantity) })}
+                  onClick={() =>
+                    update({
+                      ...draft,
+                      quantity: String(quantity),
+                      batchQuarters: batchWeight ? quarters : undefined,
+                    })
+                  }
                 >
                   {label}
                 </button>
@@ -105,6 +121,7 @@ export function PortionFields({
           </div>
         )}
       </div>
+      {children}
     </>
   )
 }

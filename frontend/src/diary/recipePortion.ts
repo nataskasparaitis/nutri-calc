@@ -75,12 +75,13 @@ export function recalculate(batch: RecipeBatch, edits: Adjustments) {
 }
 
 export function portionNutrition(batch: { total: Nutrition; weight_grams: number }, grams: number) {
-  return Object.fromEntries(
-    keys.map((k) => [
-      k,
-      batch.total[k] === null
-        ? null
-        : Number(((batch.total[k] * grams) / batch.weight_grams).toFixed(2)),
-    ]),
-  ) as Nutrition
+  const values = { ...batch.total }
+  for (const key of keys) {
+    const total = values[key]
+    if (total == null) continue
+    // Keep half-hundredth ties from rounding down due to binary floating point.
+    const scaled = (total * grams * 100) / batch.weight_grams
+    values[key] = Math.round(scaled + scaled * Number.EPSILON) / 100
+  }
+  return values
 }
