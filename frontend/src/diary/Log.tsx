@@ -102,18 +102,11 @@ export function Log({ food, batch }: Source) {
           draft={edits.current}
           pack={initial.pack}
           batchWeight={edits.weight}
-          servingGrams={food.serving_grams}
           update={(draft) => {
             setDraft(draft)
             setDirty(true)
           }}
-          serving={
-            draft.unit === "millilitres"
-              ? undefined
-              : batch && food.serving_name
-                ? food.serving_name + " · " + food.serving_grams + " g"
-                : food.serving_name
-          }
+          serving={draft.unit === "millilitres" ? undefined : food}
         >
           {edits.fields}
         </PortionFields>

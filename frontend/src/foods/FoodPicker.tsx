@@ -1,3 +1,4 @@
+import { servingSizes } from "./servings"
 import { CategoryFilter } from "../ui/CategoryFilter"
 import { departments, foodCategories } from "./categories"
 import { asMeal, diaryQuery } from "../diary/portion"
@@ -255,7 +256,9 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           <h1>{food.name}</h1>
           {food.serving_name && (
             <small>
-              1 {food.serving_name} · {food.serving_grams} g
+              {servingSizes(food)
+                .map((s) => "1 " + s.name + " · " + s.grams + " g")
+                .join("  /  ")}
             </small>
           )}
         </div>

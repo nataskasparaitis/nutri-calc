@@ -1,9 +1,11 @@
+import { servingWeight, type ServingSource } from "../foods/servings"
 import { labelUnit, positive, type Food } from "../foods/food"
 import { meals, type Meal } from "./model"
 import { isDay } from "./date"
 export type AmountDraft = {
   unit: "grams" | "servings" | "millilitres"
   quantity: string
+  servingName?: string
   // An explicit choice can have the same weight as the 100 g default.
   quarters?: number
 }
@@ -63,25 +65,32 @@ export function servingCount(grams: number, servingGrams: number) {
   return positive(String(count)) && servingAmount(count, servingGrams) === grams ? count : null
 }
 
-export function portionQuantity(draft: AmountDraft, servingGrams?: number | null) {
+export function portionQuantity(draft: AmountDraft, source?: ServingSource | null) {
   const n = positive(draft.quantity)
   if (draft.unit !== "servings") return n
+  const servingGrams = servingWeight(source, draft.servingName)
   return n && servingGrams ? servingAmount(n, servingGrams) : null
 }
 
 export function portion(
   draft: Draft,
-  food: Pick<Food, "id" | "serving_grams">,
+  food: Pick<Food, "id"> & ServingSource,
   source: "recipe_id" | "item_id" = "item_id",
 ) {
   const n = positive(draft.quantity)
   if (!n || !isDay(draft.date)) return null
   const { unit } = draft
-  const quantity = portionQuantity(draft, food.serving_grams)
+  const quantity = portionQuantity(draft, food)
   if (!quantity) return null
   const meal = asMeal(draft.meal)
   return {
     quantity,
-    body: { [source]: food.id, eaten_on: draft.date, ...(meal && { meal }), [unit]: n },
+    body: {
+      [source]: food.id,
+      eaten_on: draft.date,
+      ...(meal && { meal }),
+      [unit]: n,
+      ...(unit === "servings" && draft.servingName && { serving_name: draft.servingName }),
+    },
   }
 }

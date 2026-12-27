@@ -59,6 +59,10 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
     meal: entry.meal ?? "",
     unit: entry.measure?.servings ? "servings" : originalUnit,
     quantity: String(entry.measure?.servings ?? original),
+    servingName:
+      entry.measure?.serving_sizes && entry.measure.servings
+        ? entry.measure.serving_name
+        : undefined,
     quarters: entry.batch && original === batchWeight(entry.batch) ? 4 : undefined,
   }))
   const [confirm, setConfirm] = useState(false)
@@ -67,7 +71,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const edits = useIngredientEdits(entry.batch, draft)
   const source = entry.measure ?? entry.item
   const pack = originalUnit === "grams" ? source?.package_weight_grams : source?.package_volume_ml
-  const quantity = portionQuantity(edits.current, source?.serving_grams)
+  const quantity = portionQuantity(edits.current, source)
   const portionChanges = changes(entry, edits.current)
   const body =
     !portionChanges || edits.invalid
@@ -127,10 +131,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
           <PortionFields
             editing
             pack={pack}
-            serving={
-              originalUnit === "grams" && source?.serving_grams ? source.serving_name : undefined
-            }
-            servingGrams={source?.serving_grams}
+            serving={originalUnit === "grams" ? source : undefined}
             draft={edits.current}
             update={update}
             batchWeight={edits.weight}

@@ -147,6 +147,25 @@
   }
 }
 
+.serving-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.serving-row .pair {
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 0.65rem;
+}
+.serving-row .btn {
+  flex: none;
+  color: var(--red);
+  margin-top: 1.5rem;
+}
+.serving-fields > .btn {
+  align-self: flex-start;
+}
 .pair.label-nutrients {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 45%)), 1fr));
   gap: 0.8rem;
