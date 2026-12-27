@@ -13,3 +13,10 @@ it("does not reselect the source when moving or resizing a stored portion", () =
   })
   expect(changes(entry, draft, { id: 7 } as Food)).toEqual({ item_id: 7, recipe_id: null })
 })
+
+it("converts servings to grams for edits without rounding the saved amount", () => {
+  const toasted = { ...entry, recipe: null, item: { id: 8, name: "Bread", serving_grams: 40 } }
+  expect(changes(toasted, { ...draft, quantity: "3", unit: "servings" })).toEqual({})
+  expect(changes(toasted, { ...draft, quantity: "1,5", unit: "servings" })).toEqual({ grams: 60 })
+  expect(changes(entry, { ...draft, unit: "servings" })).toBeNull()
+})

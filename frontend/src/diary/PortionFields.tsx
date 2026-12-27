@@ -2,13 +2,14 @@ import { useRef } from "react"
 import { positive } from "../foods/food"
 import { Field } from "../ui/controls"
 import { meals, mealName } from "./model"
-import { defaultAmount, portionShares, type Draft } from "./portion"
+import { defaultAmount, portionShares, servingCount, portionQuantity, type Draft } from "./portion"
 import { ServingCount } from "./ServingCount"
 export function PortionFields({
   draft,
   update,
   serving,
   servingGrams,
+  editing = false,
   pack,
   batchWeight,
   children,
@@ -16,19 +17,20 @@ export function PortionFields({
   draft: Draft
   update: (value: Draft) => void
   serving?: string
+  editing?: boolean
   servingGrams?: number | null
   pack?: number | null
   batchWeight?: number
   children?: import("react").ReactNode
 }) {
-  const lastGrams = useRef(draft.quantity)
+  const lastGrams = useRef(String(portionQuantity(draft, servingGrams) ?? ""))
   const weight = batchWeight ?? pack
   const kind = batchWeight ? "batch" : "pack"
   const shares = weight && draft.unit !== "servings" ? portionShares(weight, kind) : []
   const amount = positive(draft.quantity)
   const selected =
     draft.quarters ??
-    (kind === "pack" && amount !== 100
+    (editing || (kind === "pack" && amount !== 100)
       ? shares.find((share) => share.quantity === amount)?.quarters
       : undefined)
   const unit = draft.unit === "millilitres" ? "ml" : "g"
@@ -69,10 +71,18 @@ export function PortionFields({
               onChange={(e) => {
                 const grams = e.target.value === "grams"
                 if (!grams) lastGrams.current = draft.quantity
+                const converted = grams
+                  ? portionQuantity(draft, servingGrams)
+                  : amount && servingGrams && servingCount(amount, servingGrams)
                 update({
                   ...draft,
+                  quarters: editing ? undefined : draft.quarters,
                   unit: grams ? "grams" : "servings",
-                  quantity: grams ? lastGrams.current : "1",
+                  quantity: editing
+                    ? String(converted ?? (grams ? lastGrams.current : ""))
+                    : grams
+                      ? lastGrams.current
+                      : "1",
                 })
               }}
             >

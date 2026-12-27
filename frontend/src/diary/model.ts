@@ -32,7 +32,7 @@ export type Entry = SavedPortion & {
   eaten_on: string
   meal: Meal | null
   nutrition: Nutrition | null
-  item: (Source & { image_url?: string | null }) | null
+  item: (Source & Partial<import("../foods/food").Food>) | null
   recipe: (Source & RecipeImages) | null
 }
 export const entryName = (entry: Entry) =>

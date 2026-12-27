@@ -12,7 +12,7 @@ import { RecipeNutrition } from "./RecipeNutrition"
 import { positive, labelUnit, type Food } from "../foods/food"
 import { type Entry, entryName, amount, portionLabel } from "./model"
 import { changes } from "./change"
-import type { Draft } from "./portion"
+import { portionQuantity, type Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
 import { CheckSave, RecipeCost } from "./Log"
 import { useIngredientEdits } from "./IngredientFields"
@@ -62,7 +62,9 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const navigate = useNavigate()
   const saved = useRef(false)
   const edits = useIngredientEdits(food ? undefined : entry.batch, draft)
-  const quantity = positive(edits.current.quantity)
+  const source = food ? undefined : entry.item
+  const pack = originalUnit === "grams" ? source?.package_weight_grams : source?.package_volume_ml
+  const quantity = portionQuantity(edits.current, source?.serving_grams)
   const portionChanges = changes(entry, edits.current, food)
   const body =
     !portionChanges || edits.invalid
@@ -101,7 +103,17 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       >
         <fieldset disabled={locked} className="stack">
           <legend className="sr">Update portion</legend>
-          <PortionFields draft={edits.current} update={update} batchWeight={edits.weight}>
+          <PortionFields
+            editing
+            pack={pack}
+            serving={
+              originalUnit === "grams" && source?.serving_grams ? source.serving_name : undefined
+            }
+            servingGrams={source?.serving_grams}
+            draft={edits.current}
+            update={update}
+            batchWeight={edits.weight}
+          >
             {edits.fields}
           </PortionFields>
           {!food && entry.recipe && !entry.batch && (

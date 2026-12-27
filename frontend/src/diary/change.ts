@@ -1,10 +1,10 @@
 import type { Entry } from "./model"
 import type { Draft } from "./portion"
-import { asMeal } from "./portion"
-import { positive, type Food } from "../foods/food"
+import { asMeal, portionQuantity } from "./portion"
+import type { Food } from "../foods/food"
 import { isDay } from "./date"
 export function changes(entry: Entry, draft: Draft, food?: Food) {
-  const quantity = positive(draft.quantity)
+  const quantity = portionQuantity(draft, entry.item?.serving_grams)
   if (!quantity || !isDay(draft.date)) return null
   const meal = asMeal(draft.meal)
   return {

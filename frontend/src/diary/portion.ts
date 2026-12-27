@@ -59,6 +59,17 @@ export function servingAmount(count: number, servingGrams: number) {
     : null
 }
 
+export function servingCount(grams: number, servingGrams: number) {
+  const count = Math.round((100 * grams) / servingGrams) / 100
+  return positive(String(count)) && servingAmount(count, servingGrams) === grams ? count : null
+}
+
+export function portionQuantity(draft: Draft, servingGrams?: number | null) {
+  const n = positive(draft.quantity)
+  if (draft.unit !== "servings") return n
+  return n && servingGrams ? servingAmount(n, servingGrams) : null
+}
+
 export function portion(
   draft: Draft,
   food: Pick<Food, "id" | "serving_grams">,
@@ -67,7 +78,7 @@ export function portion(
   const n = positive(draft.quantity)
   if (!n || !isDay(draft.date)) return null
   const { unit } = draft
-  const quantity = unit === "servings" ? servingAmount(n, food.serving_grams ?? 0) : n
+  const quantity = portionQuantity(draft, food.serving_grams)
   if (!quantity) return null
   const meal = asMeal(draft.meal)
   return {
