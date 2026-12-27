@@ -1,0 +1,17 @@
+meta {
+  name: Open joined group
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Open joined group", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

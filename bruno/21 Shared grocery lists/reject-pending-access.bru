@@ -1,0 +1,17 @@
+meta {
+  name: Reject pending access
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Reject pending access", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

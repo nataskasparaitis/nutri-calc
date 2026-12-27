@@ -13,7 +13,7 @@ class Users::Export
         nutrition_goals: user.nutrition_goals || {},
         recipes: recipes,
         grocery_lists: owned_lists,
-        grocery_memberships: GroceryMember.where(user: user).order(:id).pluck(:grocery_list_id),
+        grocery_memberships: GroceryMember.accepted.where(user: user).order(:id).pluck(:grocery_list_id),
         grocery_comments: comments,
         price_watches: watches.as_json(except: :user_id),
         price_notifications: PriceNotification.where(price_watch: watches).order(:id).as_json,

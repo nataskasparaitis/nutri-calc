@@ -4,7 +4,7 @@ RSpec.describe "Independent grocery checkboxes" do
   let(:owner) { create(:user) }
   let(:member) { create(:user) }
   let(:list) { GroceryList.create!(user: owner, name: "Home") }
-  let!(:share) { list.grocery_members.create!(user: member) }
+  let!(:share) { list.grocery_members.create!(user: member, accepted_at: Time.current) }
   let(:path) { "/api/v1/grocery_lists/#{list.id}/grocery_items" }
 
   it "renames, removes and restores a shared line without losing its discussion or product" do

@@ -1,5 +1,5 @@
 meta {
-  name: Share with second account
+  name: Invite second account
   type: http
   seq: 6
 }
@@ -19,7 +19,8 @@ script:post-response {
 }
 
 tests {
-  test("Share with second account", function () {
+  test("Invite second account", function () {
     expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().member.pending).to.equal(true);
   });
 }

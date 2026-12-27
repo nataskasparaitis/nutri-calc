@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       end
       get "alternative_groups/:id/offers", to: "comparisons#alternatives"
       resources :public_recipes, only: %i[index show], constraints: { id: /\d+/ }
+      resources :grocery_invitations, only: %i[index update destroy]
       resources :grocery_lists, only: %i[index create show update destroy] do
         get :basket, on: :member
         resources :grocery_items, only: %i[index create update] do

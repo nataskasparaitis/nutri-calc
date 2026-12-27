@@ -1,0 +1,22 @@
+meta {
+  name: Accept grocery invitation
+  type: http
+  seq: 33
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/grocery_invitations/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"accept":true}
+}
+
+tests {
+  test("Accept grocery invitation", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().list_id).to.equal(Number(bru.getVar("listId")));
+  });
+}

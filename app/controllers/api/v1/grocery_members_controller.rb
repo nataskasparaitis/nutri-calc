@@ -4,7 +4,9 @@ class Api::V1::GroceryMembersController < Api::V1::GroceryController
   rescue_from ActiveRecord::RecordNotUnique, with: :duplicate
 
   def index
-    page = records(list.grocery_members.includes(:user).order(:id))
+    scope = list.grocery_members
+    scope = scope.accepted unless list.user_id == Current.user.id
+    page = records(scope.includes(:user).order(:id))
     respond({ members: page[:records].map { |member| serialize(member) }, pagination: page[:pagination] })
   end
 
@@ -26,10 +28,10 @@ class Api::V1::GroceryMembersController < Api::V1::GroceryController
   private
 
   def serialize(member)
-    { id: member.id, nickname: member.user.nickname }
+    { id: member.id, nickname: member.user.nickname, pending: member.accepted_at.nil? }
   end
 
   def duplicate
-    render_validation_error(nickname: "Already a member")
+    render_validation_error(nickname: "Already invited or a member")
   end
 end
