@@ -1,12 +1,11 @@
 import { Plus, BookOpen } from "lucide-react"
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
-import { LabelValues, NutritionLabel, Preview } from "../foods/Preview"
-import { portionLabel } from "./model"
+import { NutritionLabel, Preview } from "../foods/Preview"
+import { RecipeNutrition } from "./RecipeNutrition"
 import { useIngredientEdits } from "./IngredientFields"
 import { portionNutrition } from "./recipePortion"
-import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useWrite, useRead } from "../api/client"
@@ -14,7 +13,15 @@ import { Failure } from "../api/Failure"
 import type { Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
-import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
+import {
+  type Entry,
+  type Entries,
+  entryName,
+  amount,
+  entriesPath,
+  mealName,
+  portionLabel,
+} from "./model"
 import { PortionFields } from "./PortionFields"
 import { asMeal, foodAmount, portion, type Draft } from "./portion"
 
@@ -45,41 +52,28 @@ export function CheckSave({ date, reset }: { date: string; reset: () => void }) 
 export const RecipeCost = lazy(() =>
   import("../recipes/RecipeCost").then((m) => ({ default: m.RecipeCost })),
 )
-function Estimate({
-  batch,
-  grams,
-}: {
-  batch: Pick<BatchData, "weight_grams" | "total">
-  grams: number
-}) {
-  const nutrition = portionNutrition(batch, grams)
-  return (
-    <>
-      <LabelValues values={nutrition} />
-      <small>Estimate based on the batch totals. The diary uses unrounded values.</small>
-    </>
-  )
-}
 type Source = { food: Food; batch?: never } | { food: Recipe; batch: BatchData }
 export function Log({ food, batch }: Source) {
   const user = useAccount()
   const [params] = useSearchParams()
   const day = useDay()
   const navigate = useNavigate()
-  const initial = batch ? null : foodAmount(food)
+  const initial = batch
+    ? { unit: "grams" as const, quantity: String(batch.weight_grams), pack: null }
+    : foodAmount(food)
   const [draft, setDraft] = useState<Draft>({
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
-    unit: initial?.unit ?? "grams",
-    quantity: initial?.quantity ?? "100",
+    unit: initial.unit,
+    quantity: initial.quantity,
+    batchQuarters: batch ? 4 : undefined,
   })
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
-  const edits = useIngredientEdits(batch?.batch, draft, setDraft)
+  const edits = useIngredientEdits(batch?.batch, draft)
   const result = edits.invalid
     ? null
     : portion(edits.current, food, batch ? "recipe_id" : "item_id")
-  const preview = edits.adjusted ?? batch
   const request = useWrite<{ food_log_entry: Entry }>(
     "users/" + user.id + "/food_log_entries",
     "POST",
@@ -106,21 +100,21 @@ export function Log({ food, batch }: Source) {
       />
       <fieldset disabled={locked} className="stack">
         <legend className="sr">Log portion</legend>
-        {batch && preview && (!edits.adjusted || food.serving_name) && (
-          <p>
-            {preview.weight_grams} g ·{" "}
-            {batch.batch?.cooked_weight_grams ? "Cooked weight" : "Sum of ingredient weights"}
-            {food.serving_name && " · 1 " + food.serving_name + " = " + food.serving_grams + " g"}
-          </p>
-        )}
         <PortionFields
           draft={edits.current}
-          pack={initial?.pack}
+          pack={initial.pack}
+          batchWeight={edits.weight}
           update={(draft) => {
-            edits.update(draft)
+            setDraft(draft)
             setDirty(true)
           }}
-          serving={draft.unit === "millilitres" ? undefined : food.serving_name}
+          serving={
+            draft.unit === "millilitres"
+              ? undefined
+              : batch && food.serving_name
+                ? food.serving_name + " · " + food.serving_grams + " g"
+                : food.serving_name
+          }
         >
           {edits.fields}
         </PortionFields>
@@ -128,17 +122,29 @@ export function Log({ food, batch }: Source) {
       {result ? (
         <>
           <h2 aria-live="polite">
-            {initial?.pack === result.quantity ? "Whole pack" : "Your portion"} · {result.quantity}{" "}
-            {draft.unit === "millilitres" ? "ml" : "g"}
+            {initial.pack === result.quantity
+              ? "Whole pack"
+              : edits.weight === result.quantity
+                ? "Whole batch"
+                : "Your portion"}{" "}
+            · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
             {draft.meal && " · " + mealName(draft.meal)}
           </h2>
           {batch ? (
-            <Estimate batch={edits.adjusted ?? batch} grams={result.quantity} />
+            <RecipeNutrition
+              values={portionNutrition(edits.preview ?? batch, result.quantity)}
+              batch={batch.batch}
+              amounts={edits.adjusted?.body}
+            />
           ) : (
             <Preview food={food} quantity={result.quantity} />
           )}
         </>
-      ) : edits.invalid ? null : !draft.quantity && initial ? (
+      ) : edits.invalid ? null : batch &&
+        draft.unit === "grams" &&
+        Number(edits.current.quantity) > 99999.99 ? (
+        <p role="status">Choose a smaller portion. The maximum is 99,999.99 g.</p>
+      ) : !edits.current.quantity ? (
         <p role="status">Enter the amount you had in {draft.unit}.</p>
       ) : (
         <p role="status">

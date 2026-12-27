@@ -1,5 +1,19 @@
+.nutrition-gaps {
+  padding: 0.6rem 0.9rem;
+  color: #734208;
+  background: #fff5e3;
+  border-radius: 12px;
+}
+.nutrition-gaps summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.nutrition-gaps ul {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+}
 .ingredient-adjust {
-  padding: 0.25rem 0.75rem;
+  padding: 0 0.75rem;
   background: var(--mint);
   border-radius: 14px;
 }

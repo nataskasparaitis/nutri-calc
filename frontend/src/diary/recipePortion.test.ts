@@ -36,6 +36,13 @@ it("preserves cooked yield, supports an updated yield and omits unused unknowns"
   expect(portionNutrition(adjusted, 60)).toMatchObject({ calories: 120, salt: 0 })
   expect(adjusted.body?.cooked_weight_grams).toBe(120)
 })
+it("rounds the portion only after scaling unrounded ingredient totals", () => {
+  const ingredient = { item_id: 1, name: "Rice", grams: 99.9, per_100g: { ...label, fat: 2.01 } }
+  const preview = recalculate({ ...batch, ingredients: [ingredient] }, { grams: {} })!
+  expect(portionNutrition(preview, 99.9).fat).toBe(2.01)
+  expect(portionNutrition(preview, 49.95).fat).toBe(1)
+  expect(portionNutrition(preview, 50).fat).toBe(1.01)
+})
 it("prevents invalid, empty or over-precise batches", () => {
   expect(recalculate(batch, { grams: { 1: "0", 2: "0" } })).toBeNull()
   for (const v of ["", "-2", "0.001", "1e4", "100000"]) {

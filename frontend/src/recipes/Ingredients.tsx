@@ -9,6 +9,7 @@ import { Pager } from "../ui/Pager"
 import { positive, type Food } from "../foods/food"
 import { SearchList } from "../foods/FoodPicker"
 import { FoodPhoto } from "../foods/FoodPhoto"
+import "./recipes.css"
 
 type Ingredient = { id: number; item: Food; grams: number }
 type Data = { recipe_items: Ingredient[]; pagination: Page }
@@ -48,7 +49,7 @@ export function Ingredients({ path }: { path: string }) {
             <p>Add foods and their raw weights to calculate nutrition.</p>
           )}
           {lines.map((line) => (
-            <div key={line.id} className="row spread">
+            <div key={line.id} className="row spread recipe-ingredient">
               <div className="row">
                 <FoodPhoto source={line.item.image_url} size="diary" />
                 <div>

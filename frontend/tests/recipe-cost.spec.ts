@@ -54,7 +54,7 @@ const partial = {
   missing_names: { 1: "Chicken" },
   ingredients: cost.ingredients.slice(1),
 }
-async function setup(page: Page, adjustable = false) {
+async function setup(page: Page) {
   await isolated(page)
   await page.route("**/api/v1/stores", (r) => r.fulfill({ json: { stores } }))
   await page.route("**/recipes/1", (r) =>
@@ -76,16 +76,14 @@ async function setup(page: Page, adjustable = false) {
       json: {
         weight_grams: 400,
         per_100g: { calories: 150 },
-        ...(adjustable && {
-          batch: {
-            version: "saved-batch",
-            cooked_weight_grams: 400,
-            ingredients: [
-              { item_id: 7, name: "Chicken", grams: 300, per_100g: { calories: 120 } },
-              { item_id: 9, name: "Bread", grams: 100, per_100g: { calories: 240 } },
-            ],
-          },
-        }),
+        batch: {
+          version: "saved-batch",
+          cooked_weight_grams: 400,
+          ingredients: [
+            { item_id: 7, name: "Chicken", grams: 300, per_100g: { calories: 120 } },
+            { item_id: 9, name: "Bread", grams: 100, per_100g: { calories: 240 } },
+          ],
+        },
         total: { calories: 600, protein: 24, carbohydrate: 9, fat: 6, salt: 1 },
       },
     }),
@@ -116,11 +114,13 @@ test("recipe price follows the weighed portion and separates incomplete totals",
   page,
 }) => {
   await setup(page)
+  await expect(page.getByRole("status").filter({ hasText: "Batch · 400 g · €6.00" })).toBeVisible()
+  await page.getByRole("button", { name: "Quarter batch, 100 g" }).click()
   await expect(page.getByText("Your 100 g · €1.50")).toBeVisible()
   await expect(page.getByText("Batch · 400 g · €6.00")).toBeVisible()
-  await page.getByLabel("Weight (g)", { exact: true }).fill("200")
+  await page.getByLabel("Portion (g)", { exact: true }).fill("200")
   await expect(page.getByText("Your 200 g · €3.00")).toBeVisible()
-  await page.getByLabel("Weight (g)", { exact: true }).fill("400")
+  await page.getByRole("button", { name: "Whole batch, 400 g" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Batch · 400 g · €6.00" })).toBeVisible()
   await expect(page.getByText("Your 400 g · €6.00")).toHaveCount(0)
   await page.getByLabel("Estimate at").selectOption("2")
@@ -148,7 +148,8 @@ test("recipe comparison keeps incomplete subtotals out of ties", async ({ page }
 test("reprices the open estimate and store comparison on weight changes and reset", async ({
   page,
 }) => {
-  await setup(page, true)
+  await setup(page)
+  await page.getByRole("button", { name: "Quarter batch, 100 g" }).click()
   await expect(page.getByText("Your 100 g · €1.50")).toBeVisible()
   await page.route("**/recipes/1/cost?*", async (r) => {
     if (r.request().method() === "GET") return r.fallback()

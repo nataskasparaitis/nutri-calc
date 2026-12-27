@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { foodNutrition, type Food } from "../foods/food"
-import { foodAmount, packShares } from "./portion"
+import { foodAmount, portionShares } from "./portion"
 
 const pizza = {
   package_weight_grams: 370,
@@ -38,9 +38,12 @@ it("uses a measured serving or asks for the amount when a compatible pack is una
 })
 
 it("rounds each share from the original amount, without zero or duplicate presets", () => {
-  expect(packShares(370).map((s) => s.quantity)).toEqual([92.5, 185, 277.5, 370])
-  expect(packShares(13.13).map((s) => s.quantity)).toEqual([3.28, 6.57, 9.85, 13.13])
-  expect(packShares(0.03)).toEqual([])
+  expect(portionShares(370, "pack").map((s) => s.quantity)).toEqual([92.5, 185, 277.5, 370])
+  expect(portionShares(13.13, "pack").map((s) => s.quantity)).toEqual([3.28, 6.57, 9.85, 13.13])
+  expect(portionShares(0.03, "pack")).toEqual([])
+  expect(portionShares(852.5, "batch").map((s) => s.quantity)).toEqual([
+    213.13, 426.25, 639.38, 852.5,
+  ])
 })
 
 it("scales the matching label immediately, preserving unknowns, zero and half-up rounding", () => {

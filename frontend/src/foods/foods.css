@@ -138,7 +138,7 @@
   .values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .values:not(.selected-food .values) .calories {
+  .values:not(.selected-food .values, .portion-form .values) .calories {
     grid-row: auto;
     grid-column: 1 / -1;
   }
@@ -172,13 +172,13 @@ main.container:has(> .food-screen) {
   font-size: clamp(1.05rem, 3vw, 1.35rem);
   text-wrap: initial;
 }
-.selected-food h2 {
+:is(.selected-food, .portion-form) h2 {
   font-size: 1.1rem;
 }
-.selected-food .values {
+:is(.selected-food, .portion-form) .values {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.selected-food .values div {
+:is(.selected-food, .portion-form) .values div {
   padding: 0.45rem 0.6rem;
 }
 .portion-form .pair {
@@ -254,10 +254,10 @@ main.container:has(> .food-screen) {
   min-width: 0;
 }
 @media (min-width: 46rem) {
-  .selected-food .values {
+  :is(.selected-food, .portion-form) .values {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .selected-food .values .calories {
+  :is(.selected-food, .portion-form) .values .calories {
     grid-row: auto;
   }
 }
@@ -285,14 +285,14 @@ main.container:has(> .food-screen) {
     min-height: 44px;
     padding: 0.5rem;
   }
-  .selected-food .values {
+  :is(.selected-food, .portion-form) .values {
     gap: 0.4rem;
   }
-  .selected-food .values div {
+  :is(.selected-food, .portion-form) .values div {
     padding: 0.3rem 0.4rem;
     line-height: 1.35;
   }
-  .selected-food .values dd {
+  :is(.selected-food, .portion-form) .values dd {
     font-size: 0.94rem;
   }
 }

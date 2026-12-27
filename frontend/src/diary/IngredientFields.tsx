@@ -1,37 +1,24 @@
 import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react"
-import { useId, useState } from "react"
-import { positive } from "../foods/food"
+import { useId, useMemo, useState } from "react"
 import { Button, Field } from "../ui/controls"
 import { batchWeight, recalculate, type Adjustments, type RecipeBatch } from "./recipePortion"
-import type { Draft } from "./portion"
+import { shareAmount, type Draft } from "./portion"
 import "./ingredientFields.css"
 
-export function useIngredientEdits(
-  batch: RecipeBatch | undefined,
-  draft: Draft,
-  setDraft: (d: Draft) => void,
-  original?: number,
-) {
+export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft) {
   const [edits, setEdits] = useState<Adjustments & { version?: string }>({ grams: {} })
-  const [whole, setWhole] = useState(
-    () => original === undefined || (!!batch && original === batchWeight(batch)),
-  )
   const changedSource = edits.version !== undefined && edits.version !== batch?.version
-  const adjusted = batch && edits.version && !changedSource ? recalculate(batch, edits) : null
-  const invalid = !!batch && edits.version !== undefined && !adjusted
-  const weight = adjusted?.weight_grams
-  const current: Draft =
-    whole && adjusted?.body ? { ...draft, unit: "grams", quantity: String(weight) } : draft
-  function update(value: Draft) {
-    if (value.quantity !== current.quantity || value.unit !== current.unit) {
-      setWhole(
-        !!batch &&
-          value.unit === "grams" &&
-          positive(value.quantity) === (weight ?? batchWeight(batch)),
-      )
-    } else value = { ...value, unit: draft.unit, quantity: draft.quantity }
-    setDraft(value)
-  }
+  // The API rounds the displayed batch totals. Scale the original labels for portions.
+  const preview = useMemo(
+    () => (batch && !changedSource ? recalculate(batch, edits) : null),
+    [batch, changedSource, edits],
+  )
+  const invalid = !!batch && edits.version !== undefined && !preview
+  const weight = preview?.weight_grams ?? (batch ? batchWeight(batch) : undefined)
+  const current =
+    weight && draft.unit === "grams" && draft.batchQuarters
+      ? { ...draft, quantity: String(shareAmount(weight, draft.batchQuarters)) }
+      : draft
   function change(values: Adjustments) {
     setEdits({ ...values, version: batch?.version })
   }
@@ -42,19 +29,10 @@ export function useIngredientEdits(
       update={change}
       invalid={invalid}
       stale={changedSource}
-      weight={adjusted?.weight_grams ?? batchWeight(batch)}
       reset={() => setEdits({ grams: {} })}
-      whole={
-        current.unit === "grams" && positive(current.quantity) === (weight ?? batchWeight(batch))
-      }
-      useWhole={() => {
-        const grams = weight ?? batchWeight(batch)
-        setWhole(true)
-        if (!adjusted?.body) setDraft({ ...draft, unit: "grams", quantity: String(grams) })
-      }}
     />
   ) : null
-  return { current, update, fields, invalid, adjusted: adjusted?.body ? adjusted : null }
+  return { current, weight, fields, invalid, preview, adjusted: preview?.body ? preview : null }
 }
 
 type Props = {
@@ -64,21 +42,8 @@ type Props = {
   invalid: boolean
   stale: boolean
   reset: () => void
-  weight: number
-  whole: boolean
-  useWhole: () => void
 }
-function IngredientFields({
-  batch,
-  edits,
-  update,
-  invalid,
-  stale,
-  reset,
-  weight,
-  whole,
-  useWhole,
-}: Props) {
+function IngredientFields({ batch, edits, update, invalid, stale, reset }: Props) {
   const [open, show] = useState(false)
   const id = useId()
   const changed = Object.keys(edits.grams).length > 0 || edits.cooked !== undefined
@@ -96,8 +61,11 @@ function IngredientFields({
       </Button>
       <div id={id} hidden={!open}>
         <p className="small">
-          Enter grams for the whole batch. Use 0 to skip an ingredient. Your saved recipe stays the
-          same.
+          {batch.cooked_weight_grams
+            ? "Portions use the cooked weight."
+            : "Portions use the sum of ingredient weights."}{" "}
+          Enter grams for the whole batch. Use 0 to skip an ingredient. Changes apply only to this
+          log.
         </p>
         {batch.ingredients.map((line) => (
           <label key={line.item_id}>
@@ -123,21 +91,13 @@ function IngredientFields({
             onChange={(e) => update({ ...edits, cooked: e.target.value })}
           />
         )}
-        <div className="row wrap spread">
-          {!invalid &&
-            (whole ? (
-              <strong>Whole batch · {weight} g</strong>
-            ) : (
-              <Button className="plain" disabled={weight > 99999.99} onClick={useWhole}>
-                Use whole batch · {weight} g
-              </Button>
-            ))}
-          {changed && (
+        {changed && (
+          <div className="row">
             <Button className="plain" icon={RotateCcw} onClick={reset}>
               Reset
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {invalid && (
         <p role="alert" className="error">

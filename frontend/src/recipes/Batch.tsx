@@ -1,6 +1,7 @@
 import { Scale, Plus } from "lucide-react"
 import { RecipeCost } from "./RecipeCost"
-import { missing } from "../diary/model"
+import { RecipeNutrition } from "../diary/RecipeNutrition"
+import { keys, type Nutrition } from "../diary/model"
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { cache, useRead, useWrite } from "../api/client"
@@ -11,11 +12,10 @@ import { LabelValues } from "../foods/Preview"
 import { EstimateSource } from "../foods/EstimateSource"
 import { positive } from "../foods/food"
 import { Log } from "../diary/Log"
-import type { Nutrition } from "../diary/model"
 import type { Recipe } from "./model"
 
 export type BatchData = {
-  batch?: import("../diary/recipePortion").RecipeBatch
+  batch: import("../diary/recipePortion").RecipeBatch
   weight_grams: number
   total: Nutrition
   per_100g: Nutrition | null
@@ -106,15 +106,15 @@ function useBatch(path: string) {
   const { id } = useAccount()
   return useRead<BatchData>(id, path + "/nutrition")
 }
-function ready(data: BatchData) {
-  return !!data.per_100g && Object.values(data.total).some((v) => v != null)
+function canLog(data: BatchData) {
+  return data.weight_grams > 0 && data.batch.ingredients.length > 0
 }
 export function LogPortionLink({ path }: { path: string }) {
   const { data, error } = useBatch(path)
   const { pathname, search } = useLocation()
   const params = new URLSearchParams(search)
   params.set("log", "1")
-  if (error || !data || !ready(data)) return null
+  if (error || !data || !canLog(data)) return null
   return (
     <Link className="btn" to={pathname + "?" + params}>
       <Plus aria-hidden="true" size={18} />
@@ -143,8 +143,8 @@ export function Batch({ recipe, path }: Props) {
         <Failure error={result.error} retry={result.refetch} />
       ) : !data ? (
         <Loading />
-      ) : !ready(data) ? (
-        <p>Nutrition is unavailable until you add ingredients with label values.</p>
+      ) : !canLog(data) ? (
+        <p>Add an ingredient to log this recipe.</p>
       ) : (
         <>
           {!logging && (
@@ -162,19 +162,17 @@ export function Batch({ recipe, path }: Props) {
             <>
               <RecipeCost id={recipe.id} />
               <h3>Whole recipe</h3>
-              {missing(data.total) && (
-                <p className="missing">
-                  Ingredient labels are missing {missing(data.total)}. Those values are unknown for
-                  the batch and portions.
-                </p>
-              )}
-              <LabelValues values={data.total} />
-              {data.batch?.ingredients.map(
+              <RecipeNutrition values={data.total} batch={data.batch} />
+              {data.batch.ingredients.map(
                 (line) =>
                   line.estimate && <EstimateSource key={line.item_id} source={line.estimate} />,
               )}
-              <h3>Per 100 g</h3>
-              <LabelValues values={data.per_100g} />
+              {keys.some((key) => data.per_100g?.[key] != null) && (
+                <>
+                  <h3>Per 100 g</h3>
+                  <LabelValues values={data.per_100g} />
+                </>
+              )}
             </>
           )}
         </>

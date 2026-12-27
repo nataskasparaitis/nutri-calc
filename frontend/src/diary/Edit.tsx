@@ -8,6 +8,7 @@ import { useAccount } from "../auth/session"
 import { Button, Confirm, Dialog, Loading, Unsaved } from "../ui/controls"
 import { SearchList } from "../foods/FoodPicker"
 import { LabelValues, Preview } from "../foods/Preview"
+import { RecipeNutrition } from "./RecipeNutrition"
 import { positive, labelUnit, type Food } from "../foods/food"
 import { type Entry, entryName, amount, portionLabel } from "./model"
 import { changes } from "./change"
@@ -15,7 +16,7 @@ import type { Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
 import { CheckSave, RecipeCost } from "./Log"
 import { useIngredientEdits } from "./IngredientFields"
-import { loggedAmounts, portionNutrition } from "./recipePortion"
+import { batchWeight, loggedAmounts, portionNutrition } from "./recipePortion"
 import { useDay } from "./date"
 
 export function Edit() {
@@ -48,18 +49,19 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const user = useAccount()
   const originalUnit = entry.millilitres != null ? "millilitres" : "grams"
   const original = entry.millilitres ?? entry.grams
-  const [draft, update] = useState<Draft>({
+  const [draft, update] = useState<Draft>(() => ({
     date: entry.eaten_on,
     meal: entry.meal ?? "",
     unit: originalUnit,
     quantity: String(original),
-  })
+    batchQuarters: entry.batch && original === batchWeight(entry.batch) ? 4 : undefined,
+  }))
   const [confirm, setConfirm] = useState(false)
   const [picking, setPicking] = useState(false)
   const [food, setFood] = useState<Food>()
   const navigate = useNavigate()
   const saved = useRef(false)
-  const edits = useIngredientEdits(food ? undefined : entry.batch, draft, update, original)
+  const edits = useIngredientEdits(food ? undefined : entry.batch, draft)
   const quantity = positive(edits.current.quantity)
   const portionChanges = changes(entry, edits.current, food)
   const body =
@@ -99,7 +101,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       >
         <fieldset disabled={locked} className="stack">
           <legend className="sr">Update portion</legend>
-          <PortionFields draft={edits.current} update={edits.update}>
+          <PortionFields draft={edits.current} update={update} batchWeight={edits.weight}>
             {edits.fields}
           </PortionFields>
           {!food && entry.recipe && !entry.batch && (
@@ -122,13 +124,17 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
                 Keep original
               </Button>
             </>
-          ) : edits.adjusted && quantity ? (
+          ) : entry.batch && edits.adjusted && quantity ? (
             <div className="stack" aria-live="polite">
               <small>
                 Saved · {portionLabel(entry)} · {amount(calories, "kcal")}
               </small>
               <strong>New portion · {quantity} g</strong>
-              <LabelValues values={portionNutrition(edits.adjusted, quantity)} />
+              <RecipeNutrition
+                values={portionNutrition(edits.adjusted, quantity)}
+                batch={entry.batch}
+                amounts={edits.adjusted.body}
+              />
             </div>
           ) : (
             !edits.invalid &&

@@ -6,6 +6,8 @@ export type Draft = {
   meal: string
   unit: "grams" | "servings" | "millilitres"
   quantity: string
+  // Only an explicit recipe shortcut follows changes to the batch weight.
+  batchQuarters?: number
 }
 export function foodAmount(food: Food) {
   const volume = labelUnit(food) === "ml"
@@ -18,18 +20,22 @@ export function foodAmount(food: Food) {
   } as const
 }
 
-export function packShares(pack: number) {
-  // Round each fraction of the original pack to the nearest loggable hundredth.
-  const hundredths = Math.round(pack * 100)
-  if (hundredths < 4) return []
+export function shareAmount(weight: number, quarters: number) {
+  // Round once, from the original amount, to the nearest loggable hundredth.
+  return Math.round((Math.round(weight * 100) * quarters) / 4) / 100
+}
+
+export function portionShares(weight: number, kind: "pack" | "batch") {
+  if (weight < 0.04) return []
   return [
-    { label: "¼", name: "Quarter pack" },
-    { label: "½", name: "Half pack" },
-    { label: "¾", name: "Three quarters of a pack" },
-    { label: "Whole", name: "Whole pack" },
+    { label: "¼", name: "Quarter " + kind },
+    { label: "½", name: "Half " + kind },
+    { label: "¾", name: "Three quarters of a " + kind },
+    { label: "Whole", name: "Whole " + kind },
   ].map((share, index) => ({
     ...share,
-    quantity: Math.round((hundredths * (index + 1)) / 4) / 100,
+    quarters: index + 1,
+    quantity: shareAmount(weight, index + 1),
   }))
 }
 
