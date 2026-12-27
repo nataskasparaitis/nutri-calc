@@ -6,7 +6,7 @@ class Retail::Match
     @data = data.symbolize_keys
   end
 
-  def call(include_suggestions: true)
+  def call(include_suggestions: true, duplicates: nil)
     listing = StoreItem.find_by(store: @store, external_id: @data.fetch(:external_id))
     known = listing&.item
     barcode = @data[:barcode]
@@ -28,9 +28,12 @@ class Retail::Match
     result = { matched_id: (item.id if item && conflicts.empty?), conflicts: conflicts }
     return result unless include_suggestions
 
-    result.merge(
-      candidates: ([ item, exact ].compact + suggestions).uniq.reject { |candidate| rejected.include?(candidate.id) }.first(5).map { |candidate| evidence(candidate) }
-    )
+    # Show the same candidates that can hold a bulk import. Only a reviewed
+    # listing or a verified barcode can preselect a match in a manual preview.
+    preferred = duplicates ? duplicates.candidates(@data, store_id: @store.id).reject(&:deleted_at) : []
+    candidates = ([ item, exact ].compact + preferred + suggestions).uniq
+    candidates.reject! { |candidate| rejected.include?(candidate.id) }
+    result.merge(candidates: candidates.first(5).map { |candidate| evidence(candidate) })
   end
 
   private

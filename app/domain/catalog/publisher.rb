@@ -37,7 +37,7 @@ class Catalog::Publisher
   private
 
   def display_name(data)
-    name = data.fetch(:name).delete("*").squish
+    name = Catalog::ProductName.display(data.fetch(:name))
     net = data[:original_quantity]
     name += ", #{net}" if price_required? && net.present? && !name.downcase.delete(" ").end_with?(net.downcase.delete(" "))
     name
@@ -48,19 +48,34 @@ class Catalog::Publisher
   end
 
   def resolve(data)
-    if data[:barcode]
-      raise Ambiguous unless Items::Barcode.valid?(data[:barcode])
+    by_code = barcode_match(data) if data[:barcode]
+    return by_code if by_code
 
-      by_code = Item.active.find_by(gtin: data[:barcode].rjust(14, "0"))
-      return by_code if by_code
-    end
-
-    matches = @index.candidates(data)
+    matches = @index.candidates(data, store_id: @store.id)
     return if matches.empty?
 
-    raise Ambiguous unless matches.one? && Catalog::Duplicates.compatible?(matches.first, data)
+    raise Ambiguous unless matches.one?
 
-    matches.first
+    item = matches.first.lock!
+    raise Ambiguous unless Catalog::Duplicates.compatible?(item, data)
+
+    item
+  end
+
+  def barcode_match(data)
+    raise Ambiguous unless Items::Barcode.valid?(data[:barcode])
+
+    item = Item.active.lock.find_by(gtin: data[:barcode].rjust(14, "0"))
+    return unless item
+
+    # StoreItem checks conflicting values for shared dimensions. Also
+    # reject disjoint measurements, such as a 500 g food and a 500 ml offer.
+    measures = %i[package_weight_grams package_volume_ml]
+    known = item.package_attributes.keys & measures
+    supplied = data.compact.keys & measures
+    raise Ambiguous if known.any? && supplied.any? && !known.intersect?(supplied)
+
+    item
   end
 
   def observation(listing, price, checked_at)

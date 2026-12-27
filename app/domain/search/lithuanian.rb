@@ -34,6 +34,7 @@ module Search::Lithuanian
 
   # Irregular stems, plural-only foods and other common case changes.
   SPECIAL = [
+    %w[avietė avietės aviečių avietėmis avietę avietėse],
     %w[sultys sulčių sultims sultis sultimis sultyse],
     %w[vanduo vandens vandeniui vandenį vandeniu vandenyje],
     %w[vaisius vaisiaus vaisių vaisiui vaisiumi vaisiai vaisiams vaisiais vaisiuose],
@@ -54,9 +55,14 @@ module Search::Lithuanian
     end
   end
 
+  # Catalog review uses these forms for suggestions only, never as proof of identity.
+  groups = (regular + SPECIAL).map { |group| group.map { |word| fold(word) }.uniq }
+  BASE_FORMS = groups.each_with_object({}) do |words, index|
+    words.each { |word| index[word] = words.first }
+  end.freeze
+
   # Compile once. The caller looks up only the words in the current query.
-  FORMS = (regular + SPECIAL).each_with_object({}) do |group, index|
-    words = group.map { |word| fold(word) }.uniq
+  FORMS = groups.each_with_object({}) do |words, index|
     pattern = /\b#{Regexp.union(words)}\b/
     words.each { |word| index[word] = pattern }
   end.freeze

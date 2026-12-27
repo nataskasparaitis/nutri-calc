@@ -49,7 +49,7 @@ class Catalog::Runner
     attempts = 0
     begin
       attempts += 1
-      @work.prepare(entry.payload.deep_symbolize_keys)
+      @work.prepare(entry.payload.deep_symbolize_keys) { |name| entry.payload["name"] = name }
     rescue Retail::Client::Missing
       -> { "unavailable" }
     rescue Retail::Client::Blocked
