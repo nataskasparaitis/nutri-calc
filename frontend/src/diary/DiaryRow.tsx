@@ -1,3 +1,4 @@
+import type { BeginDrag } from "./useMealDrag"
 import { useRef } from "react"
 import { Link } from "react-router-dom"
 import { Pencil, Trash2 } from "lucide-react"
@@ -10,15 +11,29 @@ import "./diaryRow.css"
 type Props = {
   entry: Entry
   revealed: boolean
+  begin: BeginDrag
+  dragging: boolean
+  busy: boolean
+  suppressClick: { current: boolean }
   reveal: (visible: boolean) => void
   remove: () => void
 }
-export function DiaryRow({ entry, revealed, reveal, remove }: Props) {
+export function DiaryRow({
+  entry,
+  revealed,
+  reveal,
+  remove,
+  begin,
+  dragging,
+  busy,
+  suppressClick,
+}: Props) {
   const start = useRef<Pick<Touch, "clientX" | "clientY"> | undefined>(undefined)
   const name = entryName(entry)
   const gaps = missing(entry.nutrition)
   return (
     <div
+      data-dragging={dragging || undefined}
       className={"diary-row" + (revealed ? " revealed" : "")}
       onKeyDown={(e) => {
         if (e.key === "Escape") reveal(false)
@@ -27,8 +42,19 @@ export function DiaryRow({ entry, revealed, reveal, remove }: Props) {
       <Link
         className="row log"
         to={"/entries/" + entry.id + "?date=" + entry.eaten_on}
+        title="Click to edit or drag to another meal"
+        draggable={false}
+        onDragStart={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (busy || (e.detail > 0 && suppressClick.current)) e.preventDefault()
+        }}
+        onMouseDown={(e) => {
+          if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
+            begin(entry, e, false)
+        }}
         onTouchStart={(e) => {
           start.current = e.touches.length === 1 ? e.touches[0] : undefined
+          if (start.current) begin(entry, start.current, true)
         }}
         onTouchCancel={() => {
           start.current = undefined
@@ -37,7 +63,7 @@ export function DiaryRow({ entry, revealed, reveal, remove }: Props) {
           const origin = start.current
           start.current = undefined
           const point = e.changedTouches[0]
-          if (!origin || !point) return
+          if (!origin || !point || e.defaultPrevented || suppressClick.current) return
           const dx = point.clientX - origin.clientX
           if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(point.clientY - origin.clientY) * 1.5) {
             reveal(dx < 0)
@@ -66,6 +92,7 @@ export function DiaryRow({ entry, revealed, reveal, remove }: Props) {
         type="button"
         aria-label={"Remove " + name + " from diary"}
         title="Remove entry"
+        disabled={busy}
         onClick={remove}
       >
         <Trash2 size={18} aria-hidden="true" />

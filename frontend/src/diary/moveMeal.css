@@ -1,0 +1,89 @@
+.diary-row .log {
+  user-select: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.diary-row .edit-icon {
+  cursor: pointer;
+}
+.diary-row img {
+  -webkit-user-drag: none;
+}
+.meal[data-drop] {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+}
+.meal[data-drop="available"] {
+  outline: 2px dashed #99bdaa;
+  outline-offset: -2px;
+}
+.meal[data-drop="target"] {
+  background: var(--mint);
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.meal[data-drop] .entry-icon {
+  visibility: hidden;
+}
+.meal[data-drop] .diary-row .log-energy {
+  opacity: 1;
+}
+.diary-row[data-dragging] {
+  opacity: 0.45;
+}
+body:has(.meal[data-drop]) * {
+  cursor: grabbing;
+}
+.drag-label,
+.move-notice {
+  position: fixed;
+  z-index: 5;
+  box-shadow: 0 6px 24px #172f2226;
+  color: var(--green-dark);
+  background: white;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+}
+.drag-label {
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  padding: 0.7rem;
+  width: min(216px, 95vw);
+  border-color: var(--green);
+}
+.drag-label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.drag-label div {
+  min-width: 0;
+  flex: 1;
+}
+.drag-label strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.move-notice {
+  bottom: 1.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(95vw, 32rem);
+  width: max-content;
+  padding: 0.5rem 0.65rem;
+  gap: 0.5rem;
+  line-height: 1.25;
+}
+.move-notice .btn {
+  padding: 0.5rem;
+}
+@media (max-width: 62rem) {
+  .move-notice {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}

@@ -1,3 +1,5 @@
+import { useMealMove } from "./useMealMove"
+import { useMealDrag } from "./useMealDrag"
 import { useState } from "react"
 import { CopyAction } from "./CopyAction"
 import { DiaryRow } from "./DiaryRow"
@@ -82,19 +84,24 @@ function Calendar({ day, select }: { day: string; select: (value: string) => voi
 const icons = { breakfast: Coffee, lunch: Sun, dinner: MoonStar, snack: Apple, other: Utensils }
 function MealList({
   data,
-  removed,
+  onChange,
   day,
   select,
 }: {
-  removed: () => void
+  onChange: () => void
   data: Entries
   day: string
   select: (n: number) => void
 }) {
   const [confirm, setConfirm] = useState<Entry>()
   const [revealed, reveal] = useState<number>()
+  const { move, notice, busy } = useMealMove(data.food_log_entries, onChange)
+  const { drag, begin, suppressClick, overlay } = useMealDrag(move, busy)
+
   return (
     <>
+      {!drag && notice}
+      {overlay}
       {confirm && (
         <RemoveEntry
           entry={confirm}
@@ -102,7 +109,7 @@ function MealList({
           finish={() => {
             setConfirm(undefined)
             reveal(undefined)
-            removed()
+            onChange()
             if (data.food_log_entries.length === 1 && data.pagination.current_page > 1)
               select(data.pagination.current_page - 1)
           }}
@@ -119,7 +126,15 @@ function MealList({
         const entries = data.food_log_entries.filter((entry) => entry.meal === meal)
         if (!meal && !entries.length) return null
         return (
-          <section className="meal" key={meal ?? "none"}>
+          <section
+            className="meal"
+            key={meal ?? "none"}
+            data-meal={meal ?? "unassigned"}
+            data-drop={
+              drag &&
+              (drag.target === meal ? "target" : drag.entry.meal !== meal ? "available" : "source")
+            }
+          >
             <div className="row spread">
               <div className="row">
                 <span className={"symbol " + meal}>
@@ -144,6 +159,10 @@ function MealList({
               <DiaryRow
                 key={entry.id}
                 entry={entry}
+                begin={begin}
+                dragging={drag?.entry.id === entry.id}
+                busy={busy}
+                suppressClick={suppressClick}
                 remove={() => setConfirm(entry)}
                 revealed={revealed === entry.id}
                 reveal={(visible) => reveal(visible ? entry.id : undefined)}
@@ -192,7 +211,7 @@ export function Diary() {
           {entries.data && (
             <MealList
               key={day + ":" + page}
-              removed={() => refresh((r) => r + 1)}
+              onChange={() => refresh((r) => r + 1)}
               data={entries.data}
               day={day}
               select={(n) => setParams({ date: day, page: String(n) })}

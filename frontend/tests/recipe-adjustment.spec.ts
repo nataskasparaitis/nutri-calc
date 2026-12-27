@@ -53,6 +53,12 @@ test("adjust ingredients during logging and after a reload without changing the 
   const diary = page.getByRole("link", { name: /Oats and bread/ })
   await expect(diary).toContainText("650 kcal")
   await expect(diary).toContainText("Whole batch · 260 g")
+  const dinner = page.locator('[data-meal="dinner"]')
+  await diary.dragTo(dinner)
+  await expect(dinner.locator("a.log")).toContainText("Whole batch · 260 g")
+  await expect(dinner.locator("a.log")).toContainText("650 kcal")
+  await page.getByRole("button", { name: "Undo", exact: true }).click()
+  await expect(page.locator('[data-meal="lunch"] a.log')).toContainText("650 kcal")
   await diary.click()
   await page.route("**/api/v1/stores", (r) =>
     r.fulfill({
