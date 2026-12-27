@@ -134,8 +134,8 @@ function IngredientForm({
       <p>{item.name}</p>
       {labelUnit(item) === "ml" && !(item.package_weight_grams && item.package_volume_ml) && (
         <p role="status">
-          This label uses millilitres. Nutrition will be unknown until the pack has both weight and
-          volume.
+          This label uses millilitres. To calculate nutrition in grams, the food needs both net
+          weight and volume for the same pack.
         </p>
       )}
       {confirm ? (

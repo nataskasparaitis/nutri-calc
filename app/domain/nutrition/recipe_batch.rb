@@ -11,10 +11,25 @@ class Nutrition::RecipeBatch
     ingredients = recipe.recipe_items.includes(:item).order(:id).map do |line|
       label = Nutrition::Calculate.for(source: line.item).fetch(:totals)
       { "item_id" => line.item_id, "name" => line.item.name, "grams" => line.grams.to_s,
-        "per_100g" => label.transform_values { |v| v&.to_s }, "estimate" => line.item.nutrition_estimate }.compact
+        "per_100g" => label.transform_values { |v| v&.to_s }, "estimate" => line.item.nutrition_estimate,
+        "volume_label" => unconverted_label(line.item, label) }.compact
     end
     new("ingredients" => ingredients, "cooked_weight_grams" => recipe.cooked_weight_grams&.to_s)
   end
+
+  # The recipe uses grams. Keep the original label when its values cannot be
+  # converted so saved entries can explain the gap even after a catalog edit.
+  def self.unconverted_label(item, per_100g)
+    return if per_100g.any? { |_, value| value } || !item.volume_label?
+
+    values = Nutrition::Calculate.volume(item).fetch(:totals)
+    return if values.compact.empty?
+
+    { "per_100ml" => Nutrition::Calculate.numbers(values),
+      "package_weight_grams" => item.package_weight_grams&.to_f,
+      "package_volume_ml" => item.package_volume_ml&.to_f }.compact
+  end
+  private_class_method :unconverted_label
 
   def initialize(data)
     @data = data
@@ -69,7 +84,9 @@ class Nutrition::RecipeBatch
   def version
     # MySQL can reorder JSON object keys on round trip.
     values = @rows.map do |row|
-      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort ].compact
+      label = row["volume_label"]
+      volume = [ label["per_100ml"].sort, label["package_weight_grams"], label["package_volume_ml"] ] if label
+      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort, volume ].compact
     end
     Digest::SHA256.hexdigest([ data["cooked_weight_grams"], values ].to_json)
   end

@@ -136,3 +136,66 @@ test("a volume-only pack keeps manual grams without guessing a weight", async ({
   await save.click()
   await expect(page.locator(".recipe-ingredient")).toContainText("98.5 g")
 })
+
+test("distinguish a missing pack conversion from a missing nutrient when logging", async ({
+  page,
+}, info) => {
+  const name = "Pepper dressing " + info.project.name
+  await addFood(page, name, {
+    package_volume_ml: 85,
+    calories_per_100ml: 19,
+    fat_per_100ml: 0.5,
+    carbohydrate_per_100ml: 2.5,
+    protein_per_100ml: 0.6,
+    salt_per_100ml: 10,
+  })
+  await createRecipe(page)
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await page.getByLabel("Ingredient weight (g)").fill("10")
+  await btn("Save ingredient").click()
+  const warning = page.locator(".nutrition-gaps")
+  await expect(warning).toContainText("net weight of the 85 ml pack")
+  await expect(warning).not.toContainText("Missing values")
+  await expect(warning.getByRole("link", { name: "Edit food" })).toHaveCount(0)
+  await btn("Add ingredient").click()
+  await bread(page)
+  let respond!: () => void
+  const pause = new Promise<void>((resolve) => {
+    respond = resolve
+  })
+  await page.route(
+    "**/recipes/*/nutrition",
+    async (route) => {
+      await pause
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  await btn("Save ingredient").click()
+  try {
+    await expect(btn("Log portion")).toBeDisabled()
+  } finally {
+    respond()
+  }
+  await page.getByRole("link", { name: "Log portion" }).click()
+  await expect(btn("Whole batch, 110 g")).toBeVisible()
+  const sauce = warning.getByRole("listitem").filter({ hasText: name })
+  await expect(sauce).toContainText("10 g portion")
+  await expect(sauce).not.toContainText("Missing values")
+  await expect(warning.getByRole("listitem")).toHaveCount(1)
+  await btn("Adjust ingredients").click()
+  const weight = page.getByLabel(/Pepper dressing.*\(g\)/)
+  await weight.fill("20")
+  await expect(sauce).toContainText("20 g portion")
+  await weight.fill("0")
+  await expect(warning).toHaveCount(0)
+  await expect(page.getByText("220 kcal", { exact: true })).toBeVisible()
+  await btn("Reset").click()
+  await expect(sauce).toBeVisible()
+  await btn("Log recipe").click()
+  await page.getByRole("link", { name: /Toast/ }).click()
+  await expect(sauce).toContainText("net weight of the 85 ml pack")
+  await expect(warning).toContainText("labels saved when you logged it")
+})

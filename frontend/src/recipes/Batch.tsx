@@ -110,11 +110,18 @@ function canLog(data: BatchData) {
   return data.weight_grams > 0 && data.batch.ingredients.length > 0
 }
 export function LogPortionLink({ path }: { path: string }) {
-  const { data, error } = useBatch(path)
+  const { data, error, isFetching } = useBatch(path)
   const { pathname, search } = useLocation()
   const params = new URLSearchParams(search)
   params.set("log", "1")
   if (error || !data || !canLog(data)) return null
+  // A saved ingredient invalidates the batch. Keep stale amounts out of the portion editor.
+  if (isFetching)
+    return (
+      <Button icon={Plus} disabled>
+        Log portion
+      </Button>
+    )
   return (
     <Link className="btn" to={pathname + "?" + params}>
       <Plus aria-hidden="true" size={18} />
