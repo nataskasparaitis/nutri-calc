@@ -10,6 +10,7 @@ class NutritionMatch < ApplicationRecord
 
   def self.baseline_for(item)
     item.attributes.slice("name", "barcode", *HasPackage::FIELDS.map(&:to_s), *Item::LABEL_FIELDS.map(&:to_s)).as_json
+      .merge(item.nutrition_source ? { "nutrition_source" => item.nutrition_source } : {})
   end
 
   def additions

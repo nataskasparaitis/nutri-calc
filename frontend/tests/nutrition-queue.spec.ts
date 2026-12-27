@@ -132,3 +132,59 @@ test("admins see the attribution and explicitly choose to use an estimate", asyn
   await expect(page.getByText("Saved estimate for Obuolys")).toBeVisible()
   expect(approved).toBe(true)
 })
+
+test("review an explicit change in reference unit", async ({ page }) => {
+  await isolated(page)
+  let approved = false
+  const match = {
+    id: 1,
+    item_id: 3,
+    name: "Hot pepper sauce",
+    pack: { package_volume_ml: 85 },
+    source: "manufacturer",
+    source_name: "Hot pepper sauce 85 ml",
+    source_url: "https://example.org/label",
+    reason: "label_correction",
+    current: {
+      calories_per_100ml: 18,
+      fat_per_100ml: 0.5,
+      salt_per_100ml: 10,
+      protein_per_100ml: 0.6,
+      carbohydrate_per_100ml: 2.5,
+    },
+    proposed: {
+      calories_per_100g: 18,
+      fat_per_100g: 0.5,
+      salt_per_100g: 10,
+      protein_per_100g: 0.6,
+      carbohydrate_per_100g: 2.5,
+    },
+    unit: "ml",
+    source_unit: "g",
+    can_accept: true,
+  }
+  await page.route("**/nutrition_matches**", (r) => {
+    if (r.request().method() === "PATCH") {
+      approved = r.request().postDataJSON().decision === "accept"
+      return r.fulfill({ json: { state: "accepted" } })
+    }
+    return r.fulfill({
+      json: {
+        matches: approved ? [] : [match],
+        pagination: { total_pages: 1, total_entries: 1, current_page: 1, per_page: 5 },
+      },
+    })
+  })
+  await page.goto("/catalog")
+  await login(page)
+  await page.getByRole("button", { name: "Review nutrition" }).click()
+  await expect(page.getByText("Hot pepper sauce", { exact: true })).toBeVisible()
+
+  const replace = page.getByRole("button", { name: "Replace label" })
+  await expect(replace).toBeDisabled()
+  await expect(page.getByRole("columnheader", { name: "Source per 100 g" })).toBeVisible()
+  await page.getByRole("checkbox", { name: /I checked/ }).check()
+  await replace.click()
+  await expect(page.getByText("No suggestions to review")).toBeVisible()
+  expect(approved).toBe(true)
+})

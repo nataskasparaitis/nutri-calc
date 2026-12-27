@@ -28,9 +28,12 @@ type Match = {
   proposed: Record<string, number>
   unit: "g" | "ml"
   source_unit: "g" | "ml"
+  suggested_barcode?: string
+  current_source?: { status: string; source?: string }
   can_accept: boolean
 }
 const reasons: Record<string, string> = {
+  label_correction: "Check package label",
   generic_estimate: "Estimate for raw produce",
   similar_product: "Possible product match",
   different_pack: "Same name · different pack size",
@@ -63,7 +66,12 @@ function Compare({ match: m }: { match: Match }) {
           const current = m.current[k + "_per_100" + m.unit]
           const proposed = m.proposed[k + "_per_100" + m.source_unit]
           const unit = k === "calories" ? "kcal" : "g"
-          const fill = m.can_accept && current == null && proposed != null
+          const fill =
+            m.can_accept &&
+            proposed != null &&
+            (current == null ||
+              (m.reason === "label_correction" &&
+                (current !== proposed || m.unit !== m.source_unit)))
           return (
             <tr key={k}>
               <th scope="row">{names[k]}</th>
@@ -71,7 +79,7 @@ function Compare({ match: m }: { match: Match }) {
               <td>
                 {fill ? (
                   <strong>
-                    <span className="sr">Add </span>
+                    <span className="sr">{current == null ? "Add " : "Change to "}</span>
                     {amount(proposed, unit)}
                   </strong>
                 ) : (
@@ -95,19 +103,29 @@ function Suggestion({
   done: (message: string) => void
   reload: () => void
 }) {
+  const correction = m.reason === "label_correction"
+  const replace = correction && Object.keys(m.proposed).length > 0
+  const [checked, setChecked] = useState(false)
   const estimate = m.source === "composition"
   const review = useWrite<{ state: string }>("nutrition_matches/" + m.id, "PATCH", ({ state }) => {
     done(
       (state === "accepted"
-        ? estimate
-          ? "Saved estimate for "
-          : "Filled missing values for "
+        ? correction
+          ? "Verified package for "
+          : estimate
+            ? "Saved estimate for "
+            : "Filled missing values for "
         : "Dismissed suggestion for ") + m.name,
     )
   })
   const locked =
     review.isPending || review.isSuccess || review.error?.uncertain || review.error?.status === 409
-  const source = m.source === "catalog" ? "Other catalog food" : storeName(m.source)
+  const source =
+    m.source === "photo"
+      ? "Package photo · unverified"
+      : m.source === "catalog"
+        ? "Other catalog food"
+        : storeName(m.source)
   return (
     <article className="card stack nutrition-suggestion">
       <div>
@@ -128,8 +146,26 @@ function Suggestion({
           {m.source_pack && <p>Source pack · {pack(m.source_pack)}</p>}
         </div>
       )}
-      <Compare match={m} />
-      {estimate && m.can_accept ? (
+      {m.suggested_barcode && (
+        <p>
+          Suggested barcode · <strong>{m.suggested_barcode}</strong>
+        </p>
+      )}
+      {(!correction || replace) && <Compare match={m} />}
+      {correction && m.current_source && (
+        <p className="small">
+          Current label · {m.current_source.source ?? m.current_source.status}
+        </p>
+      )}
+      {correction && m.can_accept ? (
+        <label className="row">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          <span>
+            I checked the product, pack{m.suggested_barcode ? ", barcode" : ""} and label
+            {replace ? " per 100 " + m.source_unit : ""}.
+          </span>
+        </label>
+      ) : estimate && m.can_accept ? (
         <p className="small">
           Only use this for plain, unbranded raw produce. People will see these values marked as
           estimated.
@@ -143,7 +179,11 @@ function Suggestion({
         </p>
       ) : (
         <p className="small">
-          {m.unit !== m.source_unit ? "The labels use different units." : "This food has changed."}{" "}
+          {correction
+            ? "The food or barcode has changed."
+            : m.unit !== m.source_unit
+              ? "The labels use different units."
+              : "This food has changed."}{" "}
           This suggestion cannot be applied.
         </p>
       )}
@@ -156,10 +196,18 @@ function Suggestion({
         {m.can_accept && (
           <Button
             icon={Check}
-            disabled={locked}
+            disabled={locked || (correction && !checked)}
             onClick={() => review.mutate({ decision: "accept" })}
           >
-            {estimate ? "Use estimate" : "Fill missing values"}
+            {correction
+              ? replace
+                ? m.suggested_barcode
+                  ? "Replace label and add barcode"
+                  : "Replace label"
+                : "Add barcode"
+              : estimate
+                ? "Use estimate"
+                : "Fill missing values"}
           </Button>
         )}
         <Button
