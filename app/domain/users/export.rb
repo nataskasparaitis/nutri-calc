@@ -13,6 +13,7 @@ class Users::Export
         nutrition_goals: user.nutrition_goals || {},
         recipes: recipes,
         grocery_lists: owned_lists,
+        grocery_trips: trips,
         grocery_memberships: GroceryMember.accepted.where(user: user).order(:id).pluck(:grocery_list_id),
         grocery_comments: comments,
         price_watches: watches.as_json(except: :user_id),
@@ -30,7 +31,15 @@ class Users::Export
 
   def owned_lists
     GroceryList.where(user: user).includes(:grocery_items).order(:id).map do |list|
-      list.attributes.except("user_id").merge("items" => list.grocery_items.sort_by(&:id).map(&:attributes))
+      items = list.grocery_items.sort_by(&:id).map { |line| line.attributes.except("checked_by_id", "grocery_trip_id") }
+      list.attributes.except("user_id").merge("items" => items)
+    end
+  end
+
+  def trips
+    GroceryTrip.where(buyer: user, grocery_list: GroceryList.accessible(user)).includes(:grocery_items).order(:id).map do |trip|
+      items = trip.grocery_items.sort_by(&:id).map { |line| line.attributes.slice("name", "unit", "quantity") }
+      { grocery_list_id: trip.grocery_list_id, completed_at: trip.created_at, items: items }
     end
   end
 

@@ -187,7 +187,9 @@ test("comments on purchased groceries preserve drafts, author and check state", 
     await expect(input).toHaveValue(note)
     await send.click()
     await expect(member.getByRole("dialog").getByText(note)).toBeVisible({ timeout: 12000 })
-    await expect(member.getByText(owner.nickname)).toBeVisible()
+    await expect(
+      member.getByRole("dialog").getByText(owner.nickname, { exact: true }),
+    ).toBeVisible()
     await member.getByRole("button", { name: "Close" }).click()
     await expect(member.locator(".line-comment")).toHaveText(note, { timeout: 12000 })
     await expect(member.getByRole("checkbox", { name: "Milk" })).toBeChecked()
@@ -267,4 +269,53 @@ test("replacing 500 grams with a different product never saves 500 packs", async
   await expect(linked).toContainText("2 packs")
   await page.reload()
   await expect(linked).toContainText(/Ruginė.*2 packs/)
+})
+
+test("each shopper completes only their own items and can keep using the list", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(80000)
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    const owner = await share(page, member)
+    await addItem(page, "Milk")
+    await addItem(page, "Eggs")
+    await addItem(page, "Bread")
+    const check = (p: Page, name: string) => p.getByRole("checkbox", { name, exact: true })
+    const complete = (p: Page) => p.getByRole("button", { name: "Complete my trip · 1" })
+    await check(page, "Eggs").click()
+    await expect(check(page, "Eggs")).toBeChecked()
+    await expect(complete(page)).toBeEnabled()
+    await member.reload()
+    await expect(member.getByText("Checked by " + owner.nickname)).toBeVisible()
+    await expect(complete(member)).toHaveCount(0)
+    await check(member, "Milk").click()
+    await expect(check(member, "Milk")).toBeChecked()
+    await expect(complete(member)).toBeEnabled()
+    await page.reload()
+    await expect(check(page, "Milk")).toBeChecked()
+    await complete(page).click()
+    const history = page.getByText(owner.nickname + " bought 1 item")
+    await expect(history).toBeVisible()
+    await expect(check(page, "Eggs")).toHaveCount(0)
+    await expect(check(page, "Milk")).toBeChecked()
+    await expect(check(page, "Bread")).not.toBeChecked()
+    await expect(page.getByRole("listitem").filter({ hasText: "Eggs" })).toHaveCount(0)
+    await history.click()
+    await expect(page.locator(".trip-row li")).toHaveText("Eggs")
+    await expect(member.getByText(owner.nickname + " bought 1 item")).toBeVisible({
+      timeout: 15000,
+    })
+    await complete(member).click()
+    await expect(member.locator(".trip-row")).toHaveCount(2)
+    await page.reload()
+    await expect(page.locator(".trip-row")).toHaveCount(2)
+    await expect(check(page, "Bread")).toBeVisible()
+    await addItem(page, "Eggs")
+    await expect(check(page, "Eggs")).not.toBeChecked()
+    await expect(page.locator(".trip-row[open]")).toHaveCount(0)
+  } finally {
+    await member.close()
+  }
 })

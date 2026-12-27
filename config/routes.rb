@@ -45,6 +45,7 @@ Rails.application.routes.draw do
       resources :grocery_invitations, only: %i[index update destroy]
       resources :grocery_lists, only: %i[index create show update destroy] do
         get :basket, on: :member
+        resources :trips, only: %i[index show create], controller: :grocery_trips
         resources :grocery_items, only: %i[index create update] do
           patch :link, on: :member
           resources :comments, only: %i[index create], controller: :grocery_comments

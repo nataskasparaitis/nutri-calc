@@ -2,6 +2,8 @@
 
 class GroceryItem < ApplicationRecord
   belongs_to :grocery_list, touch: true
+  belongs_to :grocery_trip, optional: true
+  belongs_to :checked_by, class_name: "User", optional: true
   belongs_to :item, optional: true
   belongs_to :alternative_group, optional: true
   has_many :grocery_comments
@@ -27,7 +29,8 @@ class GroceryItem < ApplicationRecord
   end
 
   def details
-    attributes.merge(
+    attributes.except("checked_by_id", "grocery_trip_id").merge(
+      "checked_by" => checked_by&.nickname,
       "needs_review" => needs_review?, "revision" => revision, "linked_name" => (item || alternative_group)&.name,
       "package" => item&.package_attributes, "group_unit" => alternative_group&.unit
     )

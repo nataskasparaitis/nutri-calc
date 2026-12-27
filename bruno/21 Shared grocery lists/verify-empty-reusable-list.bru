@@ -1,0 +1,18 @@
+meta {
+  name: Verify empty reusable list
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/grocery_items
+  body: none
+  auth: none
+}
+
+tests {
+  test("Verify empty reusable list", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().items).to.have.length(0);
+  });
+}

@@ -143,7 +143,10 @@ function Owner({ list }: { list: List }) {
             cancel={() => show(undefined)}
             confirm={() => remove.mutate(undefined)}
           >
-            <p>Delete {list.name}, all its items and all comments for everyone on the list?</p>
+            <p>
+              Delete {list.name}, all its items, comments and purchase history for everyone on the
+              list?
+            </p>
             <Failure error={remove.error} />
           </Confirm>
         )}

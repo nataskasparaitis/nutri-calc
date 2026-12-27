@@ -1,0 +1,21 @@
+meta {
+  name: Reject repeated checkout
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"revision":"{{checkoutRevision}}"}
+}
+
+tests {
+  test("Reject repeated checkout", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}

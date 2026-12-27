@@ -1,0 +1,18 @@
+meta {
+  name: Read completed items
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/trips/{{tripId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read completed items", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().items[0].id).to.equal(Number(bru.getVar("lineId")));
+  });
+}

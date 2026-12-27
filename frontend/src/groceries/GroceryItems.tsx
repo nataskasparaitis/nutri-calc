@@ -1,3 +1,5 @@
+import { Checkout, type Selection } from "./Checkout"
+import { TripHistory } from "./TripHistory"
 import { Basket } from "./Basket"
 import { LinkGrocery, type Line as Item } from "./LinkGrocery"
 import { Comments } from "./Comments"
@@ -11,7 +13,7 @@ import { Failure } from "../api/Failure"
 import { Button, Field, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 
-type Data = { remaining: number; items: Item[]; pagination: Page }
+type Data = { checkout: Selection; remaining: number; items: Item[]; pagination: Page }
 
 function Row({
   path,
@@ -27,10 +29,12 @@ function Row({
   refresh: () => Promise<void>
 }) {
   const update = useMutation<unknown, ApiError, boolean>({
-    mutationFn: (purchased) => api(path + "/" + item.id, { method: "PATCH", body: { purchased } }),
+    mutationKey: [path, "check"],
+    mutationFn: (purchased) =>
+      api(path + "/" + item.id, { method: "PATCH", body: { purchased, revision: item.revision } }),
     onSuccess: refresh,
     onError: (error) => {
-      if (error.status === 404) void refresh()
+      if (error.status === 404 || error.status === 409 || error.uncertain) void refresh()
     },
   })
   const checked = update.isPending ? update.variables : item.purchased
@@ -55,6 +59,13 @@ function Row({
           {item.discussion?.count}
         </Button>
       </div>
+      {item.purchased && (
+        <small className="checked-by">
+          {item.checked_by
+            ? "Checked by " + item.checked_by
+            : "Buyer unknown. Uncheck and check again to include this in your trip."}
+        </small>
+      )}
       {item.discussion?.preview && <p className="line-comment">{item.discussion.preview}</p>}
       <LinkGrocery path={path} item={item} refresh={refresh} />
       {update.error && (
@@ -70,6 +81,7 @@ function Row({
 }
 
 export function GroceryItems({ listPath, revision }: { listPath: string; revision?: string }) {
+  const [historyVersion, resetHistory] = useState(0)
   const [editing, edit] = useState<Item>()
   const [showPurchased, togglePurchased] = useState(true)
   const [removed, remember] = useState<Item[]>([])
@@ -91,122 +103,135 @@ export function GroceryItems({ listPath, revision }: { listPath: string; revisio
   })
   const valid = !!name.trim() && !add.isPending
   return (
-    <section className="card stack">
-      <form
-        className="row wrap grocery-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valid) add.mutate({ name: name.trim() })
-        }}
-      >
-        <Field
-          label="New item"
-          placeholder="Milk, 2 cartons"
-          maxLength={191}
-          value={name}
-          onChange={(e) => set(e.target.value)}
-          disabled={add.isPending}
-        />
-        <Button icon={Plus} type="submit" disabled={!valid}>
-          Add to list
-        </Button>
-      </form>
-      {removed.map((item) => (
-        <RemovedLine
-          key={item.id}
-          path={path}
-          item={item}
-          done={() => {
-            remember((lines) => lines.filter((line) => line.id !== item.id))
-            void refresh()
+    <>
+      <section className="card stack">
+        <form
+          className="row wrap grocery-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (valid) add.mutate({ name: name.trim() })
           }}
-        />
-      ))}
-      <Basket path={listPath} revision={revision} />
-      <Failure error={add.error} />
-      {result.isPending && <Loading />}
-      <Failure error={result.error} retry={refresh} />
-      {result.data && (
-        <>
-          {result.data.pagination.total_pages > 1 && (
-            <small role="status">
-              {result.data.remaining} left on the whole list · Showing page{" "}
-              {result.data.pagination.current_page} of {result.data.pagination.total_pages}
-            </small>
-          )}
-          {[false, true].map((purchased) => {
-            const items = result.data.items.filter((i) => i.purchased === purchased)
-            if (!items.length && purchased) return null
-            return (
-              <section className="grocery-group" key={String(purchased)}>
-                <h2>
-                  {purchased ? (
-                    <Button
-                      className="plain"
-                      aria-expanded={showPurchased}
-                      onClick={() => togglePurchased(!showPurchased)}
-                    >
-                      Purchased · {items.length}{" "}
-                      <span aria-hidden="true">{showPurchased ? "−" : "+"}</span>
-                    </Button>
-                  ) : (
-                    <>To buy · {items.length}</>
+        >
+          <Field
+            label="New item"
+            placeholder="Milk, 2 cartons"
+            maxLength={191}
+            value={name}
+            onChange={(e) => set(e.target.value)}
+            disabled={add.isPending}
+          />
+          <Button icon={Plus} type="submit" disabled={!valid}>
+            Add to list
+          </Button>
+        </form>
+        {removed.map((item) => (
+          <RemovedLine
+            key={item.id}
+            path={path}
+            item={item}
+            done={() => {
+              remember((lines) => lines.filter((line) => line.id !== item.id))
+              void refresh()
+            }}
+          />
+        ))}
+        <Basket path={listPath} revision={revision} />
+        <Failure error={add.error} />
+        {result.isPending && <Loading />}
+        <Failure error={result.error} retry={refresh} />
+        {result.data && (
+          <>
+            {result.data.pagination.total_pages > 1 && (
+              <small role="status">
+                {result.data.remaining} left on the whole list · Showing page{" "}
+                {result.data.pagination.current_page} of {result.data.pagination.total_pages}
+              </small>
+            )}
+            {[false, true].map((purchased) => {
+              const items = result.data.items.filter((i) => i.purchased === purchased)
+              if (!items.length && purchased) return null
+              return (
+                <section className="grocery-group" key={String(purchased)}>
+                  <h2>
+                    {purchased ? (
+                      <Button
+                        className="plain"
+                        aria-expanded={showPurchased}
+                        onClick={() => togglePurchased(!showPurchased)}
+                      >
+                        Purchased · {items.length}{" "}
+                        <span aria-hidden="true">{showPurchased ? "−" : "+"}</span>
+                      </Button>
+                    ) : (
+                      <>To buy · {items.length}</>
+                    )}
+                  </h2>
+                  {!items.length && (
+                    <p>
+                      {!result.data.pagination.total_entries
+                        ? "Nothing left to buy. Add an item whenever you need it."
+                        : result.data.remaining === 0
+                          ? "Everything checked off."
+                          : "Nothing left on this page. Check the other pages."}
+                    </p>
                   )}
-                </h2>
-                {!items.length && (
-                  <p>
-                    {!result.data.pagination.total_entries
-                      ? "Add your first item above."
-                      : result.data.remaining === 0
-                        ? "Everything checked off."
-                        : "Nothing left on this page. Check the other pages."}
-                  </p>
-                )}
-                {(!purchased || showPurchased) &&
-                  items.map((item) => (
-                    <Row
-                      edit={() => edit(item)}
-                      comment={() => setComment(item)}
-                      key={item.id}
-                      path={path}
-                      item={item}
-                      refresh={refresh}
-                    />
-                  ))}
-              </section>
-            )
-          })}
-          <Pager page={result.data.pagination} select={select} />
-        </>
-      )}
-      {editing && (
-        <LineEditor
-          item={editing}
-          path={path}
-          close={() => {
-            edit(undefined)
-            void refresh()
-          }}
-          done={(line) => {
-            if (line.removed_at) {
-              remember((lines) => [line, ...lines])
-              if (page > 1 && result.data?.items.length === 1) select(page - 1)
-            }
-            edit(undefined)
-            void refresh()
-          }}
-        />
-      )}
-      {comment && (
-        <Comments
-          path={path + "/" + comment.id + "/comments"}
-          item={comment.name}
-          close={() => {
-            setComment(undefined)
-            void refresh()
-          }}
-        />
-      )}
-    </section>
+                  {(!purchased || showPurchased) &&
+                    items.map((item) => (
+                      <Row
+                        edit={() => edit(item)}
+                        comment={() => setComment(item)}
+                        key={item.id}
+                        path={path}
+                        item={item}
+                        refresh={refresh}
+                      />
+                    ))}
+                </section>
+              )
+            })}
+            <Checkout
+              listPath={listPath}
+              selection={result.data.checkout}
+              busy={result.isFetching || result.isPlaceholderData || !!result.error}
+              refresh={refresh}
+              completed={() => {
+                select(1)
+                resetHistory((n) => n + 1)
+              }}
+            />
+            <Pager page={result.data.pagination} select={select} />
+          </>
+        )}
+        {editing && (
+          <LineEditor
+            item={editing}
+            path={path}
+            close={() => {
+              edit(undefined)
+              void refresh()
+            }}
+            done={(line) => {
+              if (line.removed_at) {
+                remember((lines) => [line, ...lines])
+                if (page > 1 && result.data?.items.length === 1) select(page - 1)
+              }
+              edit(undefined)
+              void refresh()
+            }}
+          />
+        )}
+        {comment && (
+          <Comments
+            path={path + "/" + comment.id + "/comments"}
+            item={comment.name}
+            close={() => {
+              setComment(undefined)
+              void refresh()
+            }}
+          />
+        )}
+      </section>
+      <TripHistory key={historyVersion} listPath={listPath} revision={revision} />
+    </>
   )
 }
