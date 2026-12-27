@@ -12,6 +12,15 @@
   margin: 0.5rem 0 0;
   padding-inline-start: 1.25rem;
 }
+.nutrition-gaps li + li,
+.nutrition-gaps p {
+  margin: 0.5rem 0 0;
+}
+.nutrition-gaps a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+}
 .ingredient-adjust {
   padding: 0 0.75rem;
   background: var(--mint);

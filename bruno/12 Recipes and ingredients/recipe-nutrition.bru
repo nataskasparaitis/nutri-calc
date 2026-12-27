@@ -20,6 +20,13 @@ tests {
     const body = res.getBody();
     expect(body.code).to.equal(0);
     expect(Object.keys(body.per_100g)).to.have.members(["calories", "fat", "carbohydrate", "protein", "salt"]);
+    for (const line of body.batch.ingredients) {
+      expect(line.per_100g).to.have.keys("calories", "fat", "carbohydrate", "protein", "salt");
+      if (line.volume_label) {
+        expect(Object.values(line.per_100g).every(value => value === null)).to.be.true;
+        expect(Object.values(line.volume_label.per_100ml).some(value => value !== null)).to.be.true;
+      }
+    }
     expect(body.total.calories).to.equal(400);
     expect(body.per_100g.calories).to.equal(160);
   });

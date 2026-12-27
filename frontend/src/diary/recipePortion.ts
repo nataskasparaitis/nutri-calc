@@ -9,6 +9,11 @@ export type RecipeBatch = {
     name: string
     grams: number
     per_100g: Nutrition
+    volume_label?: {
+      per_100ml: Nutrition
+      package_weight_grams?: number
+      package_volume_ml?: number
+    }
     estimate?: import("../foods/food").Food["nutrition_estimate"]
   }[]
 }
