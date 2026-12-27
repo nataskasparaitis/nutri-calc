@@ -365,6 +365,58 @@ test("catalog management is private even on a direct link", async ({ page }) => 
   expect(reads).toEqual([])
 })
 
+test("photo indexing updates in place and retries failures only after the run stops", async ({
+  page,
+}) => {
+  const store = { source: "barbora", total: 22000, indexed: 13000, failed: 2, blocked: false }
+  const index = {
+    state: "running",
+    retrying: false,
+    unsupported: 3,
+    eta_seconds: 75,
+    stores: [store],
+  }
+  let retries = 0
+  await page.route("**/api/v1/catalog_runs", (route) =>
+    route.fulfill({ json: { runs: [], photo_index: index } }),
+  )
+  await page.route("**/catalog_runs/retry_photos", (route) => {
+    expect(route.request().method()).toBe("POST")
+    expect(route.request().postDataJSON()).toEqual({})
+    retries++
+    Object.assign(index, { state: "running", retrying: true })
+    Object.assign(store, { retry_total: 2, retried: 1 })
+    return route.fulfill({ status: 202, json: { photo_index: index } })
+  })
+  await page.goto("/catalog")
+  await login(page)
+  await page.setViewportSize({ width: 320, height: 680 })
+  const card = page.getByRole("article", { name: "Photo indexing" })
+  const retry = card.getByRole("button", { name: "Retry failed photos (2)" })
+  await expect(card.getByRole("progressbar")).toHaveAttribute("value", "13002")
+  await expect(card).toContainText("About 2 min left")
+  await expect(retry).toHaveCount(0)
+  await card.getByText("By store").click()
+  await expect(card.getByText("Barbora")).toBeVisible()
+  await expect(card).toContainText("2 failed · 8,998 remaining")
+  await expect(card).toContainText("3 unsupported photo links")
+  Object.assign(index, { state: "completed", eta_seconds: null })
+  store.indexed = 21998
+  await expect(retry).toBeVisible()
+  await expect(card.getByText("Barbora")).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await retry.click()
+  await expect(card).toContainText("1 of 2 retried")
+  await expect(retry).toHaveCount(0)
+  Object.assign(index, { state: "completed" })
+  Object.assign(store, { indexed: 22000, failed: 0 })
+  await page.reload()
+  await expect(card.getByRole("status")).toHaveText("completed")
+  await expect(card).toContainText("22,000 of 22,000 checked")
+  await expect(retry).toHaveCount(0)
+  expect(retries).toBe(1)
+})
+
 test("catalog dashboard previews, confirms publication and manages a checkpoint", async ({
   page,
 }) => {

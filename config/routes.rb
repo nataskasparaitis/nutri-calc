@@ -22,6 +22,7 @@ Rails.application.routes.draw do
       resources :nutrition_matches, only: %i[index update]
       resources :catalog_runs, only: %i[index create show] do
         get :duplicates, on: :collection
+        post :retry_photos, on: :collection
         post :pause, on: :member
         post :resume, on: :member
         post :cancel, on: :member
