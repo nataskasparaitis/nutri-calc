@@ -1,5 +1,6 @@
+import { MoveNotice } from "./MoveNotice"
 import { useMutation } from "@tanstack/react-query"
-import { Undo2, X } from "lucide-react"
+import { Undo2 } from "lucide-react"
 import { api, cache, type ApiError } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
@@ -23,7 +24,7 @@ export function useMealMove(entries: Entry[], onChange: () => void) {
   const current = entries.find((entry) => entry.id === action?.entry.id)
   const undo = move.isSuccess && action && !action.undo && current && current.meal === action.meal
   const notice = (move.isPending || move.error || undo) && (
-    <div className="move-notice row" role="status">
+    <MoveNotice key={move.submittedAt} autoHide={!!undo} busy={move.isPending} dismiss={move.reset}>
       {move.isPending && "Moving portion…"}
       <Failure error={move.error} />
       {undo && (
@@ -38,10 +39,7 @@ export function useMealMove(entries: Entry[], onChange: () => void) {
           </Button>
         </>
       )}
-      {!move.isPending && (
-        <Button className="plain" aria-label="Dismiss" icon={X} onClick={move.reset} />
-      )}
-    </div>
+    </MoveNotice>
   )
   return {
     notice,
