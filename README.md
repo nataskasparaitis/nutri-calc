@@ -158,18 +158,41 @@ Imports remember a linked product by its store and listing ID, including listing
 moved during duplicate cleanup. For a new ID, a verified barcode takes priority.
 Otherwise the importer compares the food name and its confirmed shop names,
 including spelling variants such as `lyd. sūrelis` and `lydytas sūrelis`. A link
-requires one active match, equivalent wording, the same measured pack and count,
-and matching calories plus at least two macronutrients on the same label basis.
+requires one active match, equivalent wording or a very close photo with matching
+product terms, the same measured pack and count, and matching calories plus at
+least two macronutrients on the same label basis.
 Every shared nutrient must agree. Linking adds the listing and its price while
 preserving the existing food.
 
-Close wording or a shared photo URL can support a review. Different products
-can share a photo or nutrition panel. The importer never downloads photos for
-comparison or combines two existing foods. Open **View listings** to find
+Similar photos can bring up additional candidates, and very different photos
+can send an otherwise exact name match to review. A photo alone cannot link a
+listing. The importer never combines two existing foods. Open **View listings** to find
 held products. For a supported product URL, use the manual import preview to
 inspect candidate foods and choose whether to link or create a separate food.
 Preview runs compare against saved foods and cannot see new foods from another
 preview that has yet to be applied.
+
+#### Visual matching
+
+Install [ImageMagick](https://imagemagick.org/download/) with JPEG, PNG and WebP support
+on the Rails worker. The container includes it. Linux uses `convert`. On Windows
+use the portable build at `.bundle/imagemagick/magick.exe`. To select another
+executable, set `CATALOG_IMAGE_TOOL` to its path, without arguments.
+
+Run `bin/rails catalog:index_photos` to count pending photos. Set `APPLY=1` for the
+same command to index them. It prints progress per host. A restart skips completed
+URLs and retries failures. A retailer refusal or eight consecutive failures stop
+that host for the run. Wait for access to recover before retrying. This task only
+writes the photo cache. It never changes foods, prices or store links.
+
+The worker accepts approved HTTPS product paths, decodes a bounded first frame,
+trims the white border and stores a 770-byte fingerprint of the shape and colours.
+Original photos are discarded. A changed URL uses a new cache key. Replacing the
+bytes at an unchanged URL will not invalidate that key. Applied imports and product
+refreshes populate the cache. Manual changes and approved photos are indexed
+after commit through Active Job. Previews compare new photos without saving them.
+Price refreshes skip photos. If a photo is missing or unreadable, text, pack and
+nutrition checks still run.
 
 Use `bin/rails "catalog:pause[42]"`, `bin/rails "catalog:resume[42]"` or `bin/rails "catalog:cancel[42]"` with the run ID from status. Resume keeps the original preview or publish mode. Completed listings survive a restart. Incomplete discovery may re-read indexes. The database ignores repeated listing IDs. Paused jobs reserve their store until resumed or cancelled. A worker silent for ten minutes can be reclaimed.
 

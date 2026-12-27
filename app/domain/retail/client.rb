@@ -28,6 +28,10 @@ class Retail::Client
   end
 
   def get(url, remaining: 3)
+    Nokogiri::HTML(download(url, remaining: remaining), nil, "UTF-8")
+  end
+
+  def download(url, remaining: 1)
     raise Failure unless @provider.allowed?(url) && remaining.positive?
 
     uri = URI(url)
@@ -35,8 +39,8 @@ class Retail::Client
     case response
     when Net::HTTPForbidden, Net::HTTPTooManyRequests then raise Blocked
     when Net::HTTPNotFound, Net::HTTPGone then raise Missing
-    when Net::HTTPSuccess then Nokogiri::HTML(body, nil, "UTF-8")
-    when Net::HTTPRedirection then get(uri.merge(response.fetch("location")).to_s, remaining: remaining - 1)
+    when Net::HTTPSuccess then body
+    when Net::HTTPRedirection then download(uri.merge(response.fetch("location")).to_s, remaining: remaining - 1)
     else raise Failure
     end
   rescue URI::Error, KeyError, Timeout::Error, SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::ProtocolError

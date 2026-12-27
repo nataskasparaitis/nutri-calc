@@ -10,6 +10,7 @@ RSpec.describe Retail::Iki do
   before do
     travel_to(Time.utc(2026, 12, 24))
     allow_any_instance_of(Retail::Client).to receive(:get).and_return(page)
+    allow_any_instance_of(Retail::Client).to receive(:download).and_raise(Retail::Client::Missing)
   end
 
   it "previews a card offer with explicit coverage and excludes incomplete rows" do

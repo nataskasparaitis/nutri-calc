@@ -11,6 +11,10 @@ abort "Use the dedicated Bruno test database" unless Rails.env.test? &&
 module SavedRetailPages
   PRODUCTS = %w[150511 285343 299861 4002308 928472].freeze
 
+  def download(*)
+    raise Retail::Client::Missing
+  end
+
   def get(url)
     if url.end_with?("/c/SH-3")
       links = PRODUCTS.map do |id|

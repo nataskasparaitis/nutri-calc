@@ -6,7 +6,10 @@ RSpec.describe "Private import previews" do
   let(:path) { "/api/v1/retail_imports" }
   let(:category) { "https://www.rimi.lt/e-parduotuve/lt/produktai/duonos-gaminiai-/c/SH-3" }
 
-  before { sign_in_as(admin) }
+  before do
+    sign_in_as(admin)
+    allow_any_instance_of(Retail::Client).to receive(:download).and_raise(Retail::Client::Missing)
+  end
 
   def start(url)
     post path, params: { url: url, store_id: store.id }

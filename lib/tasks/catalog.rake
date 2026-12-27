@@ -70,4 +70,9 @@ namespace :catalog do
   task duplicates: :environment do
     puts JSON.pretty_generate(Catalog::Duplicates.new.report)
   end
+
+  desc "Count pending product photos. Set APPLY=1 to index them"
+  task index_photos: :environment do
+    Catalog::PhotoIndex.call(apply: ENV["APPLY"] == "1")
+  end
 end

@@ -56,14 +56,15 @@ class RetailPreviewJob < ApplicationJob
 
   def preview_offers(batch)
     rows = batch.provider.entries(batch.url)
+    offers = rows.first(batch.max_products).map { |data| [ data, fingerprint(data) ] }
     persist(batch) do
       batch.update!(complete: rows.any? && rows.size <= batch.max_products)
-      rows.first(batch.max_products).each do |data|
+      offers.each do |data, photo|
         row = batch.import_rows.build(url: data.fetch(:source_url))
         if data[:excluded]
           row.update!(proposal: data, state: "excluded")
         else
-          save_preview(batch, row, data)
+          save_preview(batch, row, data, photo)
         end
       end
     end
@@ -73,14 +74,20 @@ class RetailPreviewJob < ApplicationJob
 
   def preview(batch, row)
     data = batch.provider.read(row.url)
-    persist(batch) { save_preview(batch, row, data) }
+    photo = fingerprint(data)
+    persist(batch) { save_preview(batch, row, data, photo) }
   rescue Retail::Client::Failure
     persist(batch) { row.update!(state: "failed") }
   end
 
-  def save_preview(batch, row, data)
+  def fingerprint(data)
+    @photos ||= Catalog::Photos.new(write: false)
+    @photos.fetch(data[:image_url]) unless data[:excluded]
+  end
+
+  def save_preview(batch, row, data, photo)
     @duplicates ||= Catalog::Duplicates.new
-    evidence = Retail::Match.new(batch.store, data).call(duplicates: @duplicates)
+    evidence = Retail::Match.new(batch.store, data.merge(fingerprint: photo)).call(duplicates: @duplicates)
     row.update!(proposal: data, state: "preview", evidence: evidence)
   end
 end

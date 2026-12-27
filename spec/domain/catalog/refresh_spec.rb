@@ -26,6 +26,7 @@ RSpec.describe Catalog::Refresh do
 
   it "checks listing identity without searching the catalog for alternative foods" do
     expect_any_instance_of(Retail::Match).not_to receive(:suggestions)
+    expect_any_instance_of(Catalog::Photos).not_to receive(:fetch)
     expect(work.prepare(input).call).to eq("verified")
     data[:name] = "A different product"
     expect(work.prepare(input).call).to eq("review")
@@ -127,8 +128,8 @@ RSpec.describe Catalog::Refresh do
 
     it "updates an importer-owned photo and records missing pack sizes" do
       CatalogSnapshot.capture!(listing)
-      data.merge!(image_url: "https://rimibaltic-res.cloudinary.com/image", package_weight_grams: 100)
-      expect(work.prepare(input).call).to eq("updated")
+      data.merge!(image_url: "https://rimibaltic-res.cloudinary.com/image/upload/foo", package_weight_grams: 100)
+      expect { expect(work.prepare(input).call).to eq("updated") }.to have_enqueued_job(CatalogPhotoJob).with(item.id)
       expect(item.reload.image_url).to eq(data[:image_url])
       expect(item.package_weight_grams).to eq(100)
     end

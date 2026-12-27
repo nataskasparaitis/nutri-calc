@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Catalog::Reader
-  IMAGE_HOSTS = %w[rimibaltic-res.cloudinary.com cdn.barbora.lt offers.maxima.lt iki.lt www.lidl.lt client.lastmile-delivery.pickitoo.app].freeze
+  IMAGE_HOSTS = Catalog::Photos::PATHS.keys.freeze
   EXCLUDED = /maisto papild|kačių kraikas|valiklis|pašaras|katėms|šunims|įvairių rūšių|asortimentui/i
 
   def initialize(store)
