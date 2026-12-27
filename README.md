@@ -392,3 +392,18 @@ Source: [Matvaretabellen 2026](https://www.matvaretabellen.no). Norwegian Food S
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [English food records](https://www.matvaretabellen.no/en/api/)
 were reduced to energy (kcal), fat, carbohydrate, protein and salt (g) per 100 g.
 Lithuanian lookup names were added. Values are unchanged.
+
+### Audit label units
+
+Run `bin/rails catalog:audit_labels` for a read-only JSON Lines report. Redirect
+stdout to a local file under `tmp/`. Optionally set `ITEM_ID` for one food,
+`LABEL_FILE` for manufacturer rows, `OFF_PRODUCTS_JSONL` for a local regional
+extract or `SHOPS=1` for live checks of linked retailer products. Shop checks
+use the existing host limits and stop if a retailer blocks access.
+
+The audit checks complete panels too. Each finding includes the saved unit,
+pack dimensions, values, reasons and candidate sources. A missing conversion
+means the ingredient has a volume label but lacks the measurements needed to
+use grams. It does not prove that the label is wrong. Treat conflicting title
+sizes as review clues. A 100 g label on an 85 ml bottle is valid. Rebuild old
+regional extracts from the next available dump to include such labels.

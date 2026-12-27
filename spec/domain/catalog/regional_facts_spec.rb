@@ -36,7 +36,7 @@ RSpec.describe Catalog::RegionalFacts do
       output = File.join(dir, "lt.jsonl")
       rows = [ juice, juice.merge(quantity: "500 g"), juice.merge(nutrition: { input_sets: [ nil ] }), record ]
       File.write(input, rows.map(&:to_json).join("\n"))
-      expect(described_class.new.extract(input, output)).to include(rows: 4, labels: 2)
+      expect(described_class.new.extract(input, output)).to include(rows: 4, labels: 3)
       product = JSON.parse(File.foreach(output).first)
       expect(product).not_to have_key("nutrition")
       expect(product).to include("nutrition_data_per" => "100ml", "quantity" => "0.5 l",

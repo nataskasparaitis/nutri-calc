@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+class Catalog::LabelSources
+  def initialize(manufacturers: nil, facts: nil, shops: false)
+    @manufacturers = Hash.new { |hash, key| hash[key] = [] }
+    @facts = Hash.new { |hash, key| hash[key] = [] }
+    @shops = shops
+    load_manufacturers(manufacturers) if manufacturers
+    Catalog::FactsLabel.each_local(facts) { |row| @facts[row.barcode.rjust(14, "0")] << row } if facts
+  end
+
+  def for(item)
+    rows = @manufacturers.fetch(item.id, []).filter_map do |row|
+      result = Catalog::ManufacturerLabel.read(item, row)
+      result.merge(barcode: Retail::ProductBarcode.read(row)) if result
+    end
+    @facts.fetch(item.gtin, []).each do |fact|
+      result = fact.evidence(item, independent: true)
+      rows << result.merge(barcode: fact.barcode) if result
+    end
+    rows.concat(item.store_items.filter_map { |listing| shop(listing) }) if @shops
+    rows
+  end
+
+  private
+
+  def load_manufacturers(path)
+    File.foreach(path) do |line|
+      row = JSON.parse(line)
+      next unless row.is_a?(Hash) && Recipes::Photos.valid_url?(row["url"])
+
+      @manufacturers[row["item_id"]] << row
+    rescue JSON::ParserError
+      next
+    end
+  end
+
+  def shop(listing)
+    return unless %w[rimi barbora lastmile].include?(listing.store.source)
+
+    data = Catalog::Reader.new(listing.store).read(url: listing.source_url, external_id: listing.external_id)
+    return unless data && Retail::Refresh.new(listing).compatible?(data)
+
+    panel = data.slice(*Item::LABEL_FIELDS).compact
+    return if panel.empty?
+
+    { source: listing.store.source, url: listing.source_url, name: data[:name], nutrients: panel }
+  rescue Retail::Client::Blocked
+    raise
+  rescue Retail::Client::Failure
+    nil
+  end
+end

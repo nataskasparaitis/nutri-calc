@@ -46,6 +46,8 @@ RSpec.describe Catalog::ManufacturerLabel do
     expect(described_class.read(food.reload, row)).to be_nil
     juice = Item.new(name: "Orange", package_volume_ml: 500)
     pack = row.except("gtin13").merge("quantity" => "500 ml", "name" => "Orange")
+    expect(described_class.read(juice, pack)[:nutrients]).to include(calories_per_100g: 237)
+    pack["nutrition"]["servingSize"] = "100 g/ml"
     expect(described_class.read(juice, pack)).to be_nil
     pack["nutrition"].merge!("servingSize" => "100 ml", "saltContent" => "0 g")
     expect(described_class.read(juice, pack)[:nutrients]).to include(salt_per_100ml: 0)

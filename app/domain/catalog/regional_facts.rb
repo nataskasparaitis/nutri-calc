@@ -53,7 +53,7 @@ class Catalog::RegionalFacts
 
     details = Items::OpenFoodFacts.suggestion(row, row["code"])
     return if details[:nutriments].empty? || details[:name].blank?
-    return unless Catalog::FactsLabel.new(details).evidence(Item.new(Retail::Quantity.parse(details[:quantity])))
+    return unless Catalog::FactsLabel.new(details).evidence(Item.new(Retail::Quantity.parse(details[:quantity])), independent: true)
 
     row.slice("code", "brands", "product_name_lt", "product_name")
       .merge(details.slice(:quantity, :nutrition_data_per, :nutriments).stringify_keys)
