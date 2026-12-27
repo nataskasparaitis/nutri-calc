@@ -1,6 +1,8 @@
-import { useRef } from "react"
+import "../foods/foods.css"
+import { CalendarDays } from "lucide-react"
+import { useRef, useState } from "react"
 import { positive } from "../foods/food"
-import { Field } from "../ui/controls"
+import { Button, Field } from "../ui/controls"
 import { meals, mealName } from "./model"
 import { defaultAmount, portionShares, servingCount, portionQuantity, type Draft } from "./portion"
 import { ServingCount } from "./ServingCount"
@@ -23,6 +25,7 @@ export function PortionFields({
   batchWeight?: number
   children?: import("react").ReactNode
 }) {
+  const [showDate, setShowDate] = useState(false)
   const lastGrams = useRef(String(portionQuantity(draft, servingGrams) ?? ""))
   const weight = batchWeight ?? pack
   const kind = batchWeight ? "batch" : "pack"
@@ -33,19 +36,22 @@ export function PortionFields({
     (editing || (kind === "pack" && amount !== 100)
       ? shares.find((share) => share.quantity === amount)?.quarters
       : undefined)
+  const dateField = (
+    <Field
+      label="Date"
+      type="date"
+      min="1000-01-01"
+      max="9999-12-31"
+      required
+      value={draft.date}
+      onChange={(e) => update({ ...draft, date: e.target.value })}
+    />
+  )
   const unit = draft.unit === "millilitres" ? "ml" : "g"
   return (
     <>
       <div className="pair">
-        <Field
-          label="Date"
-          type="date"
-          min="1000-01-01"
-          max="9999-12-31"
-          required
-          value={draft.date}
-          onChange={(e) => update({ ...draft, date: e.target.value })}
-        />
+        {!editing && dateField}
         <div className="field">
           <label htmlFor="meal">Meal</label>
           <select
@@ -60,6 +66,18 @@ export function PortionFields({
             ))}
           </select>
         </div>
+        {editing &&
+          (showDate ? (
+            dateField
+          ) : (
+            <Button
+              className="plain change-day"
+              icon={CalendarDays}
+              onClick={() => setShowDate(true)}
+            >
+              Change day
+            </Button>
+          ))}
       </div>
       <div className={shares.length && !serving ? "pair pack-amount" : "pair"}>
         {serving && (

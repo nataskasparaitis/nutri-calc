@@ -90,6 +90,11 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
 
   def entry_details(entry)
     result = Users::FoodLogEntries::Serialize.for(entry: entry)
+    # Portion previews must scale the saved label before rounding, even for retired items.
+    result[:basis] = {
+      weight: entry.nutrition_snapshot.fetch("weight").to_f,
+      totals: entry.nutrition_snapshot.fetch("totals").transform_values { |value| value && value.to_f }
+    }
     batch = entry.nutrition_snapshot["batch"]
     result[:batch] = Nutrition::RecipeBatch.new(batch).details if batch
     result

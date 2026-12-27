@@ -36,6 +36,7 @@ export const portionLabel = (entry: SavedPortion) =>
   (entry.millilitres != null ? entry.millilitres + " ml" : entry.grams + " g") +
   (entry.estimated ? " · Estimated nutrition" : "")
 export type Entry = SavedPortion & {
+  basis?: { weight: number; totals: Nutrition }
   batch?: import("./recipePortion").RecipeBatch
   id: number
   eaten_on: string
