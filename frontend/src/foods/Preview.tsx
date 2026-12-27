@@ -30,12 +30,28 @@ export function Preview({ food, quantity }: { food: Food; quantity: number | nul
   return <LabelValues values={foodNutrition(food, quantity)} />
 }
 
-export function NutritionLabel({ food }: { food: Food }) {
+export function NutritionLabel({
+  food,
+  collapsible = false,
+}: {
+  food: Food
+  collapsible?: boolean
+}) {
   const values = perHundred(food)
-  if (keys.every((key) => values[key] == null)) return null
+  if (keys.every((key) => values[key] == null)) {
+    return collapsible ? null : <p>No nutrition label available. You can still log an amount.</p>
+  }
+  const heading = "Nutrition per 100 " + labelUnit(food)
+  if (!collapsible)
+    return (
+      <>
+        <h2 aria-live="polite">{heading}</h2>
+        <LabelValues values={values} />
+      </>
+    )
   return (
     <details className="nutrition-label">
-      <summary>Nutrition per 100 {labelUnit(food)}</summary>
+      <summary>{heading}</summary>
       <LabelValues values={values} />
     </details>
   )

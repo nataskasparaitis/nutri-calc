@@ -15,6 +15,7 @@ test("store settings and recipe creation preserve a past breakfast", async ({ pa
   await page.getByText("Stores & offers").click()
   await page.getByText("Back to foods").click()
   await bread(page)
+  await page.getByLabel("Weight (g)", { exact: true }).fill("40")
   await save("Log food")
   await page.goto(url)
   await page.getByText("Log a recipe").click()

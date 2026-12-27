@@ -25,6 +25,7 @@ test("favorite foods stay personal across lists and reuse the portion editor", a
   await expect(heart).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: /Ruginė/ }).click()
   await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
+  await page.getByLabel("Weight (g)", { exact: true }).fill("40")
   await button("Log food").click()
   await expect(page.getByRole("link", { name: /Ruginė/ })).toBeVisible()
   await expect(page).toHaveURL(/date=2026-03-16/)

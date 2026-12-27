@@ -95,7 +95,12 @@ export function Log({ food, batch }: Source) {
       }}
     >
       <Unsaved
-        dirty={dirty || !!edits.adjusted || edits.invalid || request.isPending}
+        dirty={
+          (dirty && (!!batch || !!draft.quantity)) ||
+          !!edits.adjusted ||
+          edits.invalid ||
+          request.isPending
+        }
         bypass={saved}
       />
       <fieldset disabled={locked} className="stack">
@@ -144,6 +149,8 @@ export function Log({ food, batch }: Source) {
         draft.unit === "grams" &&
         Number(edits.current.quantity) > 99999.99 ? (
         <p role="status">Choose a smaller portion. The maximum is 99,999.99 g.</p>
+      ) : !batch && !draft.quantity ? (
+        <NutritionLabel food={food} />
       ) : !edits.current.quantity ? (
         <p role="status">Enter the amount you had in {draft.unit}.</p>
       ) : (
@@ -163,7 +170,7 @@ export function Log({ food, batch }: Source) {
       <Button icon={Plus} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
       </Button>
-      {!batch && result?.quantity !== 100 && <NutritionLabel food={food} />}
+      {!batch && result && result.quantity !== 100 && <NutritionLabel food={food} collapsible />}
       {batch && (
         <Suspense fallback={<Loading />}>
           <RecipeCost

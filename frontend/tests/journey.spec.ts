@@ -78,6 +78,7 @@ test("lost write response requires reconciliation and expiry clears private data
   await page.goto("/add?date=2026-10-25")
   await register(page)
   await bread(page)
+  await page.getByLabel("Weight (g)", { exact: true }).fill("40")
   let writes = 0
   await page.route("**/food_log_entries", async (route) => {
     writes++
@@ -196,7 +197,9 @@ test("opens the log directly, guards edits and restores search and focus", async
   await register(page)
   await bread(page)
   const weight = page.getByLabel("Weight (g)", { exact: true })
-  await expect(weight).toHaveValue("40")
+  await expect(weight).toHaveValue("")
+  await expect(page.getByRole("heading", { name: "Nutrition per 100 g" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Log food" })).toBeDisabled()
   await expect(page.getByText("Log this food")).toHaveCount(0)
   await weight.fill("8,25")
   await expect(page.getByText("Your portion · 8.25 g")).toBeVisible()

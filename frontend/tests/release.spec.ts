@@ -35,6 +35,7 @@ test("release assets, deep links, barcode fallback, logging and sign-out", async
   await expect(page.getByText("Check Open Food Facts")).toBeVisible()
   await page.getByText("Back to search").click()
   await bread(page)
+  await page.getByLabel("Measure", { exact: true }).selectOption("servings")
   await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByText(/logged · 40 g/)).toBeVisible()
   const session = await page.request.get(origin + "/api/v1/session")
