@@ -101,8 +101,31 @@ class Api::V1::ItemsController < ApplicationController
     end
   end
 
+  def item_servings
+    unless params.key?(:serving_sizes)
+      fields = serving_attributes
+      fields[:additional_servings] = nil if fields.key?(:serving_name) && fields[:serving_name].nil?
+      return fields
+    end
+
+    rows = params[:serving_sizes]
+    if !rows.is_a?(Array) || params.key?(:serving_name) || params.key?(:serving_grams)
+      raise ActionController::ParameterMissing, :serving_sizes
+    end
+
+    sizes = rows.map do |row|
+      unless row.is_a?(ActionController::Parameters) && row[:name].is_a?(String) && row[:name].strip.size.between?(1, 60)
+        raise ActionController::ParameterMissing, :serving_sizes
+      end
+
+      { "name" => row[:name].strip, "grams" => positive_amount(:grams, row).to_f }
+    end
+    primary = sizes.shift || {}
+    { serving_name: primary["name"], serving_grams: primary["grams"], additional_servings: sizes.presence }
+  end
+
   def catalog_options
-    attributes = serving_attributes.merge(params.permit(*HasPackage::FIELDS).to_h.symbolize_keys)
+    attributes = item_servings.merge(params.permit(*HasPackage::FIELDS).to_h.symbolize_keys)
     if params.key?(:barcode)
       barcode = params[:barcode]
       raise ActionController::ParameterMissing, :barcode unless barcode.nil? || barcode.is_a?(String)

@@ -14,8 +14,10 @@ body:json {
   {
     "image_url": "{{imageUrl}}",
     "name": "{{itemName}}",
-    "serving_name": "slice",
-    "serving_grams": 75,
+    "serving_sizes": [
+      { "name": "stick", "grams": 125 },
+      { "name": "slice", "grams": 75 }
+    ],
     "calories_per_100g": 200,
     "fat_per_100g": 10,
     "carbohydrate_per_100g": 1,
@@ -37,7 +39,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().code).to.equal(0);
     expect(res.getBody().item.package_weight_grams).to.equal(500);
-    expect(res.getBody().item.serving_grams).to.equal(75);
+    expect(res.getBody().item.serving_grams).to.equal(125);
+    expect(res.getBody().item.serving_sizes[1]).to.deep.equal({ name: "slice", grams: 75 });
     expect(res.getBody().item.name).to.equal(bru.getVar("itemName"));
   });
 }

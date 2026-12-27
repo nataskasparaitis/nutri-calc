@@ -41,6 +41,7 @@ type CardDetails = Pack &
     | "calories_per_100g"
     | "serving_name"
     | "serving_grams"
+    | "serving_sizes"
     | "nutrition_estimate"
   >
 
@@ -53,8 +54,9 @@ export function foodSummary(food: CardDetails) {
   if (food.calories_per_100g == null) return size
 
   const energy = amount(food.calories_per_100g, "kcal") + " per 100 g"
-  const serving =
-    food.serving_name && food.serving_grams
+  const serving = food.serving_sizes?.length
+    ? food.serving_sizes.length + " serving sizes"
+    : food.serving_name && food.serving_grams
       ? food.serving_name + " (" + amount(food.serving_grams) + ")"
       : null
   return [size, food.nutrition_estimate && "Estimated", energy, serving].filter(Boolean).join(" · ")

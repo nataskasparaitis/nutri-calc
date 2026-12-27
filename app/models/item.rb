@@ -44,8 +44,16 @@ class Item < ApplicationRecord
   validates :calories_per_100g, :calories_per_100ml, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_CALORIES_PER_100G }
   validates(*GRAMS_PER_100G, *VOLUME_NUTRIENTS.drop(1), allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
+  validate :distinct_serving_names, if: :additional_servings?
   validate :one_label_basis
   before_save :clear_estimate, if: :nutrition_estimate?
+
+  # Keep the first size in the original columns so older clients can still log it.
+  def serving_attributes
+    return super unless additional_servings?
+
+    super.merge(serving_sizes: [ { "name" => serving_name, "grams" => serving_grams.to_f }, *additional_servings ])
+  end
 
   def volume_label?
     return true if VOLUME_NUTRIENTS.any? { |key| self[key] }
@@ -54,6 +62,11 @@ class Item < ApplicationRecord
   end
 
   private
+
+  def distinct_serving_names
+    names = [ serving_name, *additional_servings.pluck("name") ].map { |name| name.to_s.strip.downcase }
+    errors.add(:serving_sizes, "Use a different name for each serving") unless names.uniq.size == names.size
+  end
 
   def assign_category
     self.category ||= Items::CategoryName.for(name)

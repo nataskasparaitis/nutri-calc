@@ -1,3 +1,4 @@
+import type { ServingSource } from "../foods/servings"
 import type { RecipeImages } from "../recipes/RecipePhoto"
 import type { Page } from "../api/client"
 export const keys = ["calories", "protein", "carbohydrate", "fat", "salt"] as const
@@ -25,9 +26,7 @@ type PortionSize = { grams: number; millilitres?: never } | { grams?: never; mil
 export type SavedPortion = PortionSize & {
   batch_weight_grams?: number
   estimated?: boolean
-  measure?: {
-    serving_grams?: number
-    serving_name?: string
+  measure?: ServingSource & {
     servings?: number
     package_weight_grams?: number
     package_volume_ml?: number

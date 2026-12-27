@@ -1,3 +1,4 @@
+import type { ServingSource } from "./servings"
 import type { Pack } from "../prices/format"
 import type { Nutrient, Nutrition } from "../diary/model"
 import { keys } from "../diary/model"
@@ -9,6 +10,7 @@ export function labelUnit(food: VolumeLabel & Partial<Label> & Pack) {
   return volumeOnly && keys.every((key) => food[`${key}_per_100g`] == null) ? "ml" : "g"
 }
 export type Food = Label &
+  ServingSource &
   VolumeLabel &
   Pack & {
     id: number
@@ -19,8 +21,6 @@ export type Food = Label &
     image_url: string | null
     barcode?: string
     nutrition_estimate?: { name: string; url: string }
-    serving_name?: string
-    serving_grams?: number
   }
 export function perHundred(food: Food): Nutrition {
   const unit = labelUnit(food)

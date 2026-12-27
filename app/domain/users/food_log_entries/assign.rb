@@ -20,6 +20,7 @@ class Users::FoodLogEntries::Assign
     entry.portion_measure.delete("servings") if attributes.key?(:grams) || attributes.key?(:millilitres)
     return unless attributes.key?(:servings)
 
+    select_serving(attributes[:serving_name]) if attributes.key?(:serving_name)
     weight = entry.portion_measure["serving_grams"]
     raise ActionController::ParameterMissing, :servings if attributes.key?(:grams) || !weight
 
@@ -28,6 +29,16 @@ class Users::FoodLogEntries::Assign
   end
 
   private
+
+  def select_serving(name)
+    current = entry.portion_measure
+    return if current["serving_name"] == name
+
+    size = Array(current["serving_sizes"]).find { |row| row.fetch("name") == name }
+    raise ActionController::ParameterMissing, :serving_name unless size
+
+    current.merge!("serving_name" => name, "serving_grams" => size.fetch("grams"))
+  end
 
   def measure
     unless entry.will_save_change_to_item_id? || entry.will_save_change_to_recipe_id?

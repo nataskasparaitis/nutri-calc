@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_210000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -241,6 +241,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.decimal "salt_per_100ml", precision: 5, scale: 2
     t.json "nutrition_estimate"
     t.string "category", limit: 32, null: false
+    t.json "additional_servings"
     t.index ["category", "deleted_at", "name", "id"], name: "index_items_on_category_and_deleted_at_and_name_and_id"
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true

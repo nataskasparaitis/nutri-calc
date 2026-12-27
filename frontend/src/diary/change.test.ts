@@ -26,3 +26,23 @@ it("preserves the selected serving count independently of later label changes", 
   expect(changes(toasted, draft)).toEqual({ grams: 120 })
   expect(changes(entry, { ...draft, unit: "servings" })).toBeNull()
 })
+
+it("sends a different saved measure even when the count stays unchanged", () => {
+  const sizes = [
+    { name: "Tomato", grams: 120 },
+    { name: "Slice", grams: 20 },
+  ]
+  const saved = {
+    ...entry,
+    recipe: null,
+    item: { id: 5, name: "Tomatoes" },
+    measure: { serving_name: "Slice", serving_grams: 20, servings: 6, serving_sizes: sizes },
+  }
+  const edit = { ...draft, unit: "servings" as const, quantity: "6" }
+  expect(changes(saved, { ...edit, servingName: "Slice" })).toEqual({})
+  expect(changes(saved, { ...edit, servingName: "Tomato" })).toEqual({
+    servings: 6,
+    serving_name: "Tomato",
+  })
+  expect(changes(saved, { ...edit, servingName: "Unknown" })).toBeNull()
+})

@@ -5,6 +5,7 @@ import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
+import { servingWeight } from "../foods/servings"
 import { labelUnit, type Food } from "../foods/food"
 import { AmountFields } from "../diary/AmountFields"
 import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
@@ -113,7 +114,7 @@ function IngredientForm({
   const url = path + (line ? "/" + line.id : "")
   const save = useWrite(url, line ? "PATCH" : "POST", () => done(false))
   const remove = useWrite(url, "DELETE", () => done(true))
-  const grams = portionQuantity(draft, item.serving_grams)
+  const grams = portionQuantity(draft, item)
   const servings = draft.unit === "servings"
   const error =
     !draft.quantity || grams
@@ -163,19 +164,20 @@ function IngredientForm({
               editing={!!line}
               weightLabel="Ingredient weight (g)"
               pack={item.package_weight_grams}
-              serving={item.serving_grams ? item.serving_name : undefined}
-              servingGrams={item.serving_grams}
+              serving={item}
               error={error}
             />
             {servings && (
               <small role="status">
                 {grams ? (
                   <>
-                    {draft.quantity} × {item.serving_grams} g = <strong>{grams} g</strong>
+                    {draft.quantity} × {servingWeight(item, draft.servingName)} g ={" "}
+                    <strong>{grams} g</strong>
                   </>
                 ) : (
                   <>
-                    1 × {item.serving_name} = {item.serving_grams} g
+                    1 × {draft.servingName ?? item.serving_name} ={" "}
+                    {servingWeight(item, draft.servingName)} g
                   </>
                 )}
               </small>

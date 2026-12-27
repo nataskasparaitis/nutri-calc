@@ -1,3 +1,4 @@
+import type { ServingSize } from "./servings"
 import { externalImage } from "../api/external"
 import { barcodeError } from "./barcodeCheck"
 import { keys } from "../diary/model"
@@ -5,7 +6,7 @@ import { positive, decimal } from "./food"
 export function attributes(input: FormData) {
   const read = (key: string) => String(input.get(key) ?? "").trim()
   const errors: Record<string, string> = {}
-  const fields: Record<string, string | number | null> = {
+  const fields: Record<string, string | number | null | ServingSize[]> = {
     name: read("name"),
     ...(read("category") && { category: read("category") }),
     barcode: read("barcode") || null,
@@ -27,14 +28,8 @@ export function attributes(input: FormData) {
         " with up to two decimals."
     fields[key] = raw ? weight : null
   }
-  if (input.has("remove_serving")) {
-    fields.serving_name = null
-    fields.serving_grams = null
-  } else if (read("serving_name") || read("serving_grams")) {
-    fields.serving_name = read("serving_name")
-    fields.serving_grams = positive(read("serving_grams"))
-    if (!fields.serving_name) errors.serving_name = "Name this serving."
-    if (!fields.serving_grams) errors.serving_grams = "Enter a positive weight in grams."
+  if (input.has("remove_serving") || input.has("serving_name")) {
+    fields.serving_sizes = readSizes(input, errors)
   }
   const volume = read("label_unit") === "ml"
   for (const k of keys) {
@@ -48,4 +43,23 @@ export function attributes(input: FormData) {
     fields[key] = value
   }
   return { errors, fields }
+}
+
+function readSizes(input: FormData, errors: Record<string, string>) {
+  const names = input.getAll("serving_name").map((value) => String(value).trim())
+  const weights = input.getAll("serving_grams")
+  const seen = new Set<string>()
+  const sizes: ServingSize[] = []
+  names.forEach((name, index) => {
+    const value = String(weights[index] ?? "").trim()
+    if (names.length === 1 && !name && !value) return
+    const grams = positive(value)
+    if (!name) errors["serving_name_" + index] = "Name this serving."
+    else if (seen.has(name.toLowerCase()))
+      errors["serving_name_" + index] = "Use a different name for each serving."
+    if (!grams) errors["serving_grams_" + index] = "Enter a positive weight in grams."
+    if (name && grams) sizes.push({ name, grams })
+    seen.add(name.toLowerCase())
+  })
+  return sizes
 }

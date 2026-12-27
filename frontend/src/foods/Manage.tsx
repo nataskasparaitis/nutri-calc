@@ -1,3 +1,4 @@
+import { ServingFields } from "./ServingFields"
 import { foodCategories } from "./categories"
 import { Pencil, Archive, Tags } from "lucide-react"
 import { StoreEditor } from "../prices/StoreEditor"
@@ -17,8 +18,6 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const draft: Partial<Food> | undefined =
     !food && state?.owner === user.id ? state.draft : undefined
   const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? draft ?? {}))
-  const [remove, setRemove] = useState(false)
-  const hasServing = Boolean(food?.serving_name)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
   const saved = useRef(false)
@@ -28,7 +27,14 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     food ? "PATCH" : "POST",
     ({ item }) => {
       saved.current = true
-      void cache.invalidateQueries()
+      // Reopening the editor immediately must use the saved sizes, even during a list refresh.
+      const key = [user.id, "items/" + item.id]
+      void cache.cancelQueries({ queryKey: key, exact: true })
+      cache.setQueryData(key, { item })
+      void cache.invalidateQueries({
+        queryKey: [user.id],
+        predicate: (query) => query.queryKey[1] !== key[1],
+      })
       go("/" + item.id + "/manage")
     },
   )
@@ -43,7 +49,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     setErrors(errors)
     if (!Object.keys(errors).length) request.mutate(fields)
   }
-  function props(key: Exclude<keyof Food, "nutrition_estimate">) {
+  function props(key: Exclude<keyof Food, "nutrition_estimate" | "serving_sizes">) {
     return {
       name: key,
       defaultValue: food?.[key] ?? draft?.[key] ?? "",
@@ -123,60 +129,14 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         ))}
       </div>
       {unit === "g" ? (
-        <>
-          <div>
-            <h2>Serving size{!hasServing && " (optional)"}</h2>
-            {hasServing ? (
-              <p className="small">
-                <strong>
-                  Saved serving · {food?.serving_name} · {food?.serving_grams} g
-                </strong>
-              </p>
-            ) : (
-              <p className="muted small">
-                A serving lets you log food by count. If one slice of bread weighs 40 g, logging 2
-                slices adds 80 g to your diary.
-              </p>
-            )}
-            <p className="muted small">
-              {hasServing
-                ? "Keep both fields filled in or remove the serving to log by grams only."
-                : "Fill in both fields or leave both blank to log by grams only."}
-            </p>
-          </div>
-          {hasServing && (
-            <label className="row">
-              <input
-                type="checkbox"
-                className="use-label"
-                name="remove_serving"
-                checked={remove}
-                onChange={(event) => setRemove(event.target.checked)}
-              />
-              Remove serving
-            </label>
-          )}
-          <div className="pair">
-            <Field
-              label="Serving name"
-              hint="What you count, such as a slice, egg or bar."
-              placeholder="e.g. Slice"
-              disabled={remove}
-              required={hasServing && !remove}
-              maxLength={60}
-              {...props("serving_name")}
-            />
-            <Field
-              label="Serving weight (g)"
-              hint="Grams in one serving. If the label only lists ml, weigh one serving on a scale."
-              placeholder="e.g. 40"
-              disabled={remove}
-              required={hasServing && !remove}
-              inputMode="decimal"
-              {...props("serving_grams")}
-            />
-          </div>
-        </>
+        <ServingFields
+          food={food ?? draft}
+          errors={errors}
+          changed={() => {
+            setDirty(true)
+            setErrors({})
+          }}
+        />
       ) : (
         <p className="muted small">
           Log this food in millilitres. Gram-based recipes need both the weight and volume of the
