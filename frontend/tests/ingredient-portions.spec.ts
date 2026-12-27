@@ -1,0 +1,138 @@
+import { test, expect, type Page } from "@playwright/test"
+import { isolated, login, logout, register, bread, oats } from "./helpers"
+
+async function createRecipe(page: Page) {
+  await page.goto("/recipes")
+  await register(page)
+  await page.getByRole("button", { name: "New recipe" }).click()
+  await page.getByLabel("Recipe name").fill("Toast")
+  await page.getByRole("button", { name: "Create recipe" }).click()
+  await page.getByRole("button", { name: "Add ingredient" }).click()
+}
+
+async function addFood(page: Page, name: string, label: Record<string, number | string>) {
+  await isolated(page)
+  await page.goto("/foods")
+  await login(page)
+  const created = await page.request.post("/api/v1/items", {
+    headers: { "X-Nutri-Client": "web", Origin: new URL(page.url()).origin },
+    data: { name, ...label },
+  })
+  expect(created.ok()).toBe(true)
+  const { item } = await created.json()
+  await logout(page)
+  return item.id as number
+}
+
+test("add pack fractions and edit them as slices with exact saved nutrition", async ({
+  page,
+}, info) => {
+  const name = "Seeded toast " + info.project.name
+  const itemId = await addFood(page, name, {
+    package_weight_grams: 400,
+    serving_name: "Slice",
+    serving_grams: 25,
+    calories_per_100g: 200,
+  })
+  await createRecipe(page)
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const weight = page.getByLabel("Ingredient weight (g)")
+  const measure = page.getByLabel("Measure", { exact: true })
+  const shares = page.getByRole("group", { name: "Share of pack" })
+  const pressed = shares.getByRole("button", { pressed: true })
+  const save = button("Save ingredient")
+  await expect(weight).toHaveValue("100")
+  await expect(pressed).toHaveCount(0)
+  await button("Quarter pack, 100 g").click()
+  await expect(pressed).toHaveText("¼")
+  await button("Quarter pack, 100 g").click()
+  await expect(pressed).toHaveCount(0)
+  await button("Whole pack, 400 g").click()
+  await expect(weight).toHaveValue("400")
+  await button("Three quarters of a pack, 300 g").click()
+  await expect(weight).toHaveValue("300")
+  await button("Half pack, 200 g").click()
+  await expect(weight).toHaveValue("200")
+  const add = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/recipe_items"))
+  await save.click()
+  expect((await add).postDataJSON()).toEqual({ item_id: itemId, grams: 200 })
+  await expect(page.getByText("400 kcal", { exact: true })).toBeVisible()
+  await page.reload()
+  await button("Edit " + name).click()
+  await expect(pressed).toHaveText("½")
+  await measure.selectOption({ label: "Slice" })
+  const count = page.getByLabel("Number of servings")
+  await expect(count).toHaveValue("8")
+  await expect(shares).toHaveCount(0)
+  await expect(save).toBeDisabled()
+  await page.getByLabel("Choose serving count").selectOption("2.5")
+  await expect(count).toHaveValue("2.5")
+  await expect(page.getByRole("dialog")).toContainText("2.5 × 25 g = 62.5 g")
+  await count.fill("0")
+  await expect(save).toBeDisabled()
+  await count.fill("5000")
+  await expect(save).toBeDisabled()
+  await count.fill("1,25")
+  await expect(page.getByRole("dialog")).toContainText("31.25 g")
+  await measure.selectOption("grams")
+  await expect(weight).toHaveValue("31.25")
+  await measure.selectOption("servings")
+  const edit = page.waitForRequest(
+    (r) => r.method() === "PATCH" && r.url().includes("/recipe_items/"),
+  )
+  await save.click()
+  expect((await edit).postDataJSON()).toEqual({ grams: 31.25 })
+  await expect(page.getByText("62.5 kcal", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.locator(".recipe-ingredient")).toContainText("31.25 g")
+})
+
+test("show only the measures available for each new ingredient", async ({ page }) => {
+  await isolated(page)
+  await createRecipe(page)
+  await bread(page)
+  const group = page.getByRole("group", { name: "Share of pack" })
+  const measure = page.getByLabel("Measure", { exact: true })
+  await expect(group).toHaveCount(0)
+  await measure.selectOption("servings")
+  await expect(page.getByLabel("Number of servings")).toHaveValue("1")
+  await page.getByLabel("Choose serving count").selectOption("2")
+  await page.getByRole("button", { name: "Save ingredient" }).click()
+  await expect(page.locator(".recipe-ingredient")).toContainText("80 g")
+  await page.getByRole("button", { name: "Add ingredient" }).click()
+  await oats(page)
+  await expect(measure).toHaveCount(0)
+  await group.getByRole("button", { name: "Quarter pack, 187.5 g" }).click()
+  const weight = page.getByLabel("Ingredient weight (g)")
+  await expect(weight).toHaveValue("187.5")
+  await weight.fill("22,65")
+  await expect(group.getByRole("button", { pressed: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Save ingredient" }).click()
+  await expect(page.locator(".recipe-ingredient").filter({ hasText: "Avižiniai" })).toContainText(
+    "22.65 g",
+  )
+})
+
+test("a volume-only pack keeps manual grams without guessing a weight", async ({ page }, info) => {
+  const name = "Apple drink " + info.project.name
+  await addFood(page, name, { package_volume_ml: 500 })
+  await createRecipe(page)
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  const weight = page.getByLabel("Ingredient weight (g)")
+  await expect(weight).toBeVisible()
+  await expect(page.getByText(/This label uses millilitres/)).toBeVisible()
+  await expect(page.getByRole("group", { name: "Share of pack" })).toHaveCount(0)
+  await expect(page.getByLabel("Measure", { exact: true })).toHaveCount(0)
+  const save = page.getByRole("button", { name: "Save ingredient" })
+  await weight.fill("0")
+  await expect(save).toBeDisabled()
+  await weight.fill("1.234")
+  await expect(save).toBeDisabled()
+  await weight.fill("98,5")
+  await save.click()
+  await expect(page.locator(".recipe-ingredient")).toContainText("98.5 g")
+})
