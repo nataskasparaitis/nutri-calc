@@ -154,6 +154,23 @@ Set `ADMIN_EMAIL` in your shell to the address of an existing administrator. Run
 
 The default preview writes progress records only. Set `APPLY=1` for the command that should publish, then unset it. A new run discovers additions and skips existing store codes. Unknown nutrition stays blank. Uncertain matches are held for review.
 
+Imports remember a linked product by its store and listing ID, including listings
+moved during duplicate cleanup. For a new ID, a verified barcode takes priority.
+Otherwise the importer compares the food name and its confirmed shop names,
+including spelling variants such as `lyd. sūrelis` and `lydytas sūrelis`. A link
+requires one active match, equivalent wording, the same measured pack and count,
+and matching calories plus at least two macronutrients on the same label basis.
+Every shared nutrient must agree. Linking adds the listing and its price while
+preserving the existing food.
+
+Close wording or a shared photo URL can support a review. Different products
+can share a photo or nutrition panel. The importer never downloads photos for
+comparison or combines two existing foods. Open **View listings** to find
+held products. For a supported product URL, use the manual import preview to
+inspect candidate foods and choose whether to link or create a separate food.
+Preview runs compare against saved foods and cannot see new foods from another
+preview that has yet to be applied.
+
 Use `bin/rails "catalog:pause[42]"`, `bin/rails "catalog:resume[42]"` or `bin/rails "catalog:cancel[42]"` with the run ID from status. Resume keeps the original preview or publish mode. Completed listings survive a restart. Incomplete discovery may re-read indexes. The database ignores repeated listing IDs. Paused jobs reserve their store until resumed or cancelled. A worker silent for ten minutes can be reclaimed.
 
 Use `bin/rails "catalog:refresh_prices[barbora]"` for new price observations and `bin/rails "catalog:refresh_products[rimi]"` for nutrition, images and missing package information. Omit the store to check all enabled national sources. Both accept the same `ADMIN_EMAIL` and `APPLY` settings. Product updates preserve manually entered values. Older items without an import baseline only gain missing information. Changed identities and packages require review. Existing offers stay in price history. Removed products and offers missing from a current flyer appear as unavailable. Temporary download failures can be retried.

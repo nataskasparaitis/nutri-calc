@@ -14,6 +14,18 @@ RSpec.describe "Private import previews" do
     json.dig("import", "id")
   end
 
+  it "suggests a confirmed alias from the catalog without selecting or publishing it" do
+    food = create(:item, name: "Cheese sticks", package_weight_grams: 100)
+    create(:store_item, item: food, original_name: "PIK-NIK sūrio lazdelės, 100g")
+    allow(Retail::Rimi).to receive(:read).and_return(
+      { name: "Lazdelės sūrio Piknik, 100 g", package_weight_grams: 100, external_id: "150511" }
+    )
+    expect { RetailPreviewJob.perform_now(start(product_url)) }.not_to change(StoreItem, :count)
+    evidence = ImportRow.last.evidence
+    expect(evidence.fetch("matched_id")).to be_nil
+    expect(evidence.fetch("candidates").first.fetch("id")).to eq(food.id)
+  end
+
   it "previews five saved breads, retries only failures and never publishes" do
     ids = %w[150511 285343 299861 4002308 928472]
     allow_any_instance_of(Retail::Discover).to receive(:call).and_return(urls: ids.map { |i| product_url(i) }, complete: false)

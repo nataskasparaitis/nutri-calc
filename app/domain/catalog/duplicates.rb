@@ -1,52 +1,102 @@
 # frozen_string_literal: true
 
-# Keep one incremental index per import. Re-read candidates before trusting them
-# because a moderator may edit or retire foods while a run is in progress.
+# Each worker keeps an incremental shortlist. Always check the current food and
+# its confirmed shop names again before trusting an index hit.
 class Catalog::Duplicates
-  CORE = %i[calories_per_100g protein_per_100g fat_per_100g carbohydrate_per_100g].freeze
-
   def initialize
-    @keys = Hash.new { |hash, key| hash[key] = [] }
-    @cursor = 0
+    @index = Hash.new { |hash, key| hash[key] = [] }
+    @item_cursor = @listing_cursor = 0
   end
 
   def report
-    load_new
-    groups = @keys.values.select { |ids| ids.size > 1 }
-    items = Item.active.where(id: groups.flatten).index_by(&:id)
-    groups.filter_map do |ids|
+    groups = Hash.new { |hash, key| hash[key] = [] }
+    Item.order(:id).pluck(:id, :name, *HasPackage::FIELDS).each do |id, name, *sizes|
+      key = Catalog::ProductName.new(name, HasPackage::FIELDS.zip(sizes).to_h)
+      groups[[ key.words, key.pack ]] << id
+    end
+    duplicates = groups.values.select { |ids| ids.size > 1 }
+    items = Item.active.where(id: duplicates.flatten).index_by(&:id)
+    duplicates.filter_map do |ids|
       matches = items.values_at(*ids).compact
       next unless matches.size > 1
 
-      fields = Item::NUTRIENTS.select { |field| matches.map(&field).compact.uniq.size > 1 }
+      fields = Item::LABEL_FIELDS.select { |field| matches.map(&field).compact.uniq.size > 1 }
       { items: matches.map { |i| { id: i.id, name: i.name } }, differences: fields }
     end
   end
 
-  # A nonempty, uncertain match must be held instead of creating another item.
-  def candidates(data)
+  def candidates(data, store_id: nil)
     load_new
-    key = Retail::ProductKey.for(data.fetch(:name), data)
-    Item.where(id: @keys.fetch(key, [])).select do |item|
-      Retail::ProductKey.for(item.name, item.package_attributes) == key
+    key = Catalog::ProductName.new(data.fetch(:name), data)
+    hits = keys(key).flat_map { |token| @index.fetch(token, []) }.uniq
+    ids = hits.filter_map { |id, name| id if key.similarity(name) }
+    matches = Item.where(id: ids.uniq).preload(:store_items).select do |item|
+      self.class.names(item).any? { |name| candidate?(key.similarity(name), item, data, store_id) }
+    end
+    # A merged food can have both a retired row and a live shop alias.
+    # Retired rows alone still hold the import to avoid recreating them.
+    matches.reject(&:deleted_at).presence || matches
+  end
+
+  def self.names(item)
+    [ item.name, *item.store_items.map(&:original_name) ].uniq.map do |name|
+      Catalog::ProductName.new(name, item.package_attributes)
     end
   end
 
   def self.compatible?(item, data)
-    return false if item.deleted_at || item.nutrition_estimate || item.package_attributes.empty?
-    return false unless Retail::ProductKey.for(item.name, item.package_attributes) == Retail::ProductKey.for(data.fetch(:name), data)
+    return false if item.deleted_at || item.nutrition_estimate
+    return false unless item.package_weight_grams || item.package_volume_ml
     return false if data[:barcode] && data[:barcode].rjust(14, "0") != item.gtin
 
-    shared = Item::NUTRIENTS.select { |field| data[field] && item[field] }
-    (shared & CORE).size >= 3 && shared.all? { |field| data[field].to_d == item[field] }
+    key = Catalog::ProductName.new(data.fetch(:name), data)
+    return false unless key.specific?
+
+    labels = names(item)
+    return false unless key.variants == labels.first.variants
+    return false unless labels.any? { |name| key.equivalent?(name) }
+
+    Catalog::DuplicateLabel.new(item, data).agree?
   end
 
   private
 
+  def candidate?(similarity, item, data, store_id)
+    return false unless similarity
+    return true if %i[exact close].include?(similarity)
+    return false if item.store_items.any? { |listing| listing.store_id == store_id }
+
+    similarity == :extended || corroborated?(item, data)
+  end
+
+  def corroborated?(item, data)
+    (data[:image_url].present? && data[:image_url] == item.image_url) || Catalog::DuplicateLabel.new(item, data).close?
+  end
+
+  def keys(name)
+    tokens = name.terms.presence || name.words
+    keys = tokens.map { |word| [ name.pack, word ] }
+    keys << name.printed if name.printed
+    keys
+  end
+
+  def add(id, name, sizes)
+    key = Catalog::ProductName.new(name, HasPackage::FIELDS.zip(sizes).to_h)
+    entry = [ id, key ]
+    keys(key).each { |token| @index[token] << entry }
+  end
+
   def load_new
-    Item.where("id > ?", @cursor).order(:id).pluck(:id, :name, *HasPackage::FIELDS).each do |id, name, *sizes|
-      @keys[Retail::ProductKey.for(name, HasPackage::FIELDS.zip(sizes).to_h)] << id
-      @cursor = id
+    Item.where("id > ?", @item_cursor).order(:id).pluck(:id, :name, *HasPackage::FIELDS).each do |id, name, *sizes|
+      add(id, name, sizes)
+      @item_cursor = id
     end
+
+    fields = HasPackage::FIELDS.map { |field| Item.arel_table[field] }
+    StoreItem.joins(:item).where("store_items.id > ?", @listing_cursor).order(:id)
+      .pluck(:id, :item_id, :original_name, "items.name", *fields).each do |id, item_id, name, title, *sizes|
+        add(item_id, name, sizes) unless name == title
+        @listing_cursor = id
+      end
   end
 end

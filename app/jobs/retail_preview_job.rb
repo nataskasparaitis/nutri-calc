@@ -79,7 +79,8 @@ class RetailPreviewJob < ApplicationJob
   end
 
   def save_preview(batch, row, data)
-    evidence = Retail::Match.new(batch.store, data).call
+    @duplicates ||= Catalog::Duplicates.new
+    evidence = Retail::Match.new(batch.store, data).call(duplicates: @duplicates)
     row.update!(proposal: data, state: "preview", evidence: evidence)
   end
 end

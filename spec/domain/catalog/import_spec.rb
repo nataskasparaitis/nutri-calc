@@ -54,6 +54,7 @@ RSpec.describe Catalog::Importer do
     item = create(:item, barcode: "4006381333931", package_weight_grams: 500)
     expect(publish(record.merge(barcode: "bad"))).to eq("review")
     expect(publish(record.merge(barcode: item.barcode, package_weight_grams: 10))).to eq("review")
+    expect(publish(record.except(:package_weight_grams).merge(barcode: item.barcode, package_volume_ml: 500))).to eq("review")
     expect(publish(record.merge(barcode: item.barcode))).to eq("linked")
   end
 
@@ -70,6 +71,18 @@ RSpec.describe Catalog::Importer do
   it "honors prior listing decisions" do
     ListingReview.create!(store: store, external_id: "123", decision: "reject")
     expect(publish(record)).to eq("review")
+  end
+
+  it "keeps the shop name for uncertain sitemap matches across a resume" do
+    create(:item, name: "Ruginė duona, 0,5 kg", package_weight_grams: 500)
+    batch.update!(discovered: true)
+    entry = batch.entries.create!(external_id: "123", payload: { external_id: "123", url: record[:source_url] })
+    batch.pause!
+    batch.resume!
+    allow(Retail::Rimi).to receive(:read).and_return(record)
+    expect { Catalog::Launch.perform(batch.id) }.not_to change(StoreItem, :count)
+    expect(entry.reload.outcome).to eq("review")
+    expect(entry.payload).to include("name" => record[:name], "url" => record[:source_url])
   end
 
   it "imports live flyer offers only, appending net weight and cleaning markers" do
