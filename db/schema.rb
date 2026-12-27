@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_121000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_130000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -263,6 +263,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_121000) do
     t.index ["item_id"], name: "index_nutrition_matches_on_item_id"
     t.index ["reviewer_id"], name: "index_nutrition_matches_on_reviewer_id"
     t.index ["state", "id"], name: "index_nutrition_matches_on_state_and_id"
+  end
+
+  create_table "photo_index_failures", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "url_key", limit: 64, null: false
+    t.string "source", null: false
+    t.index ["url_key"], name: "index_photo_index_failures_on_url_key", unique: true
+  end
+
+  create_table "photo_index_runs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "state", default: "completed", null: false
+    t.string "lease"
+    t.boolean "retrying", default: false, null: false
+    t.json "stores", null: false
+    t.integer "unsupported", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "price_notifications", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

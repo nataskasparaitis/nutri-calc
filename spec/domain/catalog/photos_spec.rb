@@ -68,7 +68,7 @@ RSpec.describe Catalog::Photos do
 
   it "leaves repeated failures pending for a restart" do
     allow_any_instance_of(Retail::Client).to receive(:download).and_raise(Retail::Client::Failure)
-    worker = Catalog::PhotoIndex.new("cdn.barbora.lt", [ url ] * 9)
+    worker = Catalog::PhotoWorker.new("cdn.barbora.lt", [ url ] * 9, instance_double(Catalog::PhotoProgress, record: nil))
     expect { worker.run }.to output(/"failed":8,"remaining":1/).to_stdout
   end
 end

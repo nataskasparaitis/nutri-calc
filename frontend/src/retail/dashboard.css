@@ -139,7 +139,55 @@
 .catalog-entry small {
   flex-shrink: 0;
 }
+.photo-index h3 svg {
+  color: var(--green);
+}
+.photo-index .catalog-state.paused {
+  text-transform: none;
+}
+.photo-counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  margin: 0.35rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.photo-counts dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.photo-counts dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.18rem;
+}
+.photo-failed {
+  color: #924809;
+}
+.photo-stores {
+  border-top: 1px solid var(--line);
+}
+.photo-stores summary {
+  color: var(--green-dark);
+  line-height: 2rem;
+}
+.photo-store {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.12rem 1rem;
+  font-size: 0.94rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.photo-store small {
+  width: 100%;
+}
 @media (width < 52rem) {
+  .catalog-history:has(.photo-index) {
+    grid-row: 1;
+  }
   .catalog-layout {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -14,5 +14,10 @@ tests {
   test("List catalog runs", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().runs).to.be.an("array");
+    const photos = res.getBody().photo_index;
+    if (photos !== null) {
+      expect(photos.stores).to.be.an("array");
+      expect(photos).not.to.have.property("lease");
+    }
   });
 }

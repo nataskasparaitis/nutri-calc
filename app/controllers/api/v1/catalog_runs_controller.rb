@@ -11,7 +11,19 @@ class Api::V1::CatalogRunsController < Api::V1::CatalogController
     scope = CatalogRun.includes(:store).order(id: :desc)
     active = scope.where(state: %w[queued running paused])
     recent = scope.where(state: %w[completed cancelled]).limit(12)
-    respond({ runs: (active + recent).map(&:details), pending_nutrition: NutritionMatch.pending.count })
+    respond({ runs: (active + recent).map(&:details), pending_nutrition: NutritionMatch.pending.count,
+      photo_index: PhotoIndexRun.current&.details })
+  end
+
+  def retry_photos
+    run = PhotoIndexRun.current
+    raise PhotoIndexRun::Busy unless run
+
+    token = run.queue!
+    PhotoIndexRetryJob.perform_later(token, Current.user.id)
+    respond({ photo_index: run.details }, status: :accepted)
+  rescue PhotoIndexRun::Busy
+    render_validation_error(base: "No photos are ready to retry. Check the latest indexing progress.")
   end
 
   def show

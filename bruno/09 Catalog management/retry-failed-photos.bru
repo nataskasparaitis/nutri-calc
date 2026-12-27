@@ -1,0 +1,29 @@
+meta {
+  name: Retry failed photos
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/catalog_runs/retry_photos
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("retryFailedPhotos") !== "yes") {
+    bru.runner.skipRequest();
+  }
+}
+
+tests {
+  test("Queue a retry of the failed photos only", function () {
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getBody().photo_index.state).to.equal("queued");
+    expect(res.getBody().photo_index.retrying).to.equal(true);
+  });
+}

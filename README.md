@@ -185,6 +185,18 @@ URLs and retries failures. A retailer refusal or eight consecutive failures stop
 that host for the run. Wait for access to recover before retrying. This task only
 writes the photo cache. It never changes foods, prices or store links.
 
+Admins can follow the latest run in **Catalog dashboard → Photo indexing**.
+The dashboard refreshes every five seconds. Checked photos include failures.
+Expand **By store** to see which sources still have work or refused requests.
+The time estimate follows the slowest active store after its first ten checks.
+
+After the run stops, **Retry failed photos** queues one background pass over
+the failed URL keys. Keep the job worker running. Retired foods and replaced
+links drop out of the retry list, and cached photos need no download. Wait
+for a refusing store to recover before retrying. Unattempted photos are separate
+from failures. Run the same command with `APPLY=1` to cover those as well.
+The dashboard marks a worker as interrupted after ten minutes without progress.
+
 The worker accepts approved HTTPS product paths, decodes a bounded first frame,
 trims the white border and stores a 770-byte fingerprint of the shape and colours.
 Original photos are discarded. A changed URL uses a new cache key. Replacing the

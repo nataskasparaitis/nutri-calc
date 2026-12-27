@@ -8,6 +8,7 @@ import { useAccount } from "../auth/session"
 import { Button, Loading } from "../ui/controls"
 import { RunForm } from "./RunForm"
 import { RunCard } from "./RunCard"
+import { PhotoIndexCard, type PhotoIndex } from "./PhotoIndexCard"
 import { Duplicates } from "./CatalogReports"
 import { open, type Run } from "./catalog"
 import "./dashboard.css"
@@ -24,15 +25,14 @@ export function Dashboard() {
 function Runs({ review }: { review: () => void }) {
   const [audit, setAudit] = useState(false)
   const { id } = useAccount()
-  const result = useRead<{ runs: Run[]; pending_nutrition?: number }>(
-    id,
-    "catalog_runs",
-    true,
-    0,
-    5000,
-  )
-  const refresh = () => void result.refetch()
+  const result = useRead<{
+    runs: Run[]
+    pending_nutrition?: number
+    photo_index?: PhotoIndex | null
+  }>(id, "catalog_runs", true, 0, 5000)
+  const refresh = () => result.refetch()
   const runs = result.data?.runs ?? []
+  const photos = result.data?.photo_index
   const current = runs.filter(open)
   const past = runs.filter((r) => !open(r))
   const tools = (
@@ -52,10 +52,10 @@ function Runs({ review }: { review: () => void }) {
   const history = (
     <div key="history" className="stack catalog-history">
       <div className="row wrap spread">
-        <h2>Open runs ({current.length})</h2>
+        <h2>{photos ? "Catalog activity" : `Open runs (${current.length})`}</h2>
         <small>Updates every 5 seconds</small>
       </div>
-      {current.length === 0 && (
+      {current.length === 0 && !photos && (
         <div className="card catalog-idle">
           <ListChecks size={22} />
           No open runs
@@ -64,6 +64,7 @@ function Runs({ review }: { review: () => void }) {
       {current.map((r) => (
         <RunCard key={r.id} run={r} refresh={refresh} />
       ))}
+      {photos && <PhotoIndexCard index={photos} refresh={refresh} />}
     </div>
   )
   return (
