@@ -97,3 +97,96 @@ test("an uncertain deletion checks the diary before another attempt", async ({ p
   await expect(row).toBeVisible()
   expect(count).toBe(1)
 })
+
+test("move a portion to an empty meal and undo it without changing nutrition", async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  const row = page.locator("a.log")
+  const lunch = page.locator('[data-meal="lunch"]')
+  const dinner = page.locator('[data-meal="dinner"]')
+  const handle = row.getByText(/Ruginė/)
+  const href = await row.getAttribute("href")
+  if (!href) throw Error("Missing entry link")
+  await page.locator(".meals").evaluate((node) => node.scrollIntoView({ block: "start" }))
+  const patch = page.waitForRequest(
+    (r) => r.method() === "PATCH" && r.url().includes("/food_log_entries/"),
+  )
+  if (!isMobile) {
+    await handle.dragTo(dinner)
+  } else {
+    const from = await handle.boundingBox()
+    const to = await dinner.boundingBox()
+    if (!from || !to) throw Error("Meal is missing")
+    const start = { x: from.x + 10, y: from.y + 10 },
+      end = { x: to.x + 105, y: to.y + 28 }
+    const session = browserName === "chromium" ? await page.context().newCDPSession(page) : null
+    async function send(
+      type: "touchStart" | "touchMove" | "touchEnd",
+      point: { x: number; y: number },
+    ) {
+      if (session) {
+        await session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: type === "touchEnd" ? [] : [point],
+        })
+      } else {
+        await row.evaluate(
+          (node, { type, point }) => {
+            const touch = { clientX: point.x, clientY: point.y }
+            const event = new Event(type.toLowerCase(), { bubbles: true, cancelable: true })
+            Object.assign(event, {
+              touches: type === "touchEnd" ? [] : [touch],
+              changedTouches: [touch],
+            })
+            node.dispatchEvent(event)
+          },
+          { type, point },
+        )
+      }
+    }
+    await send("touchStart", start)
+    await expect(page.locator(".drag-label")).toBeVisible()
+    await send("touchMove", end)
+    await expect(dinner).toHaveAttribute("data-drop", "target")
+    await send("touchEnd", end)
+  }
+  expect((await patch).postDataJSON()).toEqual({ meal: "dinner" })
+  await expect(dinner.locator("a.log")).toHaveAttribute("href", href)
+  await expect(dinner).toContainText("220 kcal")
+  await expect(lunch).toContainText("Nothing logged")
+  await page.getByRole("button", { name: "Undo", exact: true }).click()
+  await expect(lunch.locator("a.log")).toContainText("100 g")
+  await page.reload()
+  await expect(lunch.locator("a.log")).toContainText("220 kcal")
+  await expect(page.getByText("1 logged")).toBeVisible()
+})
+
+test("cancel while dragging and recover from a failed move", async ({ page }) => {
+  const row = page.locator("a.log")
+  const dinner = page.locator('[data-meal="dinner"]')
+  const lunch = page.locator('[data-meal="lunch"]')
+  let attempts = 0
+  await page.route("**/food_log_entries/*", (route) => {
+    if (route.request().method() !== "PATCH") return route.continue()
+    attempts++
+    return route.fulfill({ status: 403, json: {} })
+  })
+  await page.locator(".meals").evaluate((node) => node.scrollIntoView({ block: "start" }))
+  await row.hover()
+  await page.mouse.down()
+  await dinner.hover()
+  await expect(dinner).toHaveAttribute("data-drop", "target")
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  await expect(page.locator(".drag-label")).toBeHidden()
+  await expect(row).toBeVisible()
+  await row.dragTo(lunch)
+  await expect(row).toBeVisible()
+  await row.dragTo(dinner)
+  await expect(page.getByRole("alert")).toContainText("permission")
+  await expect(lunch.locator("a.log")).toContainText("220 kcal")
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0)
+  expect(attempts).toBe(1)
+})
