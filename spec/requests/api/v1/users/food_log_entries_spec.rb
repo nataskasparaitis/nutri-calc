@@ -138,10 +138,14 @@ RSpec.describe "Api::V1::Users::FoodLogEntries" do
 
     it "shows the original portion even after the item is removed from the catalog" do
       log_in
-      entry.item.update!(deleted_at: Time.current)
+      original = entry.item.calories_per_100g
+      entry.item.update!(deleted_at: Time.current, calories_per_100g: 904)
       get api_v1_user_food_log_entry_path(user, entry)
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.dig("food_log_entry", "item", "id")).to eq(entry.item_id)
+      basis = response.parsed_body.dig("food_log_entry", "basis")
+      expect(basis.fetch("weight")).to eq(100)
+      expect(basis.dig("totals", "calories")).to eq(original)
     end
 
     it "keeps the recipe name available after soft deletion" do

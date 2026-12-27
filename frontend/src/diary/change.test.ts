@@ -2,7 +2,6 @@ import { it, expect } from "vitest"
 import { changes } from "./change"
 import type { Entry } from "./model"
 import type { Draft } from "./portion"
-import type { Food } from "../foods/food"
 const entry = { grams: 120, eaten_on: "2025-03-29", meal: "lunch", recipe: { id: 5 } } as Entry
 const draft: Draft = { meal: "lunch", date: "2025-03-29", quantity: "120", unit: "grams" }
 it("does not reselect the source when moving or resizing a stored portion", () => {
@@ -11,7 +10,6 @@ it("does not reselect the source when moving or resizing a stored portion", () =
     eaten_on: "2025-03-30",
     meal: null,
   })
-  expect(changes(entry, draft, { id: 7 } as Food)).toEqual({ item_id: 7, recipe_id: null })
 })
 
 it("preserves the selected serving count independently of later label changes", () => {

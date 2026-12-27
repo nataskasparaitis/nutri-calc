@@ -1,0 +1,42 @@
+.portion-editor.narrow {
+  max-width: 39rem;
+  gap: 0.9rem;
+}
+.portion-editor form .btn[type="submit"] {
+  width: 100%;
+}
+.portion-editor .entry-heading :is(.food-photo, .recipe-photo) {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.entry-heading h2 {
+  font-size: clamp(1.05rem, 3vw, 1.3rem);
+  overflow-wrap: anywhere;
+}
+.entry-tools {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  gap: 0.5rem;
+}
+.entry-tools .btn,
+.portion-editor .change-day {
+  padding-inline: 0.5rem;
+}
+.portion-editor .change-day {
+  align-self: end;
+}
+.btn.remove-entry {
+  background: #ffe9e6;
+  color: var(--red);
+}
+.btn.remove-entry:is(:hover, :focus-visible):enabled {
+  background: var(--red);
+  color: white;
+}
+@media (max-width: 24rem) {
+  .entry-tools .btn {
+    flex: 1 1 8rem;
+    font-size: 0.875rem;
+    padding-inline: 0.25rem;
+  }
+}
