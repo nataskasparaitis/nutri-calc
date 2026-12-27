@@ -61,8 +61,11 @@ async function setup(page: Page) {
   await mock("grocery_lists/1", { list: { id: 1, name: "Weekend shopping", user_id: 1 } })
   await mock("grocery_lists/1/grocery_items?*", {
     items: basket.lines.map((l) => ({ ...l, purchased: false, linked_name: l.name })),
-    pagination: { total_pages: 1 },
+    remaining: basket.lines.length,
+    checkout: { count: 0, revision: "no-checked-items" },
+    pagination: { total_pages: 1, total_entries: basket.lines.length, current_page: 1 },
   })
+  await mock("grocery_lists/1/trips?*", { trips: [], pagination: { total_pages: 0 } })
   await mock("grocery_lists/1/basket?*", basket)
   await page.goto("/groceries/1")
   await register(page)

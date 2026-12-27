@@ -12,6 +12,7 @@ export type Line = {
   name: string
   discussion?: { count: number; preview: string | null } | null
   purchased: boolean
+  checked_by?: string | null
   needs_review: boolean
   revision: string
   package?: Pack

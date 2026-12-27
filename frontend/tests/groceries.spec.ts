@@ -187,7 +187,9 @@ test("comments on purchased groceries preserve drafts, author and check state", 
     await expect(input).toHaveValue(note)
     await send.click()
     await expect(member.getByRole("dialog").getByText(note)).toBeVisible({ timeout: 12000 })
-    await expect(member.getByText(owner.nickname)).toBeVisible()
+    await expect(
+      member.getByRole("dialog").getByText(owner.nickname, { exact: true }),
+    ).toBeVisible()
     await member.getByRole("button", { name: "Close" }).click()
     await expect(member.locator(".line-comment")).toHaveText(note, { timeout: 12000 })
     await expect(member.getByRole("checkbox", { name: "Milk" })).toBeChecked()
@@ -267,4 +269,112 @@ test("replacing 500 grams with a different product never saves 500 packs", async
   await expect(linked).toContainText("2 packs")
   await page.reload()
   await expect(linked).toContainText(/Ruginė.*2 packs/)
+})
+
+test("each shopper completes only their own items and can keep using the list", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(80000)
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    const owner = await share(page, member)
+    await addItem(page, "Milk")
+    await addItem(page, "Eggs")
+    await addItem(page, "Bread")
+    const check = (p: Page, name: string) => p.getByRole("checkbox", { name, exact: true })
+    const complete = (p: Page) => p.getByRole("button", { name: "Complete my trip · 1" })
+    await check(page, "Eggs").click()
+    await expect(check(page, "Eggs")).toBeChecked()
+    await expect(complete(page)).toBeEnabled()
+    await member.reload()
+    await expect(member.getByText("Checked by " + owner.nickname)).toBeVisible()
+    await expect(complete(member)).toHaveCount(0)
+    await check(member, "Milk").click()
+    await expect(check(member, "Milk")).toBeChecked()
+    await expect(complete(member)).toBeEnabled()
+    await page.reload()
+    await expect(check(page, "Milk")).toBeChecked()
+    await complete(page).click()
+    const history = page.getByText(owner.nickname + " bought 1 item")
+    await expect(history).toBeVisible()
+    await expect(check(page, "Eggs")).toHaveCount(0)
+    await expect(check(page, "Milk")).toBeChecked()
+    await expect(check(page, "Bread")).not.toBeChecked()
+    await expect(page.getByRole("listitem").filter({ hasText: "Eggs" })).toHaveCount(0)
+    await history.click()
+    await expect(page.locator(".trip-row li")).toHaveText("Eggs")
+    await expect(member.getByText(owner.nickname + " bought 1 item")).toBeVisible({
+      timeout: 15000,
+    })
+    await complete(member).click()
+    await expect(member.locator(".trip-row")).toHaveCount(2)
+    await page.reload()
+    await expect(page.locator(".trip-row")).toHaveCount(2)
+    await expect(check(page, "Bread")).toBeVisible()
+    await addItem(page, "Eggs")
+    await expect(check(page, "Eggs")).not.toBeChecked()
+    await expect(page.locator(".trip-row[open]")).toHaveCount(0)
+  } finally {
+    await member.close()
+  }
+})
+test("simultaneous shoppers can both complete once even when both retry", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(80000)
+  const member = await browser.newPage({ viewport: page.viewportSize() })
+  try {
+    await share(page, member)
+    await addItem(page, "Eggs")
+    await addItem(page, "Bread")
+    await addItem(page, "Milk")
+    await member.reload()
+    await Promise.all([
+      page.getByRole("checkbox", { name: "Bread" }).click(),
+      member.getByRole("checkbox", { name: "Eggs" }).click(),
+    ])
+    const readers = [page, member]
+    for (const p of readers)
+      await expect(p.getByRole("button", { name: "Complete my trip · 1" })).toBeEnabled()
+    const status = await Promise.all(
+      readers.map((p) =>
+        p.evaluate(async () => {
+          const endpoint = "/api/v1/grocery_lists/" + location.pathname.split("/").pop()
+          const headers = {
+            "X-Nutri-Client": "web",
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          }
+          const { checkout } = await fetch(endpoint + "/grocery_items", { headers }).then((r) =>
+            r.json(),
+          )
+          const submit = async () =>
+            (
+              await fetch(endpoint + "/trips", {
+                method: "POST",
+                referrerPolicy: "strict-origin",
+                headers,
+                body: JSON.stringify({ revision: checkout.revision }),
+              })
+            ).status
+          return (await Promise.all([submit(), submit()])).sort()
+        }),
+      ),
+    )
+    expect(status).toEqual([
+      [201, 409],
+      [201, 409],
+    ])
+    await page.reload()
+    await expect(page.locator(".trip-row")).toHaveCount(2)
+    await expect(page.getByRole("checkbox")).toHaveCount(1)
+    await expect(page.getByRole("checkbox", { name: "Milk" })).not.toBeChecked()
+    for (const row of await page.locator(".trip-row summary").all()) await row.click()
+    await expect(page.locator(".trip-row li")).toHaveCount(2)
+    expect((await page.locator(".trip-row li").allTextContents()).sort()).toEqual(["Bread", "Eggs"])
+  } finally {
+    await member.close()
+  }
 })

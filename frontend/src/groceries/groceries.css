@@ -102,3 +102,50 @@ dialog:has(.basket-options) {
   display: block;
   color: var(--green-dark);
 }
+
+.checked-by {
+  display: block;
+  margin-left: 2.25rem;
+}
+.checkout {
+  gap: 0.4rem;
+  text-align: center;
+}
+.trip-row {
+  border-top: 1px solid var(--line);
+  margin-top: 0.75rem;
+}
+.trip-row summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem 0 0.25rem;
+  list-style: none;
+}
+.trip-row summary::-webkit-details-marker {
+  display: none;
+}
+.trip-row summary div {
+  min-width: 0;
+}
+.trip-row summary svg {
+  flex: none;
+}
+.trip-row[open] summary svg {
+  transform: rotate(180deg);
+}
+.trip-row time {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.trip-row ul {
+  padding-left: 1.3rem;
+  margin-bottom: 0.3rem;
+}
+.trip-row li {
+  padding-block: 0.2rem;
+}

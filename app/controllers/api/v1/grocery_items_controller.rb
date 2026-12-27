@@ -2,15 +2,15 @@
 
 class Api::V1::GroceryItemsController < Api::V1::GroceryController
   def index
-    page = records(list.grocery_items.includes(:item, :alternative_group).order(:id))
+    page = records(list.grocery_items.includes(:item, :alternative_group, :checked_by).order(:id))
     summaries = GroceryComment.summaries(page[:records].map(&:id))
     items = page[:records].map { |item| item.details.merge(discussion: summaries[item.id]) }
-    respond({ items: items, pagination: page[:pagination],
+    respond({ items: items, pagination: page[:pagination], checkout: Shopping::Checkout.new(list, Current.user).summary,
               remaining: list.grocery_items.where(purchased: false).count })
   end
 
   def create
-    item = list.grocery_items.create!(name: params.expect(:name))
+    item = list.with_shopper_lock(Current.user) { list.grocery_items.create!(name: params.expect(:name)) }
     respond({ item: item.details }, status: :created)
   end
 
@@ -21,7 +21,7 @@ class Api::V1::GroceryItemsController < Api::V1::GroceryController
   def update
     if params.key?(:removed)
       removing = boolean(:removed)
-      scope = removing ? list.grocery_items : GroceryItem.where(grocery_list: list).where.not(removed_at: nil)
+      scope = removing ? list.grocery_items : GroceryItem.where(grocery_list: list, grocery_trip_id: nil).where.not(removed_at: nil)
       change_line(scope, { removed_at: removing ? Time.current : nil }, revision_required: true)
     elsif params.key?(:name)
       change_line(list.grocery_items, { name: params.expect(:name) }, revision_required: true)
@@ -40,12 +40,15 @@ class Api::V1::GroceryItemsController < Api::V1::GroceryController
   end
 
   def change_line(scope, attributes, revision_required: false)
-    GroceryItem.transaction do
+    list.with_shopper_lock(Current.user) do
       item = scope.lock.find(food_id(:id))
       if (revision_required || params.key?(:revision)) && params[:revision] != item.revision
         next head :conflict
       end
 
+      if attributes.key?(:purchased) && item.purchased != attributes[:purchased]
+        attributes[:checked_by] = attributes[:purchased] ? Current.user : nil
+      end
       item.update!(attributes)
       respond({ item: item.details })
     end

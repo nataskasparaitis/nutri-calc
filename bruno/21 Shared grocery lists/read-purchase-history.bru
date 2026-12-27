@@ -1,0 +1,18 @@
+meta {
+  name: Read purchase history
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/trips
+  body: none
+  auth: none
+}
+
+tests {
+  test("Read purchase history", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().trips[0].id).to.equal(Number(bru.getVar("tripId")));
+  });
+}

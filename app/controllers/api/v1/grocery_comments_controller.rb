@@ -7,7 +7,7 @@ class Api::V1::GroceryCommentsController < Api::V1::GroceryController
   end
 
   def create
-    comment = comments.create!(user: Current.user, body: params.expect(:body))
+    comment = list.with_shopper_lock(Current.user) { comments.create!(user: Current.user, body: params.expect(:body)) }
     respond({ comment: comment.details }, status: :created)
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -142,8 +142,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
     t.decimal "quantity", precision: 9, scale: 2
     t.string "unit"
     t.datetime "removed_at"
+    t.bigint "checked_by_id"
+    t.bigint "grocery_trip_id"
     t.index ["alternative_group_id"], name: "index_grocery_items_on_alternative_group_id"
+    t.index ["checked_by_id"], name: "index_grocery_items_on_checked_by_id"
+    t.index ["grocery_list_id", "grocery_trip_id", "checked_by_id"], name: "index_groceries_for_checkout"
     t.index ["grocery_list_id"], name: "index_grocery_items_on_grocery_list_id"
+    t.index ["grocery_trip_id"], name: "index_grocery_items_on_grocery_trip_id"
     t.index ["item_id"], name: "index_grocery_items_on_item_id"
     t.index ["removed_at"], name: "index_grocery_items_on_removed_at"
   end
@@ -165,6 +170,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
     t.index ["grocery_list_id", "user_id"], name: "index_grocery_members_on_grocery_list_id_and_user_id", unique: true
     t.index ["grocery_list_id"], name: "index_grocery_members_on_grocery_list_id"
     t.index ["user_id"], name: "index_grocery_members_on_user_id"
+  end
+
+  create_table "grocery_trips", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "grocery_list_id", null: false
+    t.bigint "buyer_id"
+    t.integer "item_count", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["buyer_id"], name: "index_grocery_trips_on_buyer_id"
+    t.index ["grocery_list_id", "id"], name: "index_grocery_trips_on_grocery_list_id_and_id"
+    t.index ["grocery_list_id"], name: "index_grocery_trips_on_grocery_list_id"
   end
 
   create_table "import_rows", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -446,10 +462,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160000) do
   add_foreign_key "grocery_comments", "users", on_delete: :cascade
   add_foreign_key "grocery_items", "alternative_groups", on_delete: :nullify
   add_foreign_key "grocery_items", "grocery_lists", on_delete: :cascade
+  add_foreign_key "grocery_items", "grocery_trips", on_delete: :cascade
   add_foreign_key "grocery_items", "items"
+  add_foreign_key "grocery_items", "users", column: "checked_by_id", on_delete: :nullify
   add_foreign_key "grocery_lists", "users", on_delete: :cascade
   add_foreign_key "grocery_members", "grocery_lists", on_delete: :cascade
   add_foreign_key "grocery_members", "users", on_delete: :cascade
+  add_foreign_key "grocery_trips", "grocery_lists", on_delete: :cascade
+  add_foreign_key "grocery_trips", "users", column: "buyer_id", on_delete: :nullify
   add_foreign_key "import_rows", "retail_imports", on_delete: :cascade
   add_foreign_key "item_prices", "store_items", on_delete: :cascade
   add_foreign_key "items", "users", column: "creator_id", name: "fk_items_creator_id", on_delete: :nullify

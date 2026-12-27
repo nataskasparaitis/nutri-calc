@@ -1,0 +1,26 @@
+meta {
+  name: Complete my trip
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{baseUrl}}/api/v1/grocery_lists/{{listId}}/trips
+  body: json
+  auth: none
+}
+
+body:json {
+  {"revision":"{{checkoutRevision}}"}
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("tripId", res.getBody().trip.id);
+}
+
+tests {
+  test("Complete my trip", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().trip.item_count).to.equal(1);
+  });
+}
