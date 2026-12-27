@@ -16,8 +16,8 @@ export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft)
   const invalid = !!batch && edits.version !== undefined && !preview
   const weight = preview?.weight_grams ?? (batch ? batchWeight(batch) : undefined)
   const current =
-    weight && draft.unit === "grams" && draft.batchQuarters
-      ? { ...draft, quantity: String(shareAmount(weight, draft.batchQuarters)) }
+    weight && draft.unit === "grams" && draft.quarters
+      ? { ...draft, quantity: String(shareAmount(weight, draft.quarters)) }
       : draft
   function change(values: Adjustments) {
     setEdits({ ...values, version: batch?.version })

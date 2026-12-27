@@ -114,8 +114,10 @@ test("recipe price follows the weighed portion and separates incomplete totals",
   page,
 }) => {
   await setup(page)
-  await expect(page.getByRole("status").filter({ hasText: "Batch · 400 g · €6.00" })).toBeVisible()
-  await page.getByRole("button", { name: "Quarter batch, 100 g" }).click()
+  const quarter = page.getByRole("button", { name: "Quarter batch, 100 g" })
+  await expect(quarter).toHaveAttribute("aria-pressed", "false")
+  await quarter.click()
+  await expect(quarter).toHaveAttribute("aria-pressed", "true")
   await expect(page.getByText("Your 100 g · €1.50")).toBeVisible()
   await expect(page.getByText("Batch · 400 g · €6.00")).toBeVisible()
   await page.getByLabel("Portion (g)", { exact: true }).fill("200")

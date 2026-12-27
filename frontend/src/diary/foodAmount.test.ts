@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { foodNutrition, type Food } from "../foods/food"
-import { foodAmount, portionShares } from "./portion"
+import { foodAmount, portionShares, servingAmount } from "./portion"
 
 const pizza = {
   package_weight_grams: 370,
@@ -11,10 +11,10 @@ const pizza = {
   carbohydrate_per_100g: 0,
 } as Food
 
-it("keeps the correct package shortcuts without selecting an amount", () => {
-  expect(foodAmount(pizza)).toEqual({ unit: "grams", quantity: "", pack: 370 })
+it("starts at 100 label units and keeps the correct package shortcuts", () => {
+  expect(foodAmount(pizza)).toEqual({ unit: "grams", quantity: "100", pack: 370 })
   const liquid = { package_volume_ml: 500 } as Food
-  expect(foodAmount(liquid)).toEqual({ unit: "millilitres", quantity: "", pack: 500 })
+  expect(foodAmount(liquid)).toEqual({ unit: "millilitres", quantity: "100", pack: 500 })
   const both = { ...liquid, package_weight_grams: 520 }
   expect(foodAmount({ ...both, calories_per_100ml: 0 }).pack).toBe(500)
   expect(foodAmount({ ...both, calories_per_100g: 0 }).pack).toBe(520)
@@ -24,19 +24,24 @@ it("does not assume a serving when a compatible pack is unavailable", () => {
   for (const weight of [undefined, 0, 100000, 20.123]) {
     expect(foodAmount({ ...pizza, package_weight_grams: weight })).toEqual({
       unit: "grams",
-      quantity: "",
+      quantity: "100",
       pack: null,
     })
   }
-  expect(foodAmount({ package_count: 12 } as Food).quantity).toBe("")
-  expect(foodAmount({ package_volume_ml: 300, calories_per_100g: 60 } as Food).quantity).toBe("")
+  expect(foodAmount({ package_count: 12 } as Food).quantity).toBe("100")
+  expect(foodAmount({ package_volume_ml: 300, calories_per_100g: 60 } as Food).quantity).toBe("100")
   expect(foodAmount({ ...pizza, calories_per_100ml: 60 })).toEqual({
     unit: "millilitres",
-    quantity: "",
+    quantity: "100",
     pack: null,
   })
 })
 
+it("offers only serving counts that produce loggable weights", () => {
+  expect(servingAmount(1.5, 40)).toBe(60)
+  expect(servingAmount(0.5, 46.25)).toBeNull()
+  expect(servingAmount(2, 50000)).toBeNull()
+})
 it("rounds each share from the original amount, without zero or duplicate presets", () => {
   expect(portionShares(370, "pack").map((s) => s.quantity)).toEqual([92.5, 185, 277.5, 370])
   expect(portionShares(13.13, "pack").map((s) => s.quantity)).toEqual([3.28, 6.57, 9.85, 13.13])

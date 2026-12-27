@@ -54,7 +54,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
     meal: entry.meal ?? "",
     unit: originalUnit,
     quantity: String(original),
-    batchQuarters: entry.batch && original === batchWeight(entry.batch) ? 4 : undefined,
+    quarters: entry.batch && original === batchWeight(entry.batch) ? 4 : undefined,
   }))
   const [confirm, setConfirm] = useState(false)
   const [picking, setPicking] = useState(false)

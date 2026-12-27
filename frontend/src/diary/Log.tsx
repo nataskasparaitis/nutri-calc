@@ -23,7 +23,7 @@ import {
   portionLabel,
 } from "./model"
 import { PortionFields } from "./PortionFields"
-import { asMeal, foodAmount, portion, type Draft } from "./portion"
+import { asMeal, defaultAmount, foodAmount, portion, type Draft } from "./portion"
 
 export function CheckSave({ date, reset }: { date: string; reset: () => void }) {
   const user = useAccount()
@@ -59,14 +59,13 @@ export function Log({ food, batch }: Source) {
   const day = useDay()
   const navigate = useNavigate()
   const initial = batch
-    ? { unit: "grams" as const, quantity: String(batch.weight_grams), pack: null }
+    ? { unit: "grams" as const, quantity: defaultAmount, pack: null }
     : foodAmount(food)
   const [draft, setDraft] = useState<Draft>({
     date: day,
     meal: asMeal(params.get("meal")) ?? "",
     unit: initial.unit,
     quantity: initial.quantity,
-    batchQuarters: batch ? 4 : undefined,
   })
   const saved = useRef(false)
   const [dirty, setDirty] = useState(false)
@@ -86,6 +85,7 @@ export function Log({ food, batch }: Source) {
     },
   )
   const locked = request.isPending || request.error?.uncertain
+  const reference = draft.unit !== "servings" && !draft.quarters && result?.quantity === 100
   return (
     <form
       className="stack portion-form"
@@ -109,6 +109,7 @@ export function Log({ food, batch }: Source) {
           draft={edits.current}
           pack={initial.pack}
           batchWeight={edits.weight}
+          servingGrams={food.serving_grams}
           update={(draft) => {
             setDraft(draft)
             setDirty(true)
@@ -124,16 +125,24 @@ export function Log({ food, batch }: Source) {
           {edits.fields}
         </PortionFields>
       </fieldset>
-      {result ? (
+      {!batch && (reference || !draft.quantity) ? (
+        <NutritionLabel food={food} />
+      ) : result ? (
         <>
           <h2 aria-live="polite">
-            {initial.pack === result.quantity
-              ? "Whole pack"
-              : edits.weight === result.quantity
-                ? "Whole batch"
-                : "Your portion"}{" "}
-            · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
-            {draft.meal && " · " + mealName(draft.meal)}
+            {reference ? (
+              "Nutrition per 100 g"
+            ) : (
+              <>
+                {initial.pack === result.quantity
+                  ? "Whole pack"
+                  : edits.weight === result.quantity
+                    ? "Whole batch"
+                    : "Your portion"}{" "}
+                · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+                {draft.meal && " · " + mealName(draft.meal)}
+              </>
+            )}
           </h2>
           {batch ? (
             <RecipeNutrition
@@ -149,8 +158,6 @@ export function Log({ food, batch }: Source) {
         draft.unit === "grams" &&
         Number(edits.current.quantity) > 99999.99 ? (
         <p role="status">Choose a smaller portion. The maximum is 99,999.99 g.</p>
-      ) : !batch && !draft.quantity ? (
-        <NutritionLabel food={food} />
       ) : !edits.current.quantity ? (
         <p role="status">Enter the amount you had in {draft.unit}.</p>
       ) : (
