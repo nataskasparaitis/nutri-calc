@@ -45,6 +45,7 @@ test("copy day reports empty days and a single portion can be duplicated in plac
   await page.getByText("Done", { exact: true }).click()
   await page.getByRole("link", { name: "Add food to Lunch" }).click()
   await bread(page)
+  await page.getByLabel("Weight (g)", { exact: true }).fill("40")
   await page.getByRole("button", { name: "Log food" }).click()
   const entry = page.getByRole("link", { name: /Ruginė/ })
   await entry.click()

@@ -157,6 +157,8 @@ test("gallery and price picker show only known values and preserve distinct weig
   await checkLabels()
   await eggplant.click()
   const portion = page.locator(".portion-form > .values")
+  await expect(portion.locator(".protein dd")).toHaveText("1 g")
+  await page.getByRole("button", { name: "Whole pack, 225 g" }).click()
   await expect(portion.locator(".calories dd")).toHaveText("Unknown")
   await expect(portion.locator(".protein dd")).toHaveText("2.25 g")
   const nutritionLabel = page.locator(".nutrition-label")
@@ -192,7 +194,14 @@ test("failed and missing photos leave selectable foods with an icon", async ({ p
     await expect(tile.locator("img")).toHaveCount(0)
     await tile.click()
     await expect(page.getByRole("button", { name: "Log food" })).toBeVisible()
+    if (name === "Šokoladas") {
+      await expect(page.getByText(/No nutrition label available/)).toBeVisible()
+      await page.getByLabel("Weight (g)", { exact: true }).fill("25")
+      await expect(page.getByRole("button", { name: "Log food" })).toBeEnabled()
+      await page.getByLabel("Weight (g)", { exact: true }).clear()
+    }
     await page.getByText("Back to foods").click()
+    await expect(page.getByLabel("Search foods")).toBeVisible()
   }
 })
 
@@ -265,7 +274,11 @@ test("an admin can label milk by volume and log and edit it in ml", async ({ pag
   await register(page)
   await page.getByLabel("Search foods").fill(name)
   await page.getByRole("button", { name: new RegExp(name) }).click()
-  await expect(page.getByLabel("Volume (ml)")).toHaveValue("500")
+  await expect(page.getByLabel("Volume (ml)")).toHaveValue("")
+  await expect(page.getByRole("heading", { name: "Nutrition per 100 ml" })).toBeVisible()
+  await expect(page.getByText("52 kcal", { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Log food", exact: true })).toBeDisabled()
+  await page.getByRole("button", { name: "Whole pack, 500 ml" }).click()
   await expect(page.getByText("260 kcal", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Half pack, 250 ml" }).click()
   await expect(page.getByLabel("Volume (ml)")).toHaveValue("250")

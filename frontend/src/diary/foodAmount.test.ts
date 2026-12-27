@@ -11,20 +11,20 @@ const pizza = {
   carbohydrate_per_100g: 0,
 } as Food
 
-it("prefers the package to the serving and uses the nutrition label's unit", () => {
-  expect(foodAmount(pizza)).toEqual({ unit: "grams", quantity: "370", pack: 370 })
+it("keeps the correct package shortcuts without selecting an amount", () => {
+  expect(foodAmount(pizza)).toEqual({ unit: "grams", quantity: "", pack: 370 })
   const liquid = { package_volume_ml: 500 } as Food
-  expect(foodAmount(liquid)).toEqual({ unit: "millilitres", quantity: "500", pack: 500 })
+  expect(foodAmount(liquid)).toEqual({ unit: "millilitres", quantity: "", pack: 500 })
   const both = { ...liquid, package_weight_grams: 520 }
-  expect(foodAmount({ ...both, calories_per_100ml: 0 }).quantity).toBe("500")
-  expect(foodAmount({ ...both, calories_per_100g: 0 }).quantity).toBe("520")
+  expect(foodAmount({ ...both, calories_per_100ml: 0 }).pack).toBe(500)
+  expect(foodAmount({ ...both, calories_per_100g: 0 }).pack).toBe(520)
 })
 
-it("uses a measured serving or asks for the amount when a compatible pack is unavailable", () => {
+it("does not assume a serving when a compatible pack is unavailable", () => {
   for (const weight of [undefined, 0, 100000, 20.123]) {
     expect(foodAmount({ ...pizza, package_weight_grams: weight })).toEqual({
       unit: "grams",
-      quantity: "46.25",
+      quantity: "",
       pack: null,
     })
   }
