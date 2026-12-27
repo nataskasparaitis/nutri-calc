@@ -17,7 +17,7 @@ class Catalog::PhotoDecoder
     end
   end
 
-  def self.call(bytes)
+  def self.raster(bytes, options)
     format = case bytes
     when /\A\x89PNG\r\n\x1a\n/n then "png"
     when /\A\xff\xd8\xff/n then "jpeg"
@@ -25,8 +25,13 @@ class Catalog::PhotoDecoder
     end
     return unless format
 
-    result, _, status = Open3.capture3(command, *LIMITS, "#{format}:-[0]", *RESIZE, stdin_data: bytes, binmode: true)
-    return unless status.success?
+    result, _, status = Open3.capture3(command, *LIMITS, "#{format}:-[0]", *options, stdin_data: bytes, binmode: true)
+    result if status.success?
+  end
+
+  def self.call(bytes)
+    result = raster(bytes, RESIZE)
+    return unless result
 
     size, _, pixels = result.partition(":")
     return unless size.match?(/\A\d{1,3},\d{1,3}\z/) && pixels.bytesize == 768

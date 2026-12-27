@@ -407,3 +407,17 @@ means the ingredient has a volume label but lacks the measurements needed to
 use grams. It does not prove that the label is wrong. Treat conflicting title
 sizes as review clues. A 100 g label on an 85 ml bottle is valid. Rebuild old
 regional extracts from the next available dump to include such labels.
+
+
+### Read packaging photos locally
+
+Install Node 24, ImageMagick and the scanner with `npm ci --prefix tools/label-scanner --ignore-scripts`.
+Run `bin/rails catalog:scan_labels` for up to 20 public catalog photos, setting
+`AFTER_ID` to the last item ID to continue and `LIMIT` to 1–200 to change batch size.
+Use `ITEM_ID=123` to scan one product, optionally with `PHOTO_FILE` set to a local
+package image. Local photos stay on this machine. Public downloads use the existing
+retailer host restrictions and stop on access blocks. The scanner uses bundled
+Lithuanian and English OCR data. Save stdout as UTF-8 JSON Lines under tmp.
+Results are unverified. Missing values can mean the label is not visible or readable.
+Check the actual pack and variant before accepting a barcode or nutrients.
+Run scanner tests with `npm test --prefix tools/label-scanner`.

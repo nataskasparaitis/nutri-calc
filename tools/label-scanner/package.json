@@ -1,0 +1,14 @@
+{
+  "name": "nutri-label-scanner",
+  "private": true,
+  "scripts": {
+    "test": "node --test scanner.test.cjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/lit": "1.0.0",
+    "@zxing/library": "0.23.0",
+    "pngjs": "7.0.0",
+    "tesseract.js": "7.0.0"
+  }
+}

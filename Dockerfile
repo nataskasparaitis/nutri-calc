@@ -13,6 +13,11 @@ RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY frontend/ ./
 RUN npm run build
 
+FROM docker.io/library/node:24-bookworm-slim AS scanner
+WORKDIR /scanner
+COPY tools/label-scanner/package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -67,6 +72,8 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 COPY --chown=rails:rails --from=client /web/dist /rails/frontend/dist
+COPY --from=scanner /usr/local/bin/node /usr/local/bin/node
+COPY --from=scanner /scanner/node_modules /rails/tools/label-scanner/node_modules
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
