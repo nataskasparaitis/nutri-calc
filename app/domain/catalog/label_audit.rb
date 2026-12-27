@@ -14,7 +14,7 @@ class Catalog::LabelAudit
       next if issues.empty? && evidence.empty?
 
       yield item, { id: item.id, name: item.name, barcode: item.barcode, pack: item.package_attributes,
-        unit: unit(panel), nutrients: panel.transform_values(&:to_f), issues: issues, evidence: evidence }
+        nutrition_source: item.nutrition_source, unit: unit(panel), nutrients: panel.transform_values(&:to_f), issues: issues, evidence: evidence }
     end
   end
 

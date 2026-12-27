@@ -15,7 +15,8 @@ class Catalog::MatchReview
       source: @match.source, source_name: @match.source_name, source_url: @match.source_url,
       source_pack: (Catalog::OtherPack.parse(@match.source_name).last if @match.reason == "different_pack"),
       reason: @match.reason, current: current.transform_values(&:to_f),
-      proposed: @match.proposed.transform_values(&:to_f), source_unit: source_unit,
+      proposed: @match.proposed.except("barcode").transform_values(&:to_f), source_unit: source_unit,
+      suggested_barcode: @match.proposed["barcode"], current_source: item.nutrition_source,
       unit: current.empty? ? source_unit : unit(item), can_accept: compatible?(item)
     }
   end
@@ -46,6 +47,8 @@ class Catalog::MatchReview
     item = foods[id]
     raise Changed unless item && compatible?(item)
 
+    return correction.apply!(item) if correction
+
     if donor_id
       donor = foods[donor_id]
       raise Changed unless donor && !donor.nutrition_estimate && donor.name == @match.source_name &&
@@ -59,15 +62,21 @@ class Catalog::MatchReview
     item.update!(values)
   end
 
+  def correction
+    Catalog::LabelCorrection.new(@match) if @match.reason == Catalog::LabelCorrection::REASON
+  end
+
   def compatible?(item)
+    return false unless @match.baseline == NutritionMatch.baseline_for(item)
+    return correction.compatible?(item) if correction
+
     if @match.source == "composition"
       record = Catalog::Composition.lookup(item)
       return false unless record && record[:url] == @match.source_url && record[:name] == @match.source_name &&
         record[:nutrients].stringify_keys == @match.proposed
     end
 
-    @match.baseline == NutritionMatch.baseline_for(item) &&
-      (item.slice(*Item::LABEL_FIELDS).compact.empty? || unit(item) == source_unit)
+    item.slice(*Item::LABEL_FIELDS).compact.empty? || unit(item) == source_unit
   end
 
   def source_unit

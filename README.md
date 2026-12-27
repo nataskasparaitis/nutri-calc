@@ -421,3 +421,20 @@ Lithuanian and English OCR data. Save stdout as UTF-8 JSON Lines under tmp.
 Results are unverified. Missing values can mean the label is not visible or readable.
 Check the actual pack and variant before accepting a barcode or nutrients.
 Run scanner tests with `npm test --prefix tools/label-scanner`.
+
+
+### Correct labels and review evidence
+
+Run `bin/rails catalog:review_labels` for a JSON Lines preview with the audit
+options and/or `PHOTO_RESULTS` from the local scanner. `APPLY=1` saves review
+suggestions in Catalog → Review nutrition. It does not trust OCR or Open Food Facts
+for automatic replacements. Invalid, partial and duplicate-code candidates stay
+in the report for manual investigation. Keep evidence files private.
+
+Only set `TRUSTED_LABEL_HOSTS` to a comma-separated list of exact manufacturer
+hosts after verifying the origin and contents of your local `LABEL_FILE`.
+The URL in that file is a declaration, not authentication. With `APPLY=1`, a
+complete manufacturer label can replace an unchanged import only when its GTIN,
+product and pack match, no conflicting evidence was found and the host is trusted.
+Dismissed suggestions stay dismissed for the same food and evidence. Changes
+affect future calculations. Saved diary snapshots retain their original values.

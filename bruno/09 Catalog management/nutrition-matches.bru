@@ -16,6 +16,11 @@ tests {
     expect(res.getBody().matches).to.be.an("array");
     expect(res.getBody().pagination.current_page).to.equal(1);
     for (const match of res.getBody().matches) {
+      if (match.reason === "label_correction" && match.can_accept) {
+        expect(["g", "ml"]).to.include(match.source_unit);
+        if (match.suggested_barcode) expect(match.suggested_barcode).to.match(/^\d{8,14}$/);
+        else expect(Object.keys(match.proposed)).to.have.lengthOf(5);
+      }
       if (match.reason === "generic_estimate") {
         expect(match.source).to.equal("composition");
         expect(match.source_unit).to.equal("g");

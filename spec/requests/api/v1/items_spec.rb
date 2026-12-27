@@ -234,7 +234,8 @@ RSpec.describe "Api::V1::Items" do
         it "leaves the name and other numbers as they were" do
           expect { update_item({ calories_per_100g: 60 }) }
             .to change { saved_values(item) }
-            .to(saved_values(item).merge("calories_per_100g" => 60))
+            .to(saved_values(item).merge("calories_per_100g" => 60,
+                "nutrition_source" => { "status" => "manual", "unit" => "g" }))
         end
       end
 
