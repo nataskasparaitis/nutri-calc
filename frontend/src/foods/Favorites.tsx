@@ -1,5 +1,5 @@
 import { Clock3, Heart, LayoutGrid, Repeat2 } from "lucide-react"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, type Query } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
 import { useAccount } from "../auth/session"
 import { FavoriteHeart } from "../ui/FavoriteHeart"
@@ -38,15 +38,45 @@ export function useMemberships(items: Food[], active = true) {
   )
 }
 
+function isFoodPage(account: number, path: string) {
+  return path.startsWith("items?") || path.startsWith("users/" + account + "/items/")
+}
+
+type Saved = { favorite_item: Favorite }
+
+async function updateFoodPages(account: number, foodId: number, saved: Saved | undefined) {
+  const pages = {
+    queryKey: [account],
+    predicate: ({ queryKey: [, key] }: Query) => isFoodPage(account, String(key)),
+  }
+  // Keep the current page in place so the same heart can undo the change.
+  // A new search or page visit should still use the server's popularity order.
+  cache.setQueriesData<{ items: Food[] }>({ ...pages, type: "active" }, (page) => {
+    if (!page?.items.some((item) => item.id === foodId)) return page
+    return {
+      ...page,
+      items: page.items.map((item) => {
+        if (item.id !== foodId) return item
+        const count = saved
+          ? (saved.favorite_item.item.favorite_count ?? (item.favorite_count ?? 0) + 1)
+          : Math.max(0, (item.favorite_count ?? 0) - 1)
+        return { ...item, favorite_count: count }
+      }),
+    }
+  })
+  await cache.invalidateQueries({ ...pages, refetchType: "none" })
+}
+
 export function FavoriteButton({ food, matches }: { food: Food; matches?: Matches }) {
   const { id } = useAccount()
   const path = "users/" + id + "/favorite_items"
   const saved = matches?.[food.id]
-  const toggle = useMutation<unknown, ApiError>({
+  const toggle = useMutation<Saved | undefined, ApiError>({
     mutationFn: () =>
       saved
-        ? api(path + "/" + saved, { method: "DELETE" })
-        : api(path, { method: "POST", body: { item_id: food.id } }),
+        ? api<undefined>(path + "/" + saved, { method: "DELETE" })
+        : api<Saved>(path, { method: "POST", body: { item_id: food.id } }),
+    onSuccess: (result) => updateFoodPages(id, food.id, result),
     onSettled: (_, error) =>
       cache.invalidateQueries({
         predicate: ({ queryKey: [account, key] }) => {
@@ -55,9 +85,8 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
           return (
             error?.status === 404 ||
             url.startsWith(path) ||
-            url.startsWith("items?") ||
             url === "items/" + food.id ||
-            url.startsWith("users/" + id + "/items/")
+            (!!error && isFoodPage(id, url))
           )
         },
       }),

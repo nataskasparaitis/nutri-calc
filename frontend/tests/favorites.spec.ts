@@ -53,7 +53,11 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
   await register(page)
   const id = (await (await page.request.get("/api/v1/session")).json()).user.id
   const url = "/api/v1/users/" + id + "/favorite_items"
-  const { items } = await (await page.request.get("/api/v1/items?per_page=21")).json()
+  // Other browser workers can promote a food while this test is running.
+  const result = await page.request.get("/api/v1/items?search=Test+food&per_page=30")
+  const items = (await result.json()).items.filter((food: { name: string }) =>
+    /^Test food 0(?:[01]\d|20)$/.test(food.name),
+  )
   expect(items).toHaveLength(21)
   for (const food of items)
     expect(
@@ -85,7 +89,7 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
   await expect(heart).toHaveAttribute("aria-pressed", "false")
 })
 
-test("food counts start at one, follow saves across accounts and sort the current results", async ({
+test("counts change in place and the next visit uses the new popularity order", async ({
   page,
 }, info) => {
   await isolated(page)
@@ -106,6 +110,8 @@ test("food counts start at one, follow saves across accounts and sort the curren
   await expect(heart).toHaveAccessibleName("Favorite food, 1 favorite")
   await expect(heart).toHaveText("1")
   await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await expect(hearts.first()).toHaveAttribute("aria-description", "ZZZ ingredient 0")
+  await page.reload()
   await expect(hearts.first()).toHaveAttribute("aria-description", name)
   await logout(page)
 
@@ -131,5 +137,47 @@ test("food counts start at one, follow saves across accounts and sort the curren
   await heart.click()
   await expect(heart).toHaveAttribute("aria-pressed", "false")
   await expect(heart).toHaveText("")
+  await expect(hearts.first()).toHaveAttribute("aria-description", name)
+  await page.reload()
   await expect(hearts.first()).toHaveAttribute("aria-description", "ZZZ ingredient 0")
+})
+
+test("a heart on page three stays under the cursor for an immediate undo", async ({
+  page,
+}, info) => {
+  await isolated(page)
+  await page.goto("/foods?search=Test+food&page=3&meal=lunch")
+  await register(page)
+  const hearts = page.getByRole("button", { name: /^Favorite food\b/ })
+  await expect(hearts).toHaveCount(20)
+  const card = hearts.nth(info.project.name === "desktop" ? 3 : 7)
+  await expect(card).toBeEnabled()
+  await card.scrollIntoViewIfNeeded()
+  const original = page.url()
+  const order = () =>
+    hearts.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-description")))
+  const names = await order()
+  const position = () =>
+    card.evaluate((node) => node.closest(".food-card")!.getBoundingClientRect().top)
+  const top = await position()
+  const reads: string[] = []
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/v1/items") reads.push(r.url())
+  })
+  await card.click()
+  await expect(card).toHaveAttribute("aria-pressed", "true")
+  await expect(card).toHaveText("1")
+  await expect(card).toBeEnabled()
+  expect(await order()).toEqual(names)
+  expect(await position()).toBeCloseTo(top, 0)
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")))
+  await card.click()
+  await expect(card).toHaveAttribute("aria-pressed", "false")
+  await expect(card).toHaveText("")
+  await expect(card).toBeEnabled()
+  expect(await order()).toEqual(names)
+  expect(page.url()).toBe(original)
+  expect(reads).toEqual([])
+  await page.getByRole("button", { name: "Favorites", exact: true }).click()
+  await expect(page.getByText("No favorites yet")).toBeVisible()
 })

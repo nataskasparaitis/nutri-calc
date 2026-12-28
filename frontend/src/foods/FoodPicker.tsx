@@ -15,7 +15,8 @@ import { lazy, Suspense, useEffect, useRef } from "react"
 import { ArrowLeft, Search, Plus, X, Ellipsis, Store, ChefHat, Tags } from "lucide-react"
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
-import { useRead, type Page } from "../api/client"
+import { useQuery } from "@tanstack/react-query"
+import { api, useRead, type ApiError, type Page } from "../api/client"
 import { foodParams, useFoodFilters } from "./filters"
 import { FoodPhoto } from "./FoodPhoto"
 import { Failure } from "../api/Failure"
@@ -64,18 +65,23 @@ export function SearchList({
     view === "all"
       ? "items"
       : "users/" + user.id + "/" + (view === "favorites" ? "favorite_items" : "items/" + view)
-  const results = useRead<Results>(
-    user.id,
+  const path =
     source +
-      "?" +
-      new URLSearchParams({
-        ...(view === "all" && { search: text }),
-        ...(category && { category }),
-        page: String(page),
-        per_page: "20",
-      }),
-    active && !waiting,
-  )
+    "?" +
+    new URLSearchParams({
+      ...(view === "all" && { search: text }),
+      ...(category && { category }),
+      page: String(page),
+      per_page: "20",
+    })
+  const results = useQuery<Results, ApiError>({
+    queryKey: [user.id, path],
+    queryFn: ({ signal }) => api<Results>(path, { signal }),
+    enabled: active && !waiting,
+    // Returning to this tab shouldn't move a heart out from under the user.
+    refetchOnWindowFocus: view === "favorites",
+    refetchOnReconnect: view === "favorites",
+  })
   const favorites =
     results.data && "favorite_items" in results.data ? results.data.favorite_items : undefined
   const items =
