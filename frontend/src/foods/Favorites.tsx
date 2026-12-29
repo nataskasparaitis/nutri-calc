@@ -68,7 +68,15 @@ async function updateFoodPages(account: number, foodId: number, saved: Saved | u
   await cache.invalidateQueries({ ...pages, refetchType: "none" })
 }
 
-export function FavoriteButton({ food, matches }: { food: Food; matches?: Matches }) {
+export function FavoriteButton({
+  food,
+  matches,
+  onRemoved,
+}: {
+  food: Food
+  matches?: Matches
+  onRemoved?: () => void
+}) {
   const { id } = useAccount()
   const path = "users/" + id + "/favorite_items"
   const saved = matches?.[food.id]
@@ -77,7 +85,10 @@ export function FavoriteButton({ food, matches }: { food: Food; matches?: Matche
       saved
         ? api<undefined>(path + "/" + saved, { method: "DELETE" })
         : api<Saved>(path, { method: "POST", body: { item_id: food.id } }),
-    onSuccess: (result) => updateFoodPages(id, food.id, result),
+    onSuccess: async (result) => {
+      await updateFoodPages(id, food.id, result)
+      if (saved) onRemoved?.()
+    },
     onSettled: (_, error) =>
       cache.invalidateQueries({
         predicate: ({ queryKey: [account, key] }) => {

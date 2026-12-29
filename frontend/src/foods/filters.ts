@@ -73,6 +73,10 @@ export function useFoodFilters(
   }
   return {
     ...filters,
+    recoverPage: (page: number) => {
+      if (setParams) void setParams(foodParams(params, { ...filters, page }), { replace: true })
+      else setLocal({ ...filters, page })
+    },
     chooseCategory: (category: string) => {
       setDraft(null)
       void setParams?.(

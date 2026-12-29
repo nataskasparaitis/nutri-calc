@@ -69,7 +69,8 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
         })
       ).ok(),
     ).toBe(true)
-  await page.goto("/foods?view=favorites&page=2")
+  const filters = "/foods?view=favorites&meal=lunch&date=2026-03-16&search=Test+food"
+  await page.goto(filters + "&page=2")
   const heart = page.getByRole("button", { name: /^Favorite food\b/ })
   await expect(heart).toHaveAttribute("aria-pressed", "true")
   const choices = page.getByRole("complementary", { name: "Categories" }).locator("option")
@@ -82,12 +83,67 @@ test("favorite foods beyond page one use membership IDs for removal", async ({ p
   ).toEqual(new Set(["", ...expected]))
   const removed = await heart.getAttribute("aria-description")
   const food = items.find((item: { name: string }) => item.name === removed)
+  await page.route("**/favorite_items/*", (route) => route.fulfill({ status: 422, json: {} }), {
+    times: 1,
+  })
   await heart.click()
-  await expect(page.getByText("Page unavailable")).toBeVisible()
-  await page.getByRole("button", { name: "Previous" }).click()
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(page).toHaveURL(filters + "&page=2")
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await heart.click()
+  await expect(page).toHaveURL(filters)
   await expect(heart).toHaveCount(20)
+  await expect(page.getByLabel("Search foods")).toHaveValue("Test food")
+  await page.goto(filters + "&page=2")
+  await expect(page.getByText("Page unavailable")).toBeVisible()
   await page.goto("/foods/" + food.id)
   await expect(heart).toHaveAttribute("aria-pressed", "false")
+})
+
+test("removing the last match on a second picker page keeps the ingredient search open", async ({
+  page,
+}) => {
+  await isolated(page)
+  let removed = false
+  await page.route("**/favorite_items?*", (route) => {
+    const current = Number(new URL(route.request().url()).searchParams.get("page"))
+    const items = Array.from({ length: removed ? 20 : 21 }, (_, n) => ({
+      id: 101 + n,
+      item: { id: n + 1, name: "Oats " + (n + 1) },
+    }))
+    return route.fulfill({
+      json: {
+        favorite_items: items.slice((current - 1) * 20, current * 20),
+        pagination: {
+          current_page: current,
+          total_entries: items.length,
+          per_page: 20,
+          total_pages: removed ? 1 : 2,
+        },
+      },
+    })
+  })
+  await page.route("**/favorite_items/121", (route) => {
+    removed = true
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto("/recipes")
+  await register(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await button("New recipe").click()
+  await page.getByLabel("Recipe name").fill("Breakfast")
+  await button("Create recipe").click()
+  await button("Add ingredient").click()
+  const modal = page.getByRole("dialog")
+  await modal.getByRole("button", { name: "Favorites" }).click()
+  await modal.getByLabel("Search foods").fill("oats")
+  await modal.getByRole("button", { name: "Next" }).click()
+  const hearts = modal.getByRole("button", { name: /^Favorite food/ })
+  await expect(hearts).toHaveCount(1)
+  await hearts.click()
+  await expect(hearts).toHaveCount(20)
+  await expect(modal.getByLabel("Search foods")).toHaveValue("oats")
+  await expect(page).not.toHaveURL(/search|page=/)
 })
 
 test("counts change in place and the next visit uses the new popularity order", async ({

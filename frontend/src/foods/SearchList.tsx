@@ -58,8 +58,18 @@ export function SearchList({
   const gallery = !!setGalleryParams
   const account = user?.id ?? 0
   const { search } = useLocation()
-  const { text, page, change, submit, select, waiting, view, category, chooseCategory } =
-    useFoodFilters(setGalleryParams, !!user, initial)
+  const {
+    text,
+    page,
+    change,
+    submit,
+    select,
+    recoverPage,
+    waiting,
+    view,
+    category,
+    chooseCategory,
+  } = useFoodFilters(setGalleryParams, !!user, initial)
   const source =
     view === "all"
       ? "items"
@@ -96,6 +106,31 @@ export function SearchList({
   useEffect(() => {
     if (active && selected.current) selected.current.focus()
   }, [active])
+  // Only a successful removal in this list can trigger a page correction.
+  // Wait for the server totals so simultaneous edits and filtered lists work too.
+  const removal = useRef<{ path: string; previous?: Results } | null>(null)
+  useEffect(() => {
+    const pending = removal.current
+    if (!pending) return
+    if (!active || waiting || path !== pending.path || results.error) {
+      removal.current = null
+      return
+    }
+    if (!results.data || results.isFetching || results.data === pending.previous) return
+    removal.current = null
+    const last = Math.max(1, results.data.pagination.total_pages)
+    if (page > last && !favorites?.length) recoverPage(last)
+  }, [
+    active,
+    waiting,
+    path,
+    page,
+    results.data,
+    results.error,
+    results.isFetching,
+    favorites,
+    recoverPage,
+  ])
   const available = results.data?.available_categories
   // A removed favorite or a retired food can invalidate a saved filter.
   if (
@@ -220,7 +255,19 @@ export function SearchList({
                     >
                       <FoodName food={food} size={gallery ? "catalog" : "picker"} />
                     </button>
-                    {user && <FavoriteButton food={food} matches={matches} />}
+                    {user && (
+                      <FavoriteButton
+                        food={food}
+                        matches={matches}
+                        onRemoved={
+                          favorites && page > 1
+                            ? () => {
+                                removal.current = { path, previous: results.data }
+                              }
+                            : undefined
+                        }
+                      />
+                    )}
                   </div>
                 ))}
               </div>
