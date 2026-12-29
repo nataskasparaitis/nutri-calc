@@ -120,7 +120,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
       <Unsaved dirty={dirty || busy} bypass={saved} />
       <div className="row entry-heading">
         {entry.recipe ? (
-          <RecipePhoto recipe={entry.recipe} small />
+          <RecipePhoto recipe={entry.recipe} size="medium" />
         ) : (
           <FoodPhoto size="medium" source={entry.item?.image_url} />
         )}

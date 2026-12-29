@@ -28,6 +28,7 @@ function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
   const user = useAccount()
   const original = recipe.image_url ?? ""
   const [url, setUrl] = useState(original)
+  const [preview, setPreview] = useState(original)
   const [invalid, setInvalid] = useState(false)
   const request = useWrite<{ recipe: Recipe }>(
     "users/" + user.id + "/recipes/" + recipe.id,
@@ -55,13 +56,17 @@ function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
       }}
     >
       <form className="stack photo-editor" noValidate onSubmit={submit}>
-        <strong>{recipe.name}</strong>
+        <div className="row">
+          <RecipePhoto recipe={{ ...recipe, image_url: preview }} size="medium" />
+          <strong>{recipe.name}</strong>
+        </div>
         <Field
           label="Image URL (optional)"
           type="url"
           maxLength={2048}
           value={url}
           disabled={request.isPending}
+          onBlur={() => setPreview(url.trim())}
           onChange={(event) => {
             setUrl(event.target.value)
             setInvalid(false)
@@ -85,6 +90,7 @@ function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
               disabled={request.isPending}
               onClick={() => {
                 setUrl("")
+                setPreview("")
                 setInvalid(false)
                 request.reset()
               }}
@@ -170,7 +176,7 @@ export function Recipes({ setGalleryParams }: RecipeSearchProps) {
                   {logging && !favorites && !category && <NewRecipe />}
                 </Empty>
               )}
-              <div className={logging ? "recipe-gallery choose-recipe" : "recipe-gallery"}>
+              <div className="recipe-gallery">
                 {recipes.map((recipe) => (
                   <article key={recipe.id} className="recipe-card">
                     <Link

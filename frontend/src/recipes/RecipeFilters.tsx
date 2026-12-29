@@ -47,18 +47,18 @@ export function RecipeFilters({ query }: { query: RecipeQuery }) {
   return (
     <div className="stack">
       <RecipeSearch query={query}>
-        <Button
-          icon={Plus}
-          className="soft"
-          onClick={() => setPicker(true)}
-          disabled={ids.length >= 50}
-        >
-          Must include…
-        </Button>
+        <div className="row wrap recipe-filter-actions">
+          <Button
+            icon={Plus}
+            className="soft"
+            onClick={() => setPicker(true)}
+            disabled={ids.length >= 50}
+          >
+            Must include…
+          </Button>
+          <NutritionFilters params={params} apply={(next) => apply(ids, next)} />
+        </div>
       </RecipeSearch>
-      <div className="row wrap">
-        <NutritionFilters params={params} apply={(next) => apply(ids, next)} />
-      </div>
       {!!ids.length && (
         <div className="row wrap">
           <strong>Required ingredients</strong>

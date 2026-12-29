@@ -53,7 +53,7 @@ export function DiaryRow({ entry, remove, begin, dragging, busy, suppressClick }
         }}
       >
         {entry.recipe ? (
-          <RecipePhoto recipe={entry.recipe} small />
+          <RecipePhoto recipe={entry.recipe} size="diary" />
         ) : (
           <FoodPhoto size="diary" source={entry.item?.image_url} />
         )}
