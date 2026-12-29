@@ -55,6 +55,60 @@ test("popular recipes keep server rank and page, restore focus and refresh favor
   await expect(card).toBeFocused()
 })
 
+test("a promotion across pages keeps the same heart available for undo until the next visit", async ({
+  page,
+}) => {
+  await isolated(page)
+  let saved = false
+  let fail = true
+  await page.route("**/public_recipes?*", (route) =>
+    route.fulfill({
+      json: {
+        recipes: saved
+          ? [{ id: 20, name: "Pumpkin soup", favorite_count: 2 }]
+          : [{ id: 21, name: "Tomato soup", favorite_count: 2 }],
+        pagination: { current_page: 2, total_pages: 2, total_entries: 21, per_page: 20 },
+      },
+    }),
+  )
+  await page.route("**/favorite_recipes/membership?*", (route) =>
+    route.fulfill({ json: { memberships: saved ? { 21: 80 } : {} } }),
+  )
+  await page.route("**/favorite_recipes", (route) => {
+    if (fail) {
+      fail = false
+      return route.fulfill({ status: 422, json: {} })
+    }
+    saved = true
+    return route.fulfill({ status: 201, json: { favorite_recipe: { id: 80, recipe: { id: 21 } } } })
+  })
+  await page.route("**/favorite_recipes/80", (route) => {
+    saved = false
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto("/recipes/popular?page=2")
+  await register(page)
+  const heart = page.getByRole("button", { name: /^Favorite recipe/, description: "Tomato soup" })
+  await heart.click()
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(heart).toHaveText("2")
+  await expect(heart).toHaveAttribute("aria-pressed", "false")
+  await heart.focus()
+  await heart.press("Enter")
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await expect(heart).toHaveText("3")
+  await expect(heart).toBeFocused()
+  await heart.press("Enter")
+  await expect(heart).toHaveAttribute("aria-pressed", "false")
+  await expect(heart).toHaveText("2")
+  await heart.click()
+  await expect(heart).toHaveAttribute("aria-pressed", "true")
+  await expect(page).toHaveURL(/page=2/)
+  await page.reload()
+  await expect(page.getByRole("link", { name: "Pumpkin soup" })).toBeVisible()
+  await expect(heart).toHaveCount(0)
+})
+
 test("a popular recipe shows a count only while it has favorites", async ({ page }) => {
   await isolated(page)
   await page.goto("/recipes")

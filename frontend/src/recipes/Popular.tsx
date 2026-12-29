@@ -4,7 +4,8 @@ import { recipeCategories } from "./categories"
 import { RecipeFilters, recipeQuery } from "./RecipeFilters"
 import { useEffect, useRef } from "react"
 import { Link, useSearchParams, useLocation } from "react-router-dom"
-import { useRead, type Page } from "../api/client"
+import { useQuery } from "@tanstack/react-query"
+import { api, cache, type ApiError, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Empty, Loading, Button } from "../ui/controls"
@@ -29,7 +30,29 @@ export function Popular() {
   const filtered = query.size > 0
   query.set("page", String(pageNumber(params)))
   query.set("per_page", "20")
-  const result = useRead<Results>(id, "public_recipes?" + query, true, 0)
+  const path = "public_recipes?" + query
+  const result = useQuery<Results, ApiError>({
+    queryKey: [id, path],
+    queryFn: ({ signal }) => api<Results>(path, { signal }),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  // Keep the heart under the pointer until the next search, page or visit.
+  function updateCount(recipeId: number, saved: boolean) {
+    cache.setQueryData<Results>(
+      [id, path],
+      (current) =>
+        current && {
+          ...current,
+          recipes: current.recipes.map((recipe) =>
+            recipe.id === recipeId
+              ? { ...recipe, favorite_count: Math.max(0, recipe.favorite_count + (saved ? 1 : -1)) }
+              : recipe,
+          ),
+        },
+    )
+  }
   const data = result.data
   const check = useRecipeMemberships(data?.recipes ?? [])
   const focused = useRef("")
@@ -86,6 +109,7 @@ export function Popular() {
                         id={recipe.id}
                         name={recipe.name}
                         count={recipe.favorite_count}
+                        onSaved={updateCount}
                         page={check.data ?? null}
                       />
                     </article>
