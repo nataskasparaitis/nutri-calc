@@ -161,7 +161,7 @@ export function Log({ food, batch }: Source) {
         <>
           <h2>Whole recipe</h2>
           <RecipeNutrition
-            values={edits.preview?.total ?? batch.total}
+            values={portionNutrition(edits.preview ?? batch, 1, true)}
             batch={batch.batch}
             amounts={edits.adjusted?.body}
           />
