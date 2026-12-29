@@ -187,7 +187,11 @@ export function SearchList({
                 <ChefHat aria-hidden="true" size={18} />
                 Log a recipe
               </Link>
-              <Link className="btn plain" to={"/prices" + diaryQuery(search)}>
+              <Link
+                className="btn plain"
+                to={"/prices" + diaryQuery(search)}
+                state={{ owner: user.id, gallery: search }}
+              >
                 <Store aria-hidden="true" size={18} />
                 Stores &amp; offers
               </Link>

@@ -48,7 +48,7 @@ export function ProductPrices() {
     <div className="stack product-prices">
       <Link
         className="icon-link"
-        state={state?.origin ? state : null}
+        state={state?.origin || state?.fromStores ? state : null}
         to={state?.fromStores ? "/prices" + search : "/foods/" + id + search}
       >
         <ArrowLeft aria-hidden="true" size={18} />

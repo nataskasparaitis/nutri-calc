@@ -1,3 +1,4 @@
+import { useStoreNavigation } from "./storeNavigation"
 import { Bell } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router-dom"
@@ -18,6 +19,7 @@ type Message = {
   offer: Offer & { name: string }
 }
 function Match({ message }: { message: Message }) {
+  const { compare } = useStoreNavigation()
   const { listing, quote: q, name, store } = message.offer
   const read = useWrite("price_notifications/" + message.id, "PATCH", refreshWatches)
   const expired = !!q.valid_until && Date.parse(q.valid_until) <= Date.now()
@@ -44,7 +46,7 @@ function Match({ message }: { message: Message }) {
         {q.valid_until && " · Ends " + when(q.valid_until)}
       </small>
       <div className="row wrap spread">
-        <Link to={"/prices/" + listing.item_id}>Compare now</Link>
+        <Link {...compare(listing.item_id)}>Compare now</Link>
         <Source url={listing.source_url} />
       </div>
       {!message.read_at ? (
