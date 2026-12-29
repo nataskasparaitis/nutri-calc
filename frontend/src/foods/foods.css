@@ -80,14 +80,9 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 50rem) {
-  .food-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 @media (min-width: 66rem) {
   .food-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .food-tile.food-row {
@@ -183,12 +178,34 @@ main.container:has(> .food-screen) {
 .food-screen {
   gap: 0.55rem;
 }
+.product-heading {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+.product-heading .heart {
+  align-self: start;
+}
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.product-actions > .btn {
+  flex: 1 1 10rem;
+}
+.product-pack {
+  color: var(--green-dark);
+}
 .selected-food .selected-name {
-  flex: 1;
+  display: grid;
+  gap: 0.45rem;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
 .selected-name h1 {
-  font-size: clamp(1.05rem, 3vw, 1.35rem);
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
   text-wrap: initial;
 }
 :is(.selected-food, .portion-form) h2 {
@@ -499,5 +516,39 @@ dialog video {
   .portion-actions .btn {
     padding-inline: 0.5rem;
     min-width: 44px;
+  }
+}
+.is-logging .product-heading .photo-hero {
+  width: clamp(5rem, 20vw, 9rem);
+}
+.is-logging .selected-name h1 {
+  font-size: clamp(1.05rem, 3vw, 1.3rem);
+}
+@media (max-width: 36rem) {
+  .product-heading {
+    gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .product-heading .photo-hero {
+    grid-column: 1/-1;
+    justify-self: center;
+    width: min(65%, 26svh, 13rem);
+  }
+  .product-heading .photo-hero.no-photo {
+    width: 4.5rem;
+  }
+  .is-logging .product-heading {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .is-logging .product-heading .photo-hero {
+    grid-column: auto;
+  }
+}
+@media (max-height: 40rem) {
+  .is-logging .product-heading .photo-hero {
+    width: 4rem;
+  }
+  .is-logging .selected-name {
+    gap: 0.1rem;
   }
 }

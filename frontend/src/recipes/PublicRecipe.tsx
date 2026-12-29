@@ -8,6 +8,7 @@ import { RecipeForm } from "./RecipeForm"
 import { diaryQuery } from "../diary/portion"
 import { Button, Empty, Loading } from "../ui/controls"
 import { RecipePhoto } from "./RecipePhoto"
+import { FoodPhoto } from "../foods/FoodPhoto"
 import { LabelValues } from "../foods/Preview"
 import { EstimateSource } from "../foods/EstimateSource"
 import { missing, type Nutrition } from "../diary/model"
@@ -18,6 +19,7 @@ import "./recipes.css"
 type Shared = Omit<Recipe, "user_id" | "visibility"> & {
   ingredients: {
     item_id: number
+    image_url?: string
     name: string
     grams?: number
     millilitres?: number
@@ -100,12 +102,21 @@ export function PublicRecipe() {
             <h2>Ingredients</h2>
             {recipe.ingredients.length ? (
               recipe.ingredients.map((line) => (
-                <div key={line.item_id} className="row spread">
+                <Link
+                  key={line.item_id}
+                  className="row shared-ingredient"
+                  to={"/foods/" + line.item_id + diaryQuery(search)}
+                  state={{
+                    owner: user?.id,
+                    origin: { kind: "shared", id: recipe.id, search, popular: !!state?.popular },
+                  }}
+                >
+                  <FoodPhoto size="diary" source={line.image_url} />
                   <strong>{line.name}</strong>
                   <span>
                     {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
                   </span>
-                </div>
+                </Link>
               ))
             ) : (
               <p>No ingredients listed.</p>

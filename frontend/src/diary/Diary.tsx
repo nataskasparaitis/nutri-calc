@@ -94,7 +94,6 @@ function MealList({
   select: (n: number) => void
 }) {
   const [confirm, setConfirm] = useState<Entry>()
-  const [revealed, reveal] = useState<number>()
   const { move, notice, busy } = useMealMove(data.food_log_entries, onChange)
   const { drag, begin, suppressClick, overlay } = useMealDrag(move, busy)
 
@@ -108,7 +107,6 @@ function MealList({
           cancel={() => setConfirm(undefined)}
           finish={() => {
             setConfirm(undefined)
-            reveal(undefined)
             onChange()
             if (data.food_log_entries.length === 1 && data.pagination.current_page > 1)
               select(data.pagination.current_page - 1)
@@ -164,8 +162,6 @@ function MealList({
                 busy={busy}
                 suppressClick={suppressClick}
                 remove={() => setConfirm(entry)}
-                revealed={revealed === entry.id}
-                reveal={(visible) => reveal(visible ? entry.id : undefined)}
               />
             ))}
           </section>

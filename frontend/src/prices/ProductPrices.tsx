@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowLeftRight } from "lucide-react"
 import { WatchButton } from "./WatchForm"
 import { Alternatives } from "./Alternatives"
+import { FoodPhoto } from "../foods/FoodPhoto"
 import { Button } from "../ui/controls"
 import { useState } from "react"
 import { Field } from "../ui/controls"
@@ -47,16 +48,20 @@ export function ProductPrices() {
     <div className="stack product-prices">
       <Link
         className="icon-link"
+        state={state?.origin ? state : null}
         to={state?.fromStores ? "/prices" + search : "/foods/" + id + search}
       >
         <ArrowLeft aria-hidden="true" size={18} />
         {state?.fromStores ? "Back to stores" : "Back to food"}
       </Link>
-      <div>
-        <h1>{food.name}</h1>
-        <p>
-          {pack(food)} · {terms}
-        </p>
+      <div className="row product-summary">
+        <FoodPhoto source={food.image_url} size="medium" />
+        <div>
+          <h1>{food.name}</h1>
+          <p>
+            {pack(food)} · {terms}
+          </p>
+        </div>
       </div>
       <div className="offer-layout">
         <div className="stack offer-controls">

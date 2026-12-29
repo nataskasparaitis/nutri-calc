@@ -3,7 +3,8 @@ import { cache, useRead, useWrite } from "../api/client"
 import { useAccount } from "../auth/session"
 import { Failure } from "../api/Failure"
 import { keys, names } from "../diary/model"
-import { SearchList } from "../foods/FoodPicker"
+import { FoodPhoto } from "../foods/FoodPhoto"
+import { SearchList } from "../foods/SearchList"
 import { labelUnit, type Food } from "../foods/food"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Source } from "../prices/OfferDetails"
@@ -56,6 +57,17 @@ function Evidence({ row, food }: { row: Row; food: Food }) {
           </tr>
         </thead>
         <tbody>
+          {(p.image_url || food.image_url) && (
+            <tr>
+              <th scope="row">Photo</th>
+              <td>
+                <FoodPhoto source={p.image_url} size="picker" />
+              </td>
+              <td>
+                <FoodPhoto source={food.image_url} size="picker" />
+              </td>
+            </tr>
+          )}
           {[...changed, ...values.filter((value) => !different(value))].map(([field, a, b]) => (
             <tr key={field} className={different([field, a, b]) ? "difference" : ""}>
               <th>{field}</th>

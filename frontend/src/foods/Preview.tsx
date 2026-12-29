@@ -39,7 +39,7 @@ export function NutritionLabel({
 }) {
   const values = perHundred(food)
   if (keys.every((key) => values[key] == null)) {
-    return collapsible ? null : <p>No nutrition label available. You can still log an amount.</p>
+    return collapsible ? null : <p>No nutrition label available.</p>
   }
   const heading = "Nutrition per 100 " + labelUnit(food)
   if (!collapsible)

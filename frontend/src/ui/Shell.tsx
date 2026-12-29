@@ -57,21 +57,23 @@ export function Shell({
           <Link className="home" to={"/" + day}>
             <Brand />
           </Link>
-          <nav aria-label="Main">
-            {links
-              .filter(([path]) => sections.includes(path))
-              .map(([path, label, Icon]) => (
-                <NavLink
-                  aria-label={path === "/groceries" ? "Grocery lists" : undefined}
-                  key={path}
-                  to={path + day}
-                  end={path === "/"}
-                >
-                  <Icon size={20} />
-                  {label}
-                </NavLink>
-              ))}
-          </nav>
+          {sections.length > 0 && (
+            <nav aria-label="Main">
+              {links
+                .filter(([path]) => sections.includes(path))
+                .map(([path, label, Icon]) => (
+                  <NavLink
+                    aria-label={path === "/groceries" ? "Grocery lists" : undefined}
+                    key={path}
+                    to={path + day}
+                    end={path === "/"}
+                  >
+                    <Icon size={20} />
+                    {label}
+                  </NavLink>
+                ))}
+            </nav>
+          )}
           {pathname === "/" && (
             <Link to={"/foods" + day} className="btn">
               <Plus size={19} />

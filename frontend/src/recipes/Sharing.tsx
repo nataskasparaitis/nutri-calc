@@ -20,7 +20,7 @@ export function SharedLink({ recipe }: { recipe: Recipe }) {
     }
   }
   return (
-    <div>
+    <div className="share-link">
       <label className="field">
         Public link
         <input readOnly ref={ref} value={url} onFocus={(e) => e.target.select()} />

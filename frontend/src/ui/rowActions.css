@@ -1,0 +1,54 @@
+.action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+}
+.row-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+.entry-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.edit-icon {
+  color: var(--green-dark);
+  background: var(--mint);
+}
+.delete-icon {
+  background: var(--red);
+  color: white;
+}
+.delete-icon:hover {
+  background: #862027;
+}
+.edit-icon:hover {
+  background: var(--green);
+  color: white;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-row:not(:hover, :focus-within) .entry-icon {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (any-pointer: coarse) {
+  .action-row:not(:hover, :focus-within) .entry-icon {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (max-width: 24rem) {
+  .row-actions {
+    flex-direction: column;
+  }
+}

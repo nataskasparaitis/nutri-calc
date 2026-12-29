@@ -1,74 +1,33 @@
-.diary-row {
-  --action-end: 0.125rem;
-  --reveal: 0;
-  position: relative;
-  border-radius: 0.75rem;
-}
 .diary-row .log {
   touch-action: pan-y pinch-zoom;
   border-radius: inherit;
+  min-width: 0;
 }
 .diary-row .log-energy {
   min-width: min(5.85rem, 40%);
+  overflow-wrap: anywhere;
 }
-.entry-icon {
-  position: absolute;
-  right: var(--action-end);
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  padding: 0;
-  opacity: var(--reveal);
-  pointer-events: none;
+.diary-row .log > div {
+  overflow-wrap: anywhere;
 }
-.edit-icon {
-  right: calc(var(--action-end) + 48px);
-  color: var(--green-dark);
-  background: var(--mint);
-}
-.delete-icon {
-  cursor: pointer;
-  background: var(--red);
-  color: white;
-}
-.delete-icon:hover {
-  background: #862027;
-}
-.edit-icon:hover {
-  background: var(--green);
-  color: white;
-}
-.diary-row:is(.revealed, :focus-within, :has(.delete-icon:active)) {
-  --reveal: 1;
-}
-.diary-row:is(.revealed, :focus-within, :has(.delete-icon:active)) .entry-icon {
-  pointer-events: auto;
-}
-@media (hover: hover) {
-  .diary-row:hover {
-    --reveal: 1;
-  }
-  .diary-row:hover .entry-icon {
-    pointer-events: auto;
-  }
-}
-@media (min-width: 40rem) {
-  .diary-row {
-    --action-end: 6.5rem;
-  }
-  .diary-row .log-energy {
-    width: 5.75rem;
-    margin-left: 6rem;
-    overflow-wrap: anywhere;
-  }
+.diary-row .recipe-thumbnail {
+  width: clamp(3.75rem, 14vw, 5rem);
+  height: auto;
+  aspect-ratio: 1;
 }
 @media (max-width: 39.999rem) {
+  .diary-row .log {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.1rem 0.55rem;
+    padding-inline: 0;
+  }
+  .diary-row .log > :is(.food-photo, .recipe-photo) {
+    grid-row: 1/3;
+  }
   .diary-row .log-energy {
-    opacity: calc(1 - var(--reveal));
+    max-width: none;
+    text-align: left;
+    font-weight: 600;
   }
 }

@@ -1,7 +1,8 @@
 import { Clock3, Heart, LayoutGrid, Repeat2 } from "lucide-react"
 import { useMutation, type Query } from "@tanstack/react-query"
 import { api, cache, useRead, type ApiError } from "../api/client"
-import { useAccount } from "../auth/session"
+import { useContext } from "react"
+import { Account, useAccount } from "../auth/session"
 import { FavoriteHeart } from "../ui/FavoriteHeart"
 import { Button } from "../ui/controls"
 import type { Food } from "./food"
@@ -30,11 +31,11 @@ export function FoodViews({ view, choose }: { view: View; choose: (next: View) =
 type Matches = Record<number, number>
 export type Favorite = { id: number; item: Food }
 export function useMemberships(items: Food[], active = true) {
-  const { id } = useAccount()
+  const id = useContext(Account)?.id ?? 0
   return useRead<{ memberships: Matches }>(
     id,
     "users/" + id + "/favorite_items/membership?item_ids=" + items.map((f) => f.id).join(","),
-    active && items.length > 0,
+    !!id && active && items.length > 0,
   )
 }
 

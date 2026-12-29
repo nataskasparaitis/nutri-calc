@@ -1,7 +1,7 @@
 import type { BeginDrag } from "./useMealDrag"
-import { useRef } from "react"
-import { Link } from "react-router-dom"
-import { Pencil, Trash2 } from "lucide-react"
+import { Link, useLocation } from "react-router-dom"
+import { useAccount } from "../auth/session"
+import { RowActions } from "../ui/RowActions"
 import { RecipePhoto } from "../recipes/RecipePhoto"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import { type Entry, entryName, amount, missing } from "./model"
@@ -10,39 +10,34 @@ import "./diaryRow.css"
 
 type Props = {
   entry: Entry
-  revealed: boolean
   begin: BeginDrag
   dragging: boolean
   busy: boolean
   suppressClick: { current: boolean }
-  reveal: (visible: boolean) => void
   remove: () => void
 }
-export function DiaryRow({
-  entry,
-  revealed,
-  reveal,
-  remove,
-  begin,
-  dragging,
-  busy,
-  suppressClick,
-}: Props) {
-  const start = useRef<Pick<Touch, "clientX" | "clientY"> | undefined>(undefined)
+export function DiaryRow({ entry, remove, begin, dragging, busy, suppressClick }: Props) {
+  const user = useAccount()
+  const { search } = useLocation()
+  const day = "?date=" + entry.eaten_on
+  const edit = "/entries/" + entry.id + day
+  const source = entry.recipe
+    ? "/recipes/" + entry.recipe.id
+    : entry.item
+      ? "/foods/" + entry.item.id
+      : undefined
+  const destination = source ? source + day + (entry.meal ? "&meal=" + entry.meal : "") : edit
   const name = entryName(entry)
   const gaps = missing(entry.nutrition)
   return (
-    <div
-      data-dragging={dragging || undefined}
-      className={"diary-row" + (revealed ? " revealed" : "")}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") reveal(false)
-      }}
-    >
+    <div data-dragging={dragging || undefined} className="action-row diary-row">
       <Link
         className="row log"
-        to={"/entries/" + entry.id + "?date=" + entry.eaten_on}
-        title="Click to edit or drag to another meal"
+        to={destination}
+        state={{ owner: user.id, origin: { kind: "diary", search: search || day } }}
+        title={
+          entry.recipe ? "View recipe or drag to another meal" : "View food or drag to another meal"
+        }
         draggable={false}
         onDragStart={(e) => e.preventDefault()}
         onClick={(e) => {
@@ -53,24 +48,10 @@ export function DiaryRow({
             begin(entry, e, false)
         }}
         onTouchStart={(e) => {
-          start.current = e.touches.length === 1 ? e.touches[0] : undefined
-          if (start.current) begin(entry, start.current, true)
-        }}
-        onTouchCancel={() => {
-          start.current = undefined
-        }}
-        onTouchEnd={(e) => {
-          const origin = start.current
-          start.current = undefined
-          const point = e.changedTouches[0]
-          if (!origin || !point || e.defaultPrevented || suppressClick.current) return
-          const dx = point.clientX - origin.clientX
-          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(point.clientY - origin.clientY) * 1.5) {
-            reveal(dx < 0)
-          }
+          const touch = e.touches[0]
+          if (e.touches.length === 1 && touch) begin(entry, touch, true)
         }}
       >
-        <span className="sr">Edit </span>
         {entry.recipe ? (
           <RecipePhoto recipe={entry.recipe} small />
         ) : (
@@ -83,20 +64,8 @@ export function DiaryRow({
           {gaps && <small className="missing">Missing {gaps}</small>}
         </div>
         <span className="log-energy">{amount(entry.nutrition?.calories, "kcal")}</span>
-        <span className="entry-icon edit-icon" title="Edit portion" aria-hidden="true">
-          <Pencil size={18} />
-        </span>
       </Link>
-      <button
-        className="entry-icon delete-icon"
-        type="button"
-        aria-label={"Remove " + name + " from diary"}
-        title="Remove entry"
-        disabled={busy}
-        onClick={remove}
-      >
-        <Trash2 size={18} aria-hidden="true" />
-      </button>
+      <RowActions name={name} edit={edit} busy={busy} remove={remove} />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { categoryFrom } from "../ui/CategoryFilter"
 import { foodCategories } from "./categories"
 import { pageNumber, withPage } from "../ui/pageParams"
 import { useCallback, useEffect, useState } from "react"
-import { useLocation, useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams, type SetURLSearchParams } from "react-router-dom"
 
 export const views = {
   all: "All foods",
@@ -11,14 +11,13 @@ export const views = {
   frequent: "Frequent",
 }
 export type View = keyof typeof views
-type Filters = { text: string; page: number; view?: View; category?: string }
+export type Filters = { text: string; page: number; view?: View; category?: string }
 
-export function foodFilters(params: URLSearchParams): Filters {
-  const view = params.get("view")
+export function foodFilters(params: URLSearchParams, personal = true): Filters {
+  const view = personal && params.get("view")
   const category = categoryFrom(params, foodCategories)
-  if (view === "favorites" || view === "recent" || view === "frequent")
-    return { category, view, text: "", page: pageNumber(params) }
-  return { category, text: params.get("search") ?? "", page: pageNumber(params) }
+  const list = view === "favorites" || view === "recent" || view === "frequent" ? view : undefined
+  return { category, view: list, text: params.get("search") ?? "", page: pageNumber(params) }
 }
 
 export function foodParams(current: URLSearchParams, { text, page, view, category }: Filters) {
@@ -32,26 +31,32 @@ export function foodParams(current: URLSearchParams, { text, page, view, categor
   return params
 }
 
-export function useFoodFilters(gallery: boolean) {
-  const [params, setParams] = useSearchParams()
+export function useFoodFilters(
+  setParams: SetURLSearchParams | undefined,
+  personal: boolean,
+  initial?: Filters,
+) {
+  const [params] = useSearchParams()
   const { key } = useLocation()
-  // Keep the replacement dialog independent of the diary entry URL.
-  const [local, setLocal] = useState<Filters>({ text: "", page: 1 })
-  const filters = gallery ? foodFilters(params) : local
+  // Embedded pickers must not change the filters of the page behind them.
+  const [local, setLocal] = useState<Filters>(initial ?? { text: "", page: 1 })
+  const filters = setParams ? foodFilters(params, personal) : local
   // Input updates synchronously. Only settled searches should reach history and the API.
   const [draft, setDraft] = useState<{ text: string; key: string } | null>(null)
   if (draft && draft.key !== key) setDraft(null)
 
+  // A deferred navigation would reset the first keystroke typed just after
+  // switching lists. Commit each explicit list change before accepting more input.
   const search = useCallback(
     (text: string) => {
-      const next = { text, page: 1, category: filters.view ? undefined : filters.category }
-      if (gallery) void setParams(foodParams(params, next), { replace: true })
+      const next = { text, page: 1, view: filters.view, category: filters.category }
+      if (setParams) void setParams(foodParams(params, next), { replace: true, flushSync: true })
       else {
         setDraft(null)
         setLocal(next)
       }
     },
-    [gallery, params, setParams, filters.category, filters.view],
+    [params, setParams, filters.category, filters.view],
   )
 
   useEffect(() => {
@@ -60,18 +65,19 @@ export function useFoodFilters(gallery: boolean) {
     return () => window.clearTimeout(timer)
   }, [draft, search])
 
-  function select(page: number, view?: View) {
+  function select(page: number, view?: View, keepText = false) {
     setDraft(null)
-    const next = view ? { view, text: "", page } : { ...filters, page }
-    if (gallery) void setParams(foodParams(params, next))
+    const next = view ? { view, text: keepText ? filters.text : "", page } : { ...filters, page }
+    if (setParams) void setParams(foodParams(params, next), { flushSync: true })
     else setLocal(next)
   }
   return {
     ...filters,
     chooseCategory: (category: string) => {
       setDraft(null)
-      void setParams(
+      void setParams?.(
         foodParams(params, { ...filters, text: draft?.text ?? filters.text, category, page: 1 }),
+        { flushSync: true },
       )
     },
     view: filters.view ?? "all",
