@@ -173,6 +173,9 @@
 .filter-form {
   align-items: flex-end;
 }
+.filter-form .search {
+  margin-bottom: 0;
+}
 .filter-form > .field {
   flex: 1 1 17rem;
 }

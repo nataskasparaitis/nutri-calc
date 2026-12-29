@@ -1,58 +1,47 @@
-import { useState, type ReactNode } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useId, useRef, type ReactNode } from "react"
 import { Search, X } from "lucide-react"
-import { Button, Field } from "../ui/controls"
-import { withPage } from "../ui/pageParams"
+import { Button } from "../ui/controls"
+import type { RecipeQuery } from "./useRecipeSearch"
 
-type Props = {
-  term: string
-  setTerm: (term: string) => void
-  submit: () => void
-  children?: ReactNode
-}
-
-export function RecipeSearch({ term, setTerm, submit, children }: Props) {
+export function RecipeSearch({ query, children }: { query: RecipeQuery; children?: ReactNode }) {
+  const id = useId()
+  const input = useRef<HTMLInputElement>(null)
   return (
-    <form
-      className="row wrap filter-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        submit()
-      }}
-    >
-      <Field
-        label="Name or description"
-        type="search"
-        value={term}
-        maxLength={191}
-        onChange={(e) => setTerm(e.target.value)}
-      />
-      <Button icon={Search} type="submit">
-        Search
-      </Button>
+    <div className="row wrap filter-form">
+      <div className="field">
+        <label htmlFor={id}>Name or description</label>
+        <div className="search">
+          <Search size={20} aria-hidden="true" />
+          <input
+            id={id}
+            type="text"
+            role="searchbox"
+            ref={input}
+            enterKeyHint="search"
+            value={query.text}
+            maxLength={191}
+            onChange={(e) => query.change(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === "Enter") query.submit()
+              if (e.key === "Escape") query.change("")
+            }}
+          />
+          {query.text && (
+            <Button
+              className="plain"
+              aria-label="Clear search"
+              onClick={() => {
+                query.change("")
+                input.current?.focus()
+              }}
+            >
+              <X size={20} aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      </div>
       {children}
-    </form>
-  )
-}
-
-export function CollectionSearch({ search }: { search: string }) {
-  const [params, update] = useSearchParams()
-  const [term, setTerm] = useState(search)
-
-  function apply(text: string) {
-    const next = withPage(params, 1)
-    if (text) next.set("search", text)
-    else next.delete("search")
-    void update(next)
-  }
-
-  return (
-    <RecipeSearch term={term} setTerm={setTerm} submit={() => apply(term.trim())}>
-      {search && (
-        <Button type="button" className="plain" icon={X} onClick={() => apply("")}>
-          Clear search
-        </Button>
-      )}
-    </RecipeSearch>
+    </div>
   )
 }

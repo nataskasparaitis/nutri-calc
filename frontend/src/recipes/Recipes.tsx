@@ -2,7 +2,8 @@ import { useState, type SubmitEvent } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { diaryQuery } from "../diary/portion"
 import { pageNumber, withPage } from "../ui/pageParams"
-import { CollectionSearch } from "./RecipeSearch"
+import { RecipeSearch } from "./RecipeSearch"
+import { useRecipeSearch, type RecipeSearchProps } from "./useRecipeSearch"
 import { Collections, NewRecipe, RecipeCategories } from "./Collections"
 import { categoryFrom } from "../ui/CategoryFilter"
 import { recipeCategories } from "./categories"
@@ -97,7 +98,8 @@ function PhotoEditor({ recipe, close }: { recipe: Recipe; close: () => void }) {
   )
 }
 
-export function Recipes() {
+export function Recipes({ setGalleryParams }: RecipeSearchProps) {
+  const queryInput = useRecipeSearch(setGalleryParams)
   const user = useAccount()
   const [params, setParams] = useSearchParams()
   const page = pageNumber(params)
@@ -133,15 +135,15 @@ export function Recipes() {
       <div className="category-layout">
         <RecipeCategories value={category} available={available ?? []} />
         <div className="stack">
-          <CollectionSearch key={path + ":" + term} search={term} />
-          {results.isPending && <Loading>Loading recipes…</Loading>}
-          <Failure error={results.error} retry={results.refetch} />
+          <RecipeSearch query={queryInput} />
+          {(queryInput.waiting || results.isPending) && <Loading>Loading recipes…</Loading>}
+          {!queryInput.waiting && <Failure error={results.error} retry={results.refetch} />}
           {check.error && !favorites && !logging && (
             <Button className="plain" onClick={() => void check.refetch()}>
               Retry favorite status
             </Button>
           )}
-          {results.data && (
+          {!queryInput.waiting && results.data && (
             <>
               {results.data.pagination.total_entries === 0 && term && (
                 <Empty title="No recipes found">
