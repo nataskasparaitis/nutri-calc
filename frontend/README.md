@@ -28,7 +28,11 @@ The runner recreates its own synthetic accounts in the browser test database, in
 
 For a personal desktop trial start Rails on loopback, run `npm run build` then `npm run preview -- --host 127.0.0.1` from frontend. Open http://127.0.0.1:4173. The test accounts above exist only while running browser checks. Use Create an account on your own local server.
 
-Choose **Log food** or **Foods** to open the same gallery. Try `/foods?page=2` or `/foods?search=varske` with a populated catalog. Select a food to enter a portion, or use **Manage** where you have permission to edit it. The **Recipes** tab lists your saved recipes. Create or open a recipe to manage ingredients, photos and visibility. Clear the address and save to return to ingredient photos.
+Choose **Browse foods without an account** on the welcome screen or visit `/foods`. Guests can search the catalog, browse categories and read labels on `/foods/:id`. Sign in from a food to stay on that page. Signed-in users can save the food with the heart, or choose **Log food**, adjust the portion and choose **Save to diary**. Administrators also have **Manage**.
+
+Search within **Favorites**, **Recent** or **Frequent** on the gallery or inside a picker. Try `/foods?view=favorites&search=varske`. In the diary and recipe ingredients, open a row to inspect the product. Use the pencil to change the recorded amount or the bin to remove it. Hover or move keyboard focus to reveal both actions. Touch devices show them directly.
+
+The **Recipes** tab lists your saved recipes. Create or open a recipe to manage ingredients, photos and visibility. Clear the address and save to return to ingredient photos.
 
 For a short phone trial on trusted private Wi-Fi, bind the compiled preview only to your computer's private Wi-Fi address. In PowerShell, check the Wi-Fi IPv4 address with `Get-NetIPConfiguration` and substitute that address in `npm.cmd run preview -- --host YOUR_WIFI_IPV4 --port 4175 --bypass-lock`. Open the printed Network URL on the phone. Keep Rails on 127.0.0.1. The proxy also exposes the local API to devices on that network. Use a disposable login and sample data over HTTP. Stop the preview with Ctrl+C. Keep real credentials and personal entries on loopback or use a properly configured [HTTPS deployment](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html).
 

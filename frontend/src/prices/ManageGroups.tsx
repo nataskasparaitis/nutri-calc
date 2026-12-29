@@ -6,7 +6,8 @@ import { Failure } from "../api/Failure"
 import { GroupPicker, type Group } from "./GroupPicker"
 import { Pager } from "../ui/Pager"
 import { Button, Field, Dialog, Loading } from "../ui/controls"
-import { SearchList } from "../foods/FoodPicker"
+import { FoodPhoto } from "../foods/FoodPhoto"
+import { SearchList } from "../foods/SearchList"
 import type { Food } from "../foods/food"
 import { pack } from "./format"
 
@@ -37,9 +38,12 @@ function Candidate({ group, done }: { group: Group; done: () => void }) {
           add.mutate({ ...Object.fromEntries(new FormData(e.currentTarget)), item_id: item.id })
       }}
     >
-      <strong>
-        {item.name} · {pack(item)}
-      </strong>
+      <div className="row product-summary">
+        <FoodPhoto source={item.image_url} size="medium" />
+        <strong>
+          {item.name} · {pack(item)}
+        </strong>
+      </div>
       <Button className="plain" onClick={() => set(undefined)}>
         Change candidate
       </Button>
@@ -102,10 +106,13 @@ function Members({ group }: { group: Group }) {
         <>
           {!result.data.members.length && <p>No substitutes yet.</p>}
           {result.data.members.map((m) => (
-            <div key={m.item.id}>
-              <strong>
-                {m.item.name} · {pack(m.item)}
-              </strong>
+            <div key={m.item.id} role="group" aria-label={m.item.name + " · " + pack(m.item)}>
+              <div className="row product-summary">
+                <FoodPhoto source={m.item.image_url} size="diary" />
+                <strong>
+                  {m.item.name} · {pack(m.item)}
+                </strong>
+              </div>
               <p>
                 {m.brand} · {m.review}
               </p>

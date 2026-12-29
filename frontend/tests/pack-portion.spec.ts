@@ -17,11 +17,12 @@ test("the food label stays separate from a chosen portion and saved diary weight
   await logout(page)
   await page.goto("/foods/" + item.id + "?meal=dinner")
   await register(page)
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
 
   const weight = page.getByLabel("Weight (g)", { exact: true })
   const whole = page.getByRole("button", { name: "Whole pack, 370 g" })
   const half = page.getByRole("button", { name: "Half pack, 185 g" })
-  const log = page.getByRole("button", { name: "Log food", exact: true })
+  const log = page.getByRole("button", { name: "Save to diary", exact: true })
   const label = page.getByRole("heading", { name: "Nutrition per 100 g" })
   const pressed = page
     .getByRole("group", { name: "Share of pack" })
@@ -69,7 +70,7 @@ test("the food label stays separate from a chosen portion and saved diary weight
   await page.reload()
   const entry = page.getByRole("link", { name: new RegExp(name) }).first()
   await expect(entry).toContainText("888 kcal")
-  await entry.click()
+  await page.getByRole("link", { name: "Edit portion", exact: true }).press("Enter")
   await expect(whole).toHaveAttribute("aria-pressed", "true")
   await half.click()
   await expect(weight).toHaveValue("185")

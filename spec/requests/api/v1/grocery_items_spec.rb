@@ -108,8 +108,9 @@ RSpec.describe "Independent grocery checkboxes" do
     patch url, params: { unlink: true, item_id: 1 }, as: :json
     expect(response).to have_http_status(:bad_request)
     stale = line.revision
-    patch url, params: { item_id: create(:item).id, unit: "packs", quantity: 1, revision: stale }
-    expect(json.dig("item", "linked_name")).to be_present
+    food = create(:item, image_url: "https://example.test/loaf.jpg")
+    patch url, params: { item_id: food.id, unit: "packs", quantity: 1, revision: stale }
+    expect(json.fetch("item")).to include("linked_name" => food.name, "image_url" => food.image_url)
     sign_in_as(member)
     patch url, params: { unlink: true, revision: stale }, as: :json
     expect(response).to have_http_status(:conflict)

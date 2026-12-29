@@ -26,10 +26,11 @@ RSpec.describe "Public recipe links" do
   end
 
   it "returns only public fields to anonymous and signed-in viewers" do
-    create(:recipe_item, recipe: recipe, grams: 100)
+    food = create(:item, image_url: "https://example.test/food.jpg")
+    create(:recipe_item, recipe: recipe, item: food, grams: 100)
     get path
     expect(json["recipe"].keys).to contain_exactly("id", "name", "description", "ingredient_image_urls", "ingredients", "total", "weight_grams")
-    expect(json.dig("recipe", "ingredients", 0, "grams")).to eq(100)
+    expect(json.dig("recipe", "ingredients").sole).to eq("item_id" => food.id, "name" => food.name, "grams" => 100, "image_url" => food.image_url)
     sign_in_as(create(:user))
     get path
     expect(response).to have_http_status(:ok)

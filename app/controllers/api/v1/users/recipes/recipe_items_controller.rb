@@ -8,6 +8,7 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
       user: Current.user,
       user_id: params.expect(:user_id),
       recipe_id: params.expect(:recipe_id),
+      item_id: params.key?(:item_id) ? food_id(:item_id) : nil,
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

@@ -14,6 +14,7 @@ import {
   Route,
   Routes,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Loading, Problem } from "./ui/controls"
@@ -73,6 +74,9 @@ function MissingPage() {
 function Site() {
   const { user, change, refresh } = useSession()
   const navigate = useNavigate()
+  // Descendant <Routes> only forward part of the navigation options. Use the
+  // data router here so list changes can commit synchronously before typing.
+  const [, setGalleryParams] = useSearchParams()
   const day = useDay()
   const { pathname, search } = useLocation()
   if (user === "loading")
@@ -87,16 +91,15 @@ function Site() {
         <Problem retry={refresh}>Unable to check your session.</Problem>
       </main>
     )
-  if (
-    !user &&
-    !new URLSearchParams(search).has("signin") &&
-    /^\/public\/recipes\/[^/]+\/?$/.test(pathname)
-  )
+  const guestPage =
+    /^\/public\/recipes\/[^/]+\/?$/.test(pathname) || /^\/foods(?:\/[1-9]\d*)?\/?$/.test(pathname)
+  if (!user && guestPage && !new URLSearchParams(search).has("signin"))
     return (
       <Shell sections={[]}>
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/public/recipes/:id" element={<PublicRecipe />} />
+            <Route path="/foods/*" element={<FoodPicker setGalleryParams={setGalleryParams} />} />
           </Routes>
         </Suspense>
       </Shell>
@@ -116,7 +119,10 @@ function Site() {
             const params = new URLSearchParams(search)
             if (params.has("signin")) {
               params.delete("signin")
-              void navigate({ pathname, search: params.toString() }, { replace: true })
+              void navigate(
+                { pathname, search: params.toString() },
+                { replace: true, flushSync: true },
+              )
             }
             change(account)
           }}
@@ -209,7 +215,7 @@ function Site() {
                 </Suspense>
               }
             />
-            <Route path="/foods/*" element={<FoodPicker />} />
+            <Route path="/foods/*" element={<FoodPicker setGalleryParams={setGalleryParams} />} />
             <Route
               path="/public/recipes/:id"
               element={

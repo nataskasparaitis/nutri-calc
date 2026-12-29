@@ -1,4 +1,5 @@
 import { Pencil, Copy, Archive, ArrowLeft, Settings2 } from "lucide-react"
+import { useFoodOrigin } from "../foods/origin"
 import { SharedLink } from "./Sharing"
 import { Ingredients } from "./Ingredients"
 import { Batch, LogPortionLink } from "./Batch"
@@ -15,6 +16,8 @@ import { recipesPath, type Recipe } from "./model"
 
 export function RecipeDetails() {
   const { id } = useParams()
+  const origin = useFoodOrigin()
+  const diary = origin?.kind === "diary"
   const { search } = useLocation()
   const user = useAccount()
   const valid = /^[1-9]\d*$/.test(id ?? "") && Number.isSafeInteger(Number(id))
@@ -22,9 +25,9 @@ export function RecipeDetails() {
   const result = useRead<{ recipe: Recipe }>(user.id, path, valid, 0)
   return (
     <div className="stack narrow">
-      <Link className="icon-link" to={"/recipes" + search}>
+      <Link className="icon-link" to={diary ? "/" + origin.search : "/recipes" + search}>
         <ArrowLeft aria-hidden="true" size={18} />
-        Back to recipes
+        {diary ? "Back to diary" : "Back to recipes"}
       </Link>
       {!valid || result.error?.status === 404 ? (
         <Empty title="Recipe unavailable" />
@@ -94,7 +97,7 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           </Button>
         </div>
       </div>
-      <Ingredients path={path} />
+      <Ingredients recipeId={recipe.id} />
       <Batch recipe={recipe} path={path} />
       {action === "retire" ? (
         <Confirm

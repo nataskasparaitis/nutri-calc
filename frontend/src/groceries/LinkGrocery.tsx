@@ -3,7 +3,8 @@ import { useState } from "react"
 import { useWrite } from "../api/client"
 import { Failure } from "../api/Failure"
 import { Dialog, Field, Button } from "../ui/controls"
-import { SearchList } from "../foods/FoodPicker"
+import { FoodPhoto } from "../foods/FoodPhoto"
+import { SearchList } from "../foods/SearchList"
 import { positive } from "../foods/food"
 import { GroupPicker, type Group } from "../prices/GroupPicker"
 import { pack, type Pack } from "../prices/format"
@@ -18,6 +19,7 @@ export type Line = {
   package?: Pack
   group_unit?: Group["unit"]
   removed_at?: string | null
+  image_url?: string | null
   linked_name: string | null
   item_id: number | null
   alternative_group_id: number | null
@@ -44,12 +46,17 @@ export function LinkGrocery({
         onClick={() => open(item)}
       >
         {item.linked_name ? (
-          item.linked_name +
-          " · " +
-          Number(item.quantity) +
-          " " +
-          item.unit +
-          (item.needs_review ? " · Check link" : "")
+          <>
+            {item.image_url && <FoodPhoto size="diary" source={item.image_url} />}
+            <span>
+              {item.linked_name +
+                " · " +
+                Number(item.quantity) +
+                " " +
+                item.unit +
+                (item.needs_review ? " · Check link" : "")}
+            </span>
+          </>
         ) : (
           <Link2 aria-hidden="true" size={18} />
         )}
@@ -81,9 +88,16 @@ function Picker({
 }) {
   const linked = initial.linked_name && !initial.needs_review
   const [allow, toggle] = useState(Boolean(initial.alternative_group_id))
-  const [food, set] = useState<(Pack & { id: number; name: string }) | undefined>(
+  const [food, set] = useState<
+    (Pack & { id: number; name: string; image_url?: string | null }) | undefined
+  >(
     linked && initial.item_id
-      ? { id: initial.item_id, name: initial.linked_name!, ...initial.package }
+      ? {
+          id: initial.item_id,
+          name: initial.linked_name!,
+          image_url: initial.image_url,
+          ...initial.package,
+        }
       : undefined,
   )
   const [group, select] = useState<Group | undefined>(
@@ -159,9 +173,12 @@ function Picker({
               <SearchList active choose={(_, f) => set(f)} />
             ) : (
               <>
-                <strong>
-                  {food.name} · {pack(food)}
-                </strong>
+                <div className="row product-summary">
+                  <FoodPhoto source={food.image_url} size="medium" />
+                  <strong>
+                    {food.name} · {pack(food)}
+                  </strong>
+                </div>
                 <Button
                   className="plain"
                   onClick={() => {

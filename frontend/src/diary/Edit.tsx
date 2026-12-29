@@ -122,7 +122,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
         {entry.recipe ? (
           <RecipePhoto recipe={entry.recipe} small />
         ) : (
-          <FoodPhoto size="picker" source={entry.item?.image_url} />
+          <FoodPhoto size="medium" source={entry.item?.image_url} />
         )}
         <h2>{entryName(entry)}</h2>
       </div>

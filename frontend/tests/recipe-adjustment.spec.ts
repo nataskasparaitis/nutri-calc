@@ -13,6 +13,7 @@ test("adjust ingredients during logging and after a reload without changing the 
   await btn("Create recipe").click()
   await btn("Add ingredient").click()
   await bread(page)
+  await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
   const weight = page.getByLabel("Ingredient weight (g)")
   await weight.fill("200")
   await btn("Save ingredient").click()
@@ -20,6 +21,7 @@ test("adjust ingredients during logging and after a reload without changing the 
   await btn("Add ingredient").click()
   await page.getByLabel("Search foods").fill("Avižiniai dribsniai")
   await page.getByRole("button", { name: /Avižiniai dribsniai/ }).click()
+  await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
   await weight.fill("80")
   await btn("Save ingredient").click()
   await expect(page.getByText("720 kcal", { exact: true })).toBeVisible()
@@ -60,6 +62,9 @@ test("adjust ingredients during logging and after a reload without changing the 
   await page.getByRole("button", { name: "Undo", exact: true }).click()
   await expect(page.locator('[data-meal="lunch"] a.log')).toContainText("650 kcal")
   await diary.click()
+  await expect(page.getByRole("heading", { name: "Oats and bread" })).toBeVisible()
+  await page.getByRole("link", { name: "Back to diary" }).click()
+  await page.getByRole("link", { name: "Edit portion" }).press("Enter")
   await page.route("**/api/v1/stores", (r) =>
     r.fulfill({
       json: { stores: [{ id: 1, source: "rimi", retailer: "Rimi", area: "", channel: "online" }] },
@@ -119,6 +124,7 @@ test("a long ingredient with no label still allows a fractional diary entry", as
   await btn("Create recipe").click()
   await btn("Add ingredient").click()
   await bread(page)
+  await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
   const weight = page.getByLabel("Ingredient weight (g)")
   await weight.fill("200")
   await btn("Save ingredient").click()
@@ -126,17 +132,14 @@ test("a long ingredient with no label still allows a fractional diary entry", as
   await btn("Add ingredient").click()
   await page.getByLabel("Search foods").fill("Šokoladas")
   await page.getByRole("button", { name: /Šokoladas/ }).click()
+  await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
   await weight.fill("40")
   await btn("Save ingredient").click()
   const edit = page.getByRole("button", { name: /Edit Šokoladas/ })
   await expect(edit).toBeVisible()
-  expect(
-    await edit.evaluate((button) => {
-      const text = document.createRange()
-      text.selectNodeContents(button)
-      return text.getClientRects().length
-    }),
-  ).toBe(1)
+  await expect(edit).toHaveCSS("width", "44px")
+  await expect(edit.locator("svg")).toHaveCount(1)
+
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await page.getByRole("link", { name: "Log portion" }).click()
   const warning = page.getByText("Nutrition is unknown", { exact: true })
@@ -153,7 +156,7 @@ test("a long ingredient with no label still allows a fractional diary entry", as
   const log = page.getByRole("link", { name: /Chocolate toast/ })
   await expect(log).toContainText("¼ batch · 60 g")
   await expect(log).toContainText("Unknown")
-  await log.click()
+  await page.getByRole("link", { name: "Edit portion" }).press("Enter")
   await expect(page.getByLabel("Portion (g)", { exact: true })).toHaveValue("60")
   await btn("Half batch, 120 g").click()
   await btn("Save changes").click()

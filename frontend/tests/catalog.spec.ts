@@ -40,9 +40,13 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   expect(photo.width).toBeGreaterThan(140)
   expect(title.y).toBeGreaterThan(photo.y + photo.height)
   await tile.click()
+  const hero = await loadedPhoto(page.locator(".selected-food .product-heading"), url)
+  expect(hero?.width).toBeGreaterThanOrEqual(160)
+  await expect(page.getByLabel("Meal", { exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByLabel("Meal", { exact: true })).toBeVisible()
   await expect(page.getByText(/Manage|Edit food|Retire food/)).toHaveCount(0)
-  const log = page.getByRole("button", { name: "Log food" })
+  const log = page.getByRole("button", { name: "Save to diary" })
   const weight = page.getByLabel("Weight (g)", { exact: true })
   await expect(weight).toHaveValue("100")
   await expect(log).toBeEnabled()
@@ -59,9 +63,12 @@ test("a photo follows a food from the catalog to a user's diary", async ({ page 
   await expect(entry).toContainText("60 kcal")
   await page.reload()
   const thumbnail = await loadedPhoto(entry, url)
-  expect(thumbnail?.width).toBeLessThanOrEqual(44)
+  expect(thumbnail?.width).toBeGreaterThanOrEqual(56)
   await expect(entry).toContainText("100 g")
   expect(itemReads).toBe(0)
+  await page.getByRole("link", { name: "Edit portion" }).press("Enter")
+  const editorPhoto = await loadedPhoto(page.locator(".entry-heading"), url)
+  expect(editorPhoto?.width).toBeGreaterThanOrEqual(110)
 })
 
 test("food shortcuts keep their labels, icons and diary context on narrow screens", async ({
@@ -158,6 +165,7 @@ test("gallery and price picker show only known values and preserve distinct weig
   }
   await checkLabels()
   await eggplant.click()
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   const portion = page.locator(".portion-form > .values")
   await expect(portion.locator(".protein dd")).toHaveText("1 g")
   await page.getByRole("button", { name: "Whole pack, 225 g" }).click()
@@ -181,6 +189,35 @@ test("gallery and price picker show only known values and preserve distinct weig
   expect(heart.x + heart.width).toBeLessThanOrEqual(320)
 })
 
+test("a late photo failure leaves food details in place", async ({ page }) => {
+  const url = "https://images.invalid/delayed"
+  await page.route("**/api/v1/items/44", (route) =>
+    route.fulfill({
+      json: { item: { id: 44, name: "Apple", image_url: url, calories_per_100g: 50 } },
+    }),
+  )
+  let release!: () => void
+  const pause = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(url, async (route) => {
+    await pause
+    await route.fulfill({ status: 404, contentType: "text/plain", body: "Image not found" })
+  })
+
+  await page.goto("/foods/44", { waitUntil: "domcontentloaded" })
+  const photo = page.locator(".photo-hero")
+  await expect(photo.locator("img")).toBeVisible()
+  const label = page.getByRole("heading", { name: "Nutrition per 100 g" })
+  await expect(label).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const top = () => label.evaluate((el) => el.getBoundingClientRect().top)
+  const before = await top()
+  release()
+  await expect(photo.locator("svg")).toBeVisible()
+  expect(Math.abs((await top()) - before)).toBeLessThan(1)
+})
+
 test("failed and missing photos leave selectable foods with an icon", async ({ page }) => {
   await page.route("https://images.invalid/missing", (route) =>
     route.fulfill({ status: 404, contentType: "text/plain", body: "Image not found" }),
@@ -195,11 +232,12 @@ test("failed and missing photos leave selectable foods with an icon", async ({ p
     await expect(tile.locator("svg")).toBeVisible()
     await expect(tile.locator("img")).toHaveCount(0)
     await tile.click()
-    await expect(page.getByRole("button", { name: "Log food" })).toBeVisible()
+    await page.getByRole("button", { name: "Log food", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Save to diary" })).toBeVisible()
     if (name === "Šokoladas") {
       await expect(page.getByText(/No nutrition label available/)).toBeVisible()
       await page.getByLabel("Weight (g)", { exact: true }).fill("25")
-      await expect(page.getByRole("button", { name: "Log food" })).toBeEnabled()
+      await expect(page.getByRole("button", { name: "Save to diary" })).toBeEnabled()
       await page.getByLabel("Weight (g)", { exact: true }).clear()
     }
     await page.getByText("Back to foods").click()
@@ -213,11 +251,13 @@ test("old links keep the diary context, and only admins can manage a food", asyn
   await register(page)
   await expect(page).toHaveURL("/foods" + context)
   await bread(page)
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-03-29")
   await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
   const foodPath = new URL(page.url()).pathname
   await page.goto(foodPath.replace("/foods/", "/add/") + context)
   await expect(page).toHaveURL(foodPath + context)
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByLabel("Measure")).toHaveValue("grams")
   await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
   for (const path of ["/manage", "/edit"]) {
@@ -236,7 +276,10 @@ test("page and search links survive refresh, history and opening a portion", asy
   const pager = page.getByRole("group", { name: "Pagination" })
   await expect(search).toHaveValue("Test food")
   await expect(pager).toContainText("2 of 5")
-  await expect(page.getByRole("button", { name: /Test food 020/ })).toBeVisible()
+  // Earlier tests and other users can change popularity, including the first item on a page.
+  const secondPage = page.getByRole("button", { name: /Test food 0\d\d/ }).first()
+  await expect(secondPage).toBeVisible()
+  const name = await secondPage.locator("strong").innerText()
   await page.getByRole("button", { name: "Next", exact: true }).click()
   await expect(pager).toContainText("3 of 5")
   await expect(page).toHaveURL(/page=3/)
@@ -244,7 +287,9 @@ test("page and search links survive refresh, history and opening a portion", asy
   await expect(pager).toContainText("3 of 5")
   await page.goBack()
   await expect(pager).toContainText("2 of 5")
-  await page.getByRole("button", { name: /Test food 020/ }).click()
+  await expect(secondPage.locator("strong")).toHaveText(name)
+  await secondPage.click()
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
   await page.reload()
   await page.getByText("Back to foods").click()
@@ -270,27 +315,28 @@ test("an admin can label milk by volume and log and edit it in ml", async ({ pag
   await page.getByRole("button", { name: "Save food" }).click()
   // The editor already has “Nutrition per 100 ml” while the save is in flight.
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
-  await expect(page.getByRole("heading", { name: "Per 100 ml", exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Nutrition per 100 ml", exact: true }),
+  ).toBeVisible()
   await logout(page)
   await page.goto("/foods")
   await register(page)
   await page.getByLabel("Search foods").fill(name)
   await page.getByRole("button", { name: new RegExp(name) }).click()
+  await page.getByRole("button", { name: "Log food", exact: true }).click()
   await expect(page.getByLabel("Volume (ml)")).toHaveValue("100")
   await expect(page.getByRole("heading", { name: "Nutrition per 100 ml" })).toBeVisible()
   await expect(page.getByText("52 kcal", { exact: true })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Log food", exact: true })).toBeEnabled()
+  await expect(page.getByRole("button", { name: "Save to diary", exact: true })).toBeEnabled()
   await page.getByRole("button", { name: "Whole pack, 500 ml" }).click()
   await expect(page.getByText("260 kcal", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Half pack, 250 ml" }).click()
   await expect(page.getByLabel("Volume (ml)")).toHaveValue("250")
   await expect(page.getByText("130 kcal", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Log food", exact: true }).click()
+  await page.getByRole("button", { name: "Save to diary", exact: true }).click()
   await expect(page.getByRole("status").filter({ hasText: name })).toContainText("250 ml")
-  await page
-    .getByRole("link", { name: new RegExp(name) })
-    .first()
-    .click()
+  await page.getByRole("link", { name: "Edit portion", exact: true }).press("Enter")
+
   await page.getByLabel("Volume (ml)").fill("150")
   await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByRole("link", { name: new RegExp(name) }).first()).toContainText("150 ml")

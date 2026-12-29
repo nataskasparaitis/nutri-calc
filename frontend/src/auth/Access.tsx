@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+import { Carrot } from "lucide-react"
 import { Recovery } from "./Recovery"
 import { useState, type SubmitEvent } from "react"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
@@ -38,6 +40,11 @@ export function Access({
             refresh={refresh}
             recover={() => setRecover(true)}
           />
+        )}
+        {!recover && (
+          <Link className="btn plain" to="/foods">
+            <Carrot size={19} aria-hidden="true" /> Browse foods without an account
+          </Link>
         )}
       </div>
     </main>

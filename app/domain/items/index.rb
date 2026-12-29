@@ -6,9 +6,7 @@ class Items::Index
   initialize_with_keyword_params :page, :per_page, :search, :category
 
   def run
-    term = Sanitize::Text.for(search)
-    scope = Item.active.in_category(category)
-    scope = Items::Search.new(term).call(scope) if term.present?
+    scope = Items::Search.filter(Item.active.in_category(category), search)
 
     result = Paginate.for(
       scope: Items::Popularity.apply(scope).order(:name, :id),

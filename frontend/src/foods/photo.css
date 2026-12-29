@@ -7,7 +7,7 @@
   background: #eaf3e9;
   border-radius: 12px;
   aspect-ratio: 1;
-  width: 56px;
+  width: clamp(4.5rem, 18vw, 6rem);
   position: relative;
 }
 .food-photo img {
@@ -24,7 +24,7 @@
   height: 48%;
 }
 .photo-diary {
-  width: 44px;
+  width: clamp(3.75rem, 14vw, 5rem);
 }
 .photo-catalog {
   width: 100%;
@@ -43,12 +43,28 @@
   width: 26%;
   height: auto;
 }
+.photo-hero {
+  width: clamp(12rem, 31vw, 17rem);
+}
+.photo-medium {
+  width: clamp(7rem, 28vw, 11rem);
+}
+:is(.photo-hero, .photo-medium) svg {
+  max-width: 3.25rem;
+  max-height: 3.25rem;
+}
+:is(.photo-hero, .photo-medium).no-photo {
+  width: clamp(4rem, 18vw, 6.5rem);
+}
+.product-summary > :is(div, strong) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 28rem) {
   .photo-picker {
-    width: 44px;
+    width: 4rem;
   }
   .photo-diary {
-    width: 38px;
-    border-radius: 10px;
+    width: 3.5rem;
   }
 }

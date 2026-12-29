@@ -5,9 +5,10 @@
 .portion-editor form .btn[type="submit"] {
   width: 100%;
 }
-.portion-editor .entry-heading :is(.food-photo, .recipe-photo) {
-  width: 4.5rem;
-  height: 4.5rem;
+.portion-editor .entry-heading .recipe-photo {
+  width: clamp(6rem, 26vw, 11rem);
+  height: auto;
+  aspect-ratio: 1;
 }
 .entry-heading h2 {
   font-size: clamp(1.05rem, 3vw, 1.3rem);

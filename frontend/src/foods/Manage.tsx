@@ -1,3 +1,4 @@
+import { FoodPhoto } from "./FoodPhoto"
 import { ServingFields } from "./ServingFields"
 import { foodCategories } from "./categories"
 import { Pencil, Archive, Tags } from "lucide-react"
@@ -18,6 +19,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const draft: Partial<Food> | undefined =
     !food && state?.owner === user.id ? state.draft : undefined
   const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? draft ?? {}))
+  const [photo, setPhoto] = useState(food?.image_url ?? draft?.image_url)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
   const saved = useRef(false)
@@ -67,6 +69,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
           fields and save before entering the label.
         </p>
       )}
+      {photo && <FoodPhoto size="medium" source={photo} />}
       <Field label="Food name" required maxLength={191} {...props("name")} />
       <div className="field">
         <label htmlFor="food-category">Category</label>
@@ -148,6 +151,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
         type="url"
         maxLength={2048}
         {...props("image_url")}
+        onBlur={(event) => setPhoto(event.currentTarget.value.trim())}
         hint="Only HTTPS images can be displayed."
       />
       {Object.keys(errors).length > 0 && (

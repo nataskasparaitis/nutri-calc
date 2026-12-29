@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { SearchList } from "../foods/FoodPicker"
+import { SearchList } from "../foods/SearchList"
 import { RotateCcw, LayoutDashboard, ListChecks, Import, ArrowLeft, Store } from "lucide-react"
 import { useAccount } from "../auth/session"
 import { useMutation } from "@tanstack/react-query"

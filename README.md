@@ -35,7 +35,10 @@ Food lists and item details include `favorite_count`, the total number of people
 who saved the food. The heart shows this number from one onward. Its fill reflects
 the signed-in user's own favorites. The catalog, Favorites and individual categories
 sort by most saves before pagination. Search prioritizes relevance, then saves.
-Without a category filter, Recent and Frequent keep the user's history order.
+Without a category filter, Recent and Frequent keep the user's history order for equally relevant results.
+The signed-in `favorite_items`, `items/recent` and `items/frequent` endpoints accept the same
+`search` and `category` parameters as the catalog. Search narrows the user's active collection before
+pagination. Available categories still describe the entire collection.
 
 After upgrading an existing catalog, preview `ruby bin/rails catalog:categorize`.
 Run with `APPLY=1` to classify items still in Other foods. This leaves specific

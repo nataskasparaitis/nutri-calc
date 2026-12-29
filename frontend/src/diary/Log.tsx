@@ -1,5 +1,5 @@
 import { fractionLabel, portionLabel } from "./portionLabel"
-import { Plus, BookOpen } from "lucide-react"
+import { Check, Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
@@ -80,11 +80,18 @@ export function Log({ food, batch }: Source) {
       void navigate("/?date=" + entry.eaten_on, { replace: true })
     },
   )
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (!batch) form.current?.focus({ preventScroll: true })
+  }, [batch])
   const locked = request.isPending || request.error?.uncertain
   const fractional = draft.unit === "batch_fraction"
   const reference = draft.unit !== "servings" && !draft.quarters && result?.quantity === 100
   return (
     <form
+      ref={form}
+      tabIndex={-1}
+      aria-label={batch ? "Log recipe portion" : "Log food portion"}
       className="stack portion-form"
       onSubmit={(e) => {
         e.preventDefault()
@@ -177,8 +184,8 @@ export function Log({ food, batch }: Source) {
         <Failure error={request.error} />
       )}
       {request.error?.uncertain && <CheckSave date={draft.date} reset={request.reset} />}
-      <Button icon={Plus} type="submit" disabled={locked || !result}>
-        {request.isPending ? "Saving…" : batch ? "Log recipe" : "Log food"}
+      <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result}>
+        {request.isPending ? "Saving…" : batch ? "Log recipe" : "Save to diary"}
       </Button>
       {!batch && result && result.quantity !== 100 && <NutritionLabel food={food} collapsible />}
       {batch && (

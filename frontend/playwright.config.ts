@@ -42,6 +42,7 @@ export default defineConfig({
           ? []
           : [
               "**/diary-row.spec.ts",
+              "**/food-discovery.spec.ts",
               "**/release.spec.ts",
               "**/session.spec.ts",
               "**/catalog.spec.ts",

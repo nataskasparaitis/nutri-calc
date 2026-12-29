@@ -1,4 +1,10 @@
 import { Plus } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { RowActions } from "../ui/RowActions"
+import type { Filters } from "../foods/filters"
+import { recipeReturn, type RecipeOrigin } from "../foods/origin"
+import { recipesPath } from "./model"
+import { diaryQuery } from "../diary/portion"
 import { useState } from "react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -9,26 +15,31 @@ import { servingWeight } from "../foods/servings"
 import { labelUnit, perHundred, type Food } from "../foods/food"
 import { AmountFields } from "../diary/AmountFields"
 import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
-import { SearchList } from "../foods/FoodPicker"
+import { SearchList } from "../foods/SearchList"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import "./recipes.css"
 
 type Ingredient = { id: number; item: Food; grams?: number; millilitres?: number }
 type Data = { recipe_items: Ingredient[]; pagination: Page }
-type Choice = { item: Food; line?: Ingredient }
+type Choice = { item: Food; line?: Ingredient; removing?: boolean }
 
-export function Ingredients({ path }: { path: string }) {
+export function Ingredients({ recipeId }: { recipeId: number }) {
   const { id } = useAccount()
-  const [page, select] = useState(1)
-  const [picking, setPicker] = useState(false)
+  const navigate = useNavigate()
+  const { search, state } = useLocation()
+  const restored = state?.owner === id ? state : undefined
+  const [page, select] = useState<number>(restored?.page ?? 1)
+  const [picking, setPicker] = useState<Filters | undefined>(restored?.picker)
   const [choice, choose] = useState<Choice>()
-  const base = path + "/recipe_items"
+  const base = recipesPath(id) + "/" + recipeId + "/recipe_items"
   const result = useRead<Data>(id, base + "?page=" + page)
   function close() {
     choose(undefined)
-    setPicker(false)
+    setPicker(undefined)
+    if (restored?.picker) void navigate({ search }, { replace: true, state: { owner: id, page } })
   }
   const lines = result.data?.recipe_items ?? []
+  const origin: RecipeOrigin = { kind: "recipe", id: recipeId, search, page }
   return (
     <section className="card stack">
       <div className="row wrap spread">
@@ -36,7 +47,7 @@ export function Ingredients({ path }: { path: string }) {
         <Button
           className={result.data?.pagination.total_entries ? "soft" : ""}
           icon={Plus}
-          onClick={() => setPicker(true)}
+          onClick={() => setPicker({ text: "", page: 1 })}
         >
           Add ingredient
         </Button>
@@ -48,31 +59,33 @@ export function Ingredients({ path }: { path: string }) {
       ) : (
         <>
           {!result.data.pagination.total_entries && (
-            <p>Add foods and their raw weights to calculate nutrition.</p>
+            <p>Add foods and their raw weights or volumes to calculate nutrition.</p>
           )}
           {lines.map((line) => (
-            <div key={line.id} className="row spread recipe-ingredient">
-              <div className="row">
+            <div key={line.id} className="action-row recipe-ingredient">
+              <Link
+                className="row"
+                to={"/foods/" + line.item.id + diaryQuery(search)}
+                state={{ owner: id, origin }}
+              >
                 <FoodPhoto source={line.item.image_url} size="diary" />
                 <div>
                   <strong>{line.item.name}</strong>
                   <br />
                   {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
                 </div>
-              </div>
-              <Button
-                className="soft"
-                aria-label={"Edit " + line.item.name}
-                onClick={() => choose({ item: line.item, line })}
-              >
-                Edit
-              </Button>
+              </Link>
+              <RowActions
+                name={line.item.name}
+                edit={() => choose({ item: line.item, line })}
+                remove={() => choose({ item: line.item, line, removing: true })}
+              />
             </div>
           ))}
           <Pager page={result.data.pagination} select={select} />
         </>
       )}
-      {choice ? (
+      {choice && (
         <IngredientForm
           {...choice}
           path={base}
@@ -83,19 +96,63 @@ export function Ingredients({ path }: { path: string }) {
             void cache.invalidateQueries({ queryKey: [id] })
           }}
         />
-      ) : (
-        picking && (
-          <Dialog title="Choose an ingredient" close={close}>
-            <SearchList
-              active
-              choose={(itemId, item) =>
-                choose({ item, line: lines.find((l) => l.item.id === itemId) })
-              }
-            />
-          </Dialog>
-        )
+      )}
+      {picking && (
+        <Dialog title="Choose an ingredient" close={close}>
+          <SearchList
+            active
+            initial={picking}
+            choose={(itemId, _, picker) =>
+              void navigate("/foods/" + itemId + diaryQuery(search), {
+                state: {
+                  owner: id,
+                  origin: {
+                    ...origin,
+                    picker,
+                    multiplePages: (result.data?.pagination.total_pages ?? 0) > 1,
+                  },
+                },
+              })
+            }
+          />
+        </Dialog>
       )}
     </section>
+  )
+}
+
+// Only a food opened from this account's ingredient picker gets this action.
+export function PickIngredient({ origin, item }: { origin: RecipeOrigin; item: Food }) {
+  const { id } = useAccount()
+  const navigate = useNavigate()
+  const [open, show] = useState(false)
+  const base = recipesPath(id) + "/" + origin.id + "/recipe_items"
+  // Reuse a complete cached recipe. Larger recipes need a lookup across all pages.
+  const query = origin.multiplePages ? "?item_id=" + item.id : "?page=1"
+  const result = useRead<Data>(id, base + query)
+  const line = result.data?.recipe_items.find((row) => row.item.id === item.id)
+  if (result.error) return <Failure error={result.error} retry={result.refetch} />
+  return (
+    <>
+      <Button icon={Plus} disabled={!result.data} onClick={() => show(true)}>
+        {line ? "Edit ingredient" : "Add ingredient"}
+      </Button>
+      {open && (
+        <IngredientForm
+          item={item}
+          line={line}
+          path={base}
+          close={() => show(false)}
+          done={() => {
+            void cache.invalidateQueries({ queryKey: [id], refetchType: "none" })
+            void navigate(recipeReturn(origin), {
+              replace: true,
+              state: { owner: id, page: origin.page },
+            })
+          }}
+        />
+      )}
+    </>
   )
 }
 
@@ -105,14 +162,18 @@ function IngredientForm({
   line,
   close,
   done,
-}: Choice & { path: string; close: () => void; done: (removed: boolean) => void }) {
+  removing = false,
+}: Choice & {
+  path: string
+  close: () => void
+  done: (removed: boolean) => void
+}) {
   const volumeLabel =
     labelUnit(item) === "ml" && Object.values(perHundred(item)).some((value) => value != null)
   const [draft, setDraft] = useState<AmountDraft>({
     unit: (line ? line.millilitres != null : volumeLabel) ? "millilitres" : "grams",
     quantity: line ? String(line.millilitres ?? line.grams) : defaultAmount,
   })
-  const [confirm, ask] = useState(false)
   const url = path + (line ? "/" + line.id : "")
   const save = useWrite(url, line ? "PATCH" : "POST", () => done(false))
   const remove = useWrite(url, "DELETE", () => done(true))
@@ -129,13 +190,17 @@ function IngredientForm({
   const valid = !!grams && !busy && (volume ? line?.millilitres : line?.grams) !== grams
   return (
     <Dialog
-      title={confirm ? "Remove ingredient?" : line ? "Edit ingredient" : "Add ingredient"}
+      title={removing ? "Remove ingredient?" : line ? "Edit ingredient" : "Add ingredient"}
       close={() => {
         if (!busy) close()
       }}
     >
-      <p>{item.name}</p>
-      {!volume &&
+      <div className="row ingredient-summary">
+        <FoodPhoto size="medium" source={item.image_url} />
+        <strong>{item.name}</strong>
+      </div>
+      {!removing &&
+        !volume &&
         labelUnit(item) === "ml" &&
         !(item.package_weight_grams && item.package_volume_ml) && (
           <p role="status">
@@ -143,9 +208,9 @@ function IngredientForm({
             weight and volume for the same pack.
           </p>
         )}
-      {confirm ? (
+      {removing ? (
         <div className="row wrap">
-          <Button className="soft" disabled={busy} onClick={() => ask(false)}>
+          <Button className="soft" disabled={busy} onClick={close}>
             Cancel
           </Button>
           <Button className="danger" disabled={busy} onClick={() => remove.mutate(undefined)}>
@@ -167,7 +232,7 @@ function IngredientForm({
         >
           <fieldset disabled={busy} className="stack">
             <legend className="sr">Ingredient amount</legend>
-            {volumeLabel && !confirm && (
+            {volumeLabel && (
               <label className="field">
                 Ingredient unit
                 <select
@@ -217,11 +282,6 @@ function IngredientForm({
           <Button disabled={!valid} type="submit">
             Save ingredient
           </Button>
-          {line && (
-            <Button disabled={busy} className="plain" onClick={() => ask(true)}>
-              Remove ingredient
-            </Button>
-          )}
         </form>
       )}
     </Dialog>

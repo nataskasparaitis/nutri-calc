@@ -1,10 +1,42 @@
-.recipe-ingredient > .row,
-.recipe-ingredient > .row > div {
+.recipe-ingredient > a {
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
 }
-.recipe-ingredient > .btn {
-  flex: none;
+.recipe-ingredient > a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.recipe-ingredient > a > div,
+.ingredient-summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.share-link {
+  display: grid;
+  align-items: end;
+  gap: 0.55rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.share-link .field,
+.share-link input {
+  min-width: 0;
+  width: 100%;
+}
+.share-link .btn {
   white-space: nowrap;
+}
+.share-link small {
+  grid-column: 1/-1;
+}
+.share-link small:empty {
+  display: none;
+}
+@media (max-width: 28rem) {
+  .share-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (min-width: 23rem) {
   .pair.nutrient-bounds {
@@ -202,4 +234,16 @@
     line-height: 1.2;
     gap: 0.35rem;
   }
+}
+.shared-ingredient {
+  color: inherit;
+  text-decoration: none;
+}
+.shared-ingredient strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shared-ingredient:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
 }

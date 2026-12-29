@@ -17,3 +17,13 @@ it.each(["", "0", "-1", "3.5", "2e3", "2cats", "99999999999999999"])(
     expect(foodFilters(new URLSearchParams({ page: value })).page).toBe(1)
   },
 )
+
+it.each(["favorites", "recent", "frequent"] as const)(
+  "round trips a scoped %s search and ignores private views for guests",
+  (view) => {
+    const filters = { page: 3, text: "sultys 1.5l", view, category: "drinks" }
+    const params = foodParams(new URLSearchParams(), filters)
+    expect(foodFilters(params)).toEqual(filters)
+    expect(foodFilters(params, false)).toEqual({ ...filters, view: undefined })
+  },
+)
