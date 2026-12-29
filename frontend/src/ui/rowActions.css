@@ -35,16 +35,10 @@
   background: var(--green);
   color: white;
 }
-@media (hover: hover) and (pointer: fine) {
-  .action-row:not(:hover, :focus-within) .entry-icon {
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .action-row:not(:hover, :has(:focus-visible)) .entry-icon {
     opacity: 0;
     pointer-events: none;
-  }
-}
-@media (any-pointer: coarse) {
-  .action-row:not(:hover, :focus-within) .entry-icon {
-    opacity: 1;
-    pointer-events: auto;
   }
 }
 @media (max-width: 24rem) {

@@ -50,6 +50,7 @@ async function favoriteBread(page: Page) {
 
 test("search stays scoped through reload and drill-down, with an explicit way to widen it", async ({
   page,
+  isMobile,
 }) => {
   await favoriteBread(page)
   await button(page, "Back to foods").click()
@@ -82,7 +83,7 @@ test("search stays scoped through reload and drill-down, with an explicit way to
   await button(page, "Back to diary").click()
   await expect(page.getByLabel("Diary date")).toHaveValue("2026-03-29")
   await expect(row).toContainText("100 g")
-  await row.focus()
+  if (!isMobile) await row.hover()
   await page.getByRole("link", { name: "Edit portion" }).click()
   await expect(page).toHaveURL(/\/entries\/\d+/)
 })

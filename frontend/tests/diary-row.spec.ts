@@ -30,7 +30,10 @@ test("row controls support hover, focus and touch, and always confirm removal", 
     await expect(pencil).toHaveCSS("opacity", "1")
     expect(await row.boundingBox()).toEqual(before)
     await page.mouse.move(0, 0)
-    await row.focus()
+    await page.getByRole("link", { name: "Add food to Lunch" }).focus()
+    await page.keyboard.press("Tab")
+    await expect(row).toBeFocused()
+    await expect(pencil).toHaveCSS("opacity", "1")
     await page.keyboard.press("Tab")
     await expect(pencil).toBeFocused()
     await page.keyboard.press("Tab")
@@ -54,6 +57,31 @@ test("row controls support hover, focus and touch, and always confirm removal", 
   await expect(page.getByText(/logged · 100 g/)).toHaveCount(0)
   await page.reload()
   await expect(page.getByText("0 logged")).toBeVisible()
+})
+
+test("dropping a diary entry back in place restores its actions", async ({ page, isMobile }) => {
+  const row = page.locator('[data-meal="lunch"] a.log')
+  const dinner = page.locator('[data-meal="dinner"]')
+  const edit = page.getByRole("link", { name: "Edit portion" })
+  const remove = page.getByRole("button", { name: /Remove Ruginė/ })
+
+  await page.locator(".meals").evaluate((node) => node.scrollIntoView({ block: "start" }))
+  await row.hover()
+  await page.mouse.down()
+  await dinner.hover()
+  await expect(dinner).toHaveAttribute("data-drop", "target")
+  await row.hover()
+  await page.mouse.up()
+  await expect(page.locator(".drag-label")).toBeHidden()
+  await expect(edit).toHaveCSS("opacity", "1")
+  await dinner.hover()
+  for (const action of [edit, remove]) {
+    await expect(action).toHaveCSS("opacity", isMobile ? "1" : "0")
+    await expect(action).toHaveCSS("pointer-events", isMobile ? "auto" : "none")
+  }
+  await row.hover()
+  await expect(edit).toHaveCSS("opacity", "1")
+  await expect(remove).toHaveCSS("opacity", "1")
 })
 
 test("an uncertain deletion checks the diary before another attempt", async ({ page }) => {
