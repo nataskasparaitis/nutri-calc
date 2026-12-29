@@ -293,5 +293,6 @@ test("private price inbox marks expired matches read and distinguishes unavailab
   await expect(page.getByText(/1 unread/)).toBeVisible()
   await page.getByText(/1 unread/).click()
   await page.getByText("Compare now").first().click()
+  await expect(page.getByRole("link", { name: "Back to stores" })).toBeVisible()
   await expect(page.getByText("Cheapest among checked offers")).toBeVisible()
 })

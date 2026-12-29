@@ -7,8 +7,8 @@ import { api } from "../api/client"
 import { Inbox } from "./Inbox"
 import { Watches } from "./Watches"
 import { ManageGroups } from "./ManageGroups"
-import { diaryQuery } from "../diary/portion"
-import { Link, useLocation, useNavigate } from "react-router-dom"
+import { useStoreNavigation } from "./storeNavigation"
+import { Link, useNavigate } from "react-router-dom"
 import { Button, Field, Loading, Dialog } from "../ui/controls"
 import { Failure } from "../api/Failure"
 import { defaults, label, programs, toggle, useMarket, type StoredChoices } from "./market"
@@ -192,7 +192,7 @@ export function MarketSettings() {
 function FindPrices() {
   const [open, show] = useState(false)
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const { compare } = useStoreNavigation()
   return (
     <>
       <Button icon={Store} onClick={() => show(true)}>
@@ -202,9 +202,10 @@ function FindPrices() {
         <Dialog title="Find a food to compare" close={() => show(false)}>
           <SearchList
             active
-            choose={(id) =>
-              void navigate("/prices/" + id + diaryQuery(search), { state: { fromStores: true } })
-            }
+            choose={(id) => {
+              const { to, state } = compare(id)
+              void navigate(to, { state })
+            }}
           />
         </Dialog>
       )}
@@ -212,9 +213,10 @@ function FindPrices() {
   )
 }
 export function Prices() {
+  const { foods } = useStoreNavigation()
   return (
     <div className="narrow stack">
-      <Link className="icon-link" to={"/foods" + diaryQuery(useLocation().search)}>
+      <Link className="icon-link" to={foods}>
         <ArrowLeft aria-hidden="true" size={18} />
         Back to foods
       </Link>
