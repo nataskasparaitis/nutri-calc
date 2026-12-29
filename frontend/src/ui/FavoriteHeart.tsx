@@ -20,8 +20,9 @@ export function FavoriteHeart({ kind, name, saved, busy, toggle, count = 0 }: Pr
       aria-description={name}
       aria-pressed={saved}
       title={saved ? "Remove from favorites" : "Save to favorites"}
-      disabled={saved === undefined || busy}
-      onClick={toggle}
+      disabled={saved === undefined}
+      aria-disabled={busy || undefined}
+      onClick={busy ? undefined : toggle}
     >
       <Heart aria-hidden="true" size={20} fill={saved ? "currentColor" : "none"} />
       {count > 0 && <span aria-hidden="true">{count}</span>}

@@ -7,7 +7,13 @@ import { Button } from "../ui/controls"
 import { Account, useAccount } from "../auth/session"
 
 type Matches = { memberships: Record<number, number> }
-type Props = { id: number; name: string; count?: number; page?: Matches | null }
+type Props = {
+  id: number
+  name: string
+  count?: number
+  page?: Matches | null
+  onSaved?: (id: number, saved: boolean) => void
+}
 
 export function useRecipeMemberships(recipes: { id: number }[]) {
   const { id } = useAccount()
@@ -33,7 +39,7 @@ export function RecipeFavorite(props: Props) {
     )
   return <SavedRecipe key={id} {...props} />
 }
-function SavedRecipe({ id, name, count, page }: Props) {
+function SavedRecipe({ id, name, count, page, onSaved }: Props) {
   const user = useAccount()
   const path = "users/" + user.id + "/favorite_recipes"
   const check = useRead<{ favorite_id: number | null }>(
@@ -47,12 +53,13 @@ function SavedRecipe({ id, name, count, page }: Props) {
       favorite
         ? api(path + "/" + favorite, { method: "DELETE" })
         : api(path, { method: "POST", body: { recipe_id: id } }),
+    onSuccess: () => onSaved?.(id, !favorite),
     onSettled: (_, error) =>
       cache.invalidateQueries({
         predicate: (q) =>
           q.queryKey[0] === user.id &&
           (String(q.queryKey[1]).startsWith(path) ||
-            String(q.queryKey[1]).startsWith("public_recipes?") ||
+            ((!onSaved || error) && String(q.queryKey[1]).startsWith("public_recipes?")) ||
             error?.status === 404),
       }),
   })
