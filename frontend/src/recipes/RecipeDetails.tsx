@@ -11,7 +11,7 @@ import { Button, Confirm, Loading, Empty } from "../ui/controls"
 import { useAccount } from "../auth/session"
 import { RecipePhoto } from "./RecipePhoto"
 import { RecipeForm } from "./RecipeForm"
-import { RecipeFavorite } from "./RecipeFavorite"
+import { RecipeHeading } from "./RecipeHeading"
 import { recipesPath, type Recipe } from "./model"
 
 export function RecipeDetails() {
@@ -24,7 +24,7 @@ export function RecipeDetails() {
   const path = recipesPath(user.id) + "/" + id
   const result = useRead<{ recipe: Recipe }>(user.id, path, valid, 0)
   return (
-    <div className="stack narrow">
+    <div className="stack narrow recipe-screen">
       <Link className="icon-link" to={diary ? "/" + origin.search : "/recipes" + search}>
         <ArrowLeft aria-hidden="true" size={18} />
         {diary ? "Back to diary" : "Back to recipes"}
@@ -56,7 +56,10 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
   if (logging)
     return (
       <>
-        <h1>{recipe.name}</h1>
+        <div className="row recipe-log-heading">
+          <RecipePhoto recipe={recipe} size="medium" />
+          <h1>{recipe.name}</h1>
+        </div>
         <Batch recipe={recipe} path={path} />
         <Link
           className="icon-link"
@@ -75,26 +78,23 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
   return (
     <>
       <div className="card stack">
-        <div className="row wrap spread">
-          <div className="row">
-            <RecipePhoto recipe={recipe} small />
-            <h1>{recipe.name}</h1>
-          </div>
-          <RecipeFavorite id={recipe.id} name={recipe.name} />
-        </div>
-        <LogPortionLink path={path} />
+        <RecipeHeading recipe={recipe}>
+          <LogPortionLink path={path} />
+        </RecipeHeading>
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}
-        <SharedLink recipe={recipe} />
-        <div className="row wrap">
-          <Button icon={Pencil} className="soft" onClick={() => show("edit")}>
-            Edit recipe
-          </Button>
-          <Button icon={Copy} className="plain" onClick={() => show("copy")}>
-            Duplicate
-          </Button>
-          <Button icon={Archive} className="plain" onClick={() => show("retire")}>
-            Retire
-          </Button>
+        <div className="stack recipe-tools">
+          <SharedLink recipe={recipe} />
+          <div className="row wrap">
+            <Button icon={Pencil} className="soft" onClick={() => show("edit")}>
+              Edit recipe
+            </Button>
+            <Button icon={Copy} className="plain" onClick={() => show("copy")}>
+              Duplicate
+            </Button>
+            <Button icon={Archive} className="plain" onClick={() => show("retire")}>
+              Retire
+            </Button>
+          </div>
         </div>
       </div>
       <Ingredients recipeId={recipe.id} />

@@ -8,20 +8,25 @@ export type RecipeImages = {
   ingredient_image_urls?: string[]
 }
 
-export function RecipePhoto({ recipe, small = false }: { recipe: RecipeImages; small?: boolean }) {
+type Props = {
+  recipe: RecipeImages
+  size?: "gallery" | "hero" | "medium" | "diary"
+}
+
+export function RecipePhoto({ recipe, size = "gallery" }: Props) {
   const [failed, setFailed] = useState<string[]>([])
   const custom = externalImage(recipe.image_url)
+  const ingredients = [...new Set((recipe.ingredient_image_urls ?? []).map(externalImage))].filter(
+    (url): url is string => !!url,
+  )
   const useCover = custom && !failed.includes(custom)
-  const urls = useCover
-    ? [custom]
-    : [...new Set((recipe.ingredient_image_urls ?? []).map(externalImage))]
-        .filter((url): url is string => !!url && !failed.includes(url))
-        .slice(0, 4)
+  const urls = useCover ? [custom] : ingredients.filter((url) => !failed.includes(url)).slice(0, 4)
+  // Preserve the frame if a slow cover or collage fails after the page is usable.
+  const empty = !custom && !ingredients.length
   return (
     <span
-      className={
-        "recipe-photo" + (small ? " recipe-thumbnail" : "") + (useCover ? " recipe-cover" : "")
-      }
+      className={"recipe-photo" + (useCover ? " recipe-cover" : "") + (empty ? " no-photo" : "")}
+      data-size={size}
       data-images={urls.length}
       aria-hidden="true"
     >
@@ -31,7 +36,7 @@ export function RecipePhoto({ recipe, small = false }: { recipe: RecipeImages; s
           key={url}
           alt=""
           src={url}
-          loading="lazy"
+          loading={size === "hero" || size === "medium" ? "eager" : "lazy"}
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed((previous) => [...previous, url])}

@@ -10,11 +10,6 @@
 .diary-row .log > div {
   overflow-wrap: anywhere;
 }
-.diary-row .recipe-thumbnail {
-  width: clamp(3.75rem, 14vw, 5rem);
-  height: auto;
-  aspect-ratio: 1;
-}
 @media (max-width: 39.999rem) {
   .diary-row .log {
     display: grid;

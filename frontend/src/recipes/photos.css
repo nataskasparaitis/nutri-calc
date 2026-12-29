@@ -1,7 +1,7 @@
 .recipe-photo {
   display: grid;
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 1;
   flex: none;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -28,7 +28,7 @@
   background: #eaf3e9;
 }
 .recipe-photo svg {
-  width: 35%;
+  width: min(45%, 3.25rem);
   height: auto;
 }
 .recipe-photo:is([data-images="2"], [data-images="3"], [data-images="4"]) {
@@ -40,18 +40,46 @@
 .recipe-photo[data-images="3"] img:first-child {
   grid-row: span 2;
 }
-.recipe-thumbnail {
-  aspect-ratio: 1;
-  width: 44px;
+.recipe-photo[data-size="hero"] {
+  aspect-ratio: 3/2;
+  max-height: 32svh;
+  border: 1px solid var(--line);
+}
+@container recipe (min-width: 33rem) {
+  .recipe-photo[data-size="hero"] {
+    aspect-ratio: 7/3;
+    max-height: none;
+    /* A wide cover has room for all ingredients in one row. */
+    grid-template: minmax(0, 1fr) / none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .recipe-photo[data-size="hero"] img:first-child {
+    grid-row: auto;
+  }
+}
+.recipe-photo[data-size="medium"] {
+  width: clamp(7rem, 28vw, 11rem);
+}
+.recipe-photo[data-size="diary"] {
+  width: clamp(3.75rem, 14vw, 5rem);
   border-radius: 12px;
   gap: 1px;
 }
-.recipe-thumbnail svg {
-  width: 55%;
+.recipe-photo[data-size="hero"].no-photo {
+  width: clamp(3rem, 12vw, 4.5rem);
+  aspect-ratio: 1;
 }
-@media (max-width: 28rem) {
-  .recipe-thumbnail {
-    width: 38px;
-    border-radius: 10px;
+.entry-heading .recipe-photo.no-photo,
+.recipe-log-heading .recipe-photo.no-photo {
+  width: clamp(4rem, 18vw, 6.5rem);
+  aspect-ratio: 1;
+}
+.recipe-log-heading .recipe-photo {
+  aspect-ratio: 4/3;
+}
+@media (max-height: 40rem) {
+  .recipe-log-heading .recipe-photo {
+    width: clamp(5rem, 25vw, 8rem);
   }
 }

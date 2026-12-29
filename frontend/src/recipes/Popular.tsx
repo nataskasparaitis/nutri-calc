@@ -95,9 +95,9 @@ export function Popular({ setGalleryParams }: RecipeSearchProps) {
                     </p>
                   </Empty>
                 )}
-                <div className="popular-grid">
+                <div className="recipe-gallery">
                   {data.recipes.map((recipe) => (
-                    <article key={recipe.id} className="card">
+                    <article key={recipe.id} className="recipe-card">
                       <Link
                         id={"recipe-" + recipe.id}
                         className="recipe-link"

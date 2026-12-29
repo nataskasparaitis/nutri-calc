@@ -7,14 +7,12 @@ import { Failure } from "../api/Failure"
 import { RecipeForm } from "./RecipeForm"
 import { diaryQuery } from "../diary/portion"
 import { Button, Empty, Loading } from "../ui/controls"
-import { RecipePhoto } from "./RecipePhoto"
+import { RecipeHeading } from "./RecipeHeading"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import { LabelValues } from "../foods/Preview"
 import { EstimateSource } from "../foods/EstimateSource"
 import { missing, type Nutrition } from "../diary/model"
-import { RecipeFavorite } from "./RecipeFavorite"
 import type { Recipe } from "./model"
-import "./recipes.css"
 
 type Shared = Omit<Recipe, "user_id" | "visibility"> & {
   ingredients: {
@@ -39,7 +37,7 @@ export function PublicRecipe() {
   const result = useRead<{ recipe: Shared }>(user?.id ?? 0, "public_recipes/" + id, valid, 0)
   const recipe = result.data?.recipe
   return (
-    <article className="narrow stack">
+    <article className="narrow stack recipe-screen">
       {user &&
         (state?.popular ? (
           <Link className="icon-link" to={"/recipes/popular" + search + "#recipe-" + id}>
@@ -61,23 +59,18 @@ export function PublicRecipe() {
       ) : (
         <>
           <section className="card stack">
-            <div className="row wrap spread">
-              <div>
-                <small>Public recipe</small>
-                <h1>{recipe.name}</h1>
-              </div>
-              <RecipeFavorite id={recipe.id} name={recipe.name} />
-            </div>
-            {user && recipe.ingredients.length > 0 && (
-              <>
-                <small>
-                  Save a private copy to log portions without changing the shared recipe.
-                </small>
-                <Button icon={Copy} onClick={() => setCopy(true)}>
-                  Copy privately and log
-                </Button>
-              </>
-            )}
+            <RecipeHeading recipe={recipe} shared>
+              {user && recipe.ingredients.length > 0 && (
+                <>
+                  <small>
+                    Save a private copy to log portions without changing the shared recipe.
+                  </small>
+                  <Button icon={Copy} onClick={() => setCopy(true)}>
+                    Copy privately and log
+                  </Button>
+                </>
+              )}
+            </RecipeHeading>
             {user && copy && (
               <RecipeForm
                 copy="public"
@@ -85,11 +78,6 @@ export function PublicRecipe() {
                 close={() => setCopy(false)}
                 saved={(id) => void navigate("/recipes/" + id + diaryQuery(search, true))}
               />
-            )}
-            {(recipe.image_url || !!recipe.ingredient_image_urls?.length) && (
-              <div className="shared-cover">
-                <RecipePhoto recipe={recipe} />
-              </div>
             )}
             {recipe.description && <p className="recipe-description">{recipe.description}</p>}
             {recipe.serving_grams && (

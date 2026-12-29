@@ -347,14 +347,14 @@ main.container:has(> .food-screen) {
 
 /* On short phones the bottom navigation already has a link to the diary. */
 @media (400px < height <= 40rem) and (max-width: 62rem) {
-  body:has(.selected-food) header {
+  body:has(.selected-food, .recipe-log-heading) header {
     padding: 0;
     border: 0;
   }
-  body:has(.selected-food) header .home {
+  body:has(.selected-food, .recipe-log-heading) header .home {
     display: none;
   }
-  main.container:has(.selected-food) {
+  main.container:has(.selected-food, .recipe-log-heading) {
     padding-top: 0;
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }

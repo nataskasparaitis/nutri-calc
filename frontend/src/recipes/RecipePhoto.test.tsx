@@ -18,19 +18,33 @@ it("prefers the cover and recovers from missing, duplicate and failed images", (
     />,
   )
   expect(sources(container)).toEqual([cover])
+  expect(container.querySelector("img")).toHaveAttribute("loading", "lazy")
   for (let n = 4; n >= 0; n--) {
     fireEvent.error(container.querySelector("img")!)
     expect(sources(container)).toEqual(images.slice(4 - n, 4))
     expect(container.firstElementChild).toHaveAttribute("data-images", String(n))
   }
   expect(container.querySelector("svg")).toBeInTheDocument()
+  expect(container.firstElementChild).not.toHaveClass("no-photo")
 })
 
 it("shows at most four ingredient images and clears the collage when there are none", () => {
   const { container, rerender } = render(
-    <RecipePhoto small recipe={{ ingredient_image_urls: images }} />,
+    <RecipePhoto size="diary" recipe={{ ingredient_image_urls: images }} />,
   )
   expect(sources(container)).toEqual(images.slice(0, 4))
-  rerender(<RecipePhoto small recipe={{ image_url: null }} />)
+  expect(container.querySelector("img")).toHaveAttribute("loading", "lazy")
+  rerender(<RecipePhoto size="diary" recipe={{ image_url: null }} />)
   expect(sources(container)).toEqual([])
+  expect(container.firstElementChild).toHaveClass("no-photo")
+})
+
+it("loads detail and portion images immediately, including a fallback collage", () => {
+  const recipe = { image_url: "https://example.com/meal.jpg", ingredient_image_urls: images }
+  const { container, rerender } = render(<RecipePhoto recipe={recipe} size="hero" />)
+  expect(container.querySelector("img")).toHaveAttribute("loading", "eager")
+  fireEvent.error(container.querySelector("img")!)
+  expect(container.querySelectorAll('img[loading="eager"]')).toHaveLength(4)
+  rerender(<RecipePhoto recipe={recipe} size="medium" />)
+  expect(container.querySelectorAll('img[loading="eager"]')).toHaveLength(4)
 })
