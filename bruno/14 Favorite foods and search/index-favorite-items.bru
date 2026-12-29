@@ -5,12 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items?page=1&per_page=20
+  url: {{baseUrl}}/api/v1/users/{{userId}}/favorite_items?search=piknik&page=1&per_page=20
   body: none
   auth: none
 }
 
 params:query {
+  search: piknik
   page: 1
   per_page: 20
 }

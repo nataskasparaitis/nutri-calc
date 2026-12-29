@@ -25,6 +25,17 @@ RSpec.describe "Api::V1::Users::Recipes::RecipeItems" do
     context "when logged in" do
       before { log_in }
 
+      it "finds a selected ingredient on any page without reading another recipe" do
+        create(:recipe_item, recipe: recipe)
+        selected = create(:recipe_item, recipe: recipe, grams: 80)
+        create(:recipe_item, item: selected.item)
+        index_recipe_items({ item_id: selected.item_id, per_page: 1 })
+        expect(response.parsed_body.fetch("recipe_items")).to eq([ serialized(selected) ])
+        expect(response.parsed_body.dig("pagination", "total_entries")).to eq(1)
+        index_recipe_items({ item_id: "1abc" })
+        expect(response).to have_http_status(:bad_request)
+      end
+
       it "returns the recipe's items with pagination" do
         first = create(:recipe_item, recipe: recipe, grams: 150)
         second = create(:recipe_item, recipe: recipe, grams: 80)

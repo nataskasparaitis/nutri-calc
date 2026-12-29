@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items?page=1&per_page=20
+  url: {{baseUrl}}/api/v1/users/{{userId}}/recipes/{{recipeId}}/recipe_items?page=1&per_page=20&item_id={{itemId}}
   body: none
   auth: none
 }
@@ -13,6 +13,7 @@ get {
 params:query {
   page: 1
   per_page: 20
+  item_id: {{itemId}}
 }
 
 tests {
@@ -27,7 +28,7 @@ tests {
 }
 
 docs {
-  Needs **Create recipe item** first. Change **page** and **per_page** to page through a long recipe.
+  Needs **Create recipe item** first. Remove **item_id** for the full list. Change **page** and **per_page** to page through a long recipe.
 }
 
 settings {

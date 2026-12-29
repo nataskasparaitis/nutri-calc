@@ -32,7 +32,7 @@ class GroceryItem < ApplicationRecord
     attributes.except("checked_by_id", "grocery_trip_id").merge(
       "checked_by" => checked_by&.nickname,
       "needs_review" => needs_review?, "revision" => revision, "linked_name" => (item || alternative_group)&.name,
-      "package" => item&.package_attributes, "group_unit" => alternative_group&.unit
+      "image_url" => item&.image_url, "package" => item&.package_attributes, "group_unit" => alternative_group&.unit
     )
   end
 end

@@ -5,7 +5,7 @@ RSpec.describe Users::Recipes::RecipeItems::Index do
   let(:recipe) { create(:recipe, user: user) }
 
   def index(user_id: user.id, recipe_id: recipe.id, page: nil, per_page: nil)
-    described_class.for(user: user, user_id: user_id, recipe_id: recipe_id, page: page, per_page: per_page)
+    described_class.for(user: user, user_id: user_id, recipe_id: recipe_id, page: page, per_page: per_page, item_id: nil)
   end
 
   def serialize(recipe_item)

@@ -3,14 +3,17 @@
 class Users::Recipes::RecipeItems::Index
   include Interactor::Initializer
 
-  initialize_with_keyword_params :user, :user_id, :recipe_id, :page, :per_page
+  initialize_with_keyword_params :user, :user_id, :recipe_id, :page, :per_page, :item_id
 
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe = user.recipes.active.find(recipe_id)
 
+    lines = recipe.recipe_items.includes(:item).order(:id)
+    lines = lines.where(item_id: item_id) if item_id
+
     result = Paginate.for(
-      scope: recipe.recipe_items.includes(:item).order(:id),
+      scope: lines,
       page: page,
       per_page: per_page
     )

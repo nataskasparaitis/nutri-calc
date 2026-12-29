@@ -5,6 +5,11 @@ class Items::Search
   SIZE = /(?:\A| )(\d{1,7}(?:[.,]\d{1,5})?) *(kg|ml|g|l)(?= |\z)/i
   NUMBER = /(?:\A| )(\d{2,6}|\d{1,4}[.,]\d{1,5})\z/
 
+  def self.filter(scope, search)
+    term = Sanitize::Text.for(search)
+    term.present? ? new(term).call(scope) : scope
+  end
+
   def initialize(term)
     @term = term.downcase
   end

@@ -39,7 +39,7 @@ RSpec.describe "Food popularity" do
     ActiveRecord::Base.uncached do
       ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
         Items::Index.for(search: nil, category: nil, page: 1, per_page: 5)
-        Users::FavoriteItems::Index.for(user: viewer, user_id: viewer.id, category: nil, page: 1, per_page: 5)
+        Users::FavoriteItems::Index.for(user: viewer, user_id: viewer.id, category: nil, search: nil, page: 1, per_page: 5)
       end
     end
     # Each collection reads its page, pagination total and available categories.
@@ -71,6 +71,33 @@ RSpec.describe "Food popularity" do
     result = response.parsed_body
     expect(result.dig("pagination", "total_entries")).to eq(2)
     expect(result.fetch("favorite_items").sole).to include("id" => saved.id, "item" => include("id" => popular.id, "favorite_count" => 2))
+  end
+
+  it "searches inside each personal list before paging and keeps the collection's category choices" do
+    log_in
+    target = create(:item, name: "Ruginė duona", category: "bakery", package_weight_grams: 500, barcode: "4006381333931")
+    fruit = create(:item, name: "Apple", category: "produce")
+    [ target, fruit, other ].each do |food|
+      create(:favorite_item, user: viewer, item: food)
+      create(:food_log_entry, user: viewer, item: food)
+    end
+    foreign = create(:item, name: "Ruginė duona kita", category: "bakery", package_weight_grams: 500)
+    create(:favorite_item, item: foreign)
+    create(:food_log_entry, item: foreign)
+
+    %w[favorite_items items/recent items/frequent].each do |view|
+      [ "rugine 500g", "4006381333931", "du" ].each do |term|
+        get "#{root}/#{view}", params: { search: term, per_page: 1, category: "bakery" }
+        result = response.parsed_body
+        expect(result.fetch("available_categories")).to contain_exactly("produce", "bakery")
+        expect(result.dig("pagination", "total_entries")).to eq(1)
+        foods = result["items"] || result.fetch("favorite_items").pluck("item")
+        expect(foods.sole.fetch("id")).to eq(target.id)
+      end
+
+      get "#{root}/#{view}", params: { search: "rugine", category: "produce" }
+      expect(response.parsed_body.dig("pagination", "total_entries")).to eq(0)
+    end
   end
 
   it "ranks within a history category without multiplying votes or changing the default history" do
