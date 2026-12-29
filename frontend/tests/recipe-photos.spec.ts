@@ -18,8 +18,31 @@ async function photoWidth(container: Locator) {
   return photo.evaluate((node) => node.getBoundingClientRect().width)
 }
 
+async function checkRecipeHeading(heading: Locator, mobile: boolean) {
+  const log = heading.getByRole("link", { name: "Log portion" })
+  await expect(log).toBeInViewport()
+  await heading.evaluate(() => document.fonts.ready)
+  const photo = await heading.locator(".recipe-photo").boundingBox()
+  const name = await heading.getByRole("heading", { level: 1 }).boundingBox()
+  const heart = await heading.getByRole("button", { name: "Favorite recipe" }).boundingBox()
+  const action = await log.boundingBox()
+  if (!photo || !name || !heart || !action) throw new Error("Missing recipe header")
+
+  expect(name.y).toBeGreaterThan(photo.y + photo.height)
+  expect(heart.x).toBeGreaterThan(photo.x + photo.width / 2)
+  expect(heart.y + heart.height).toBeLessThan(photo.y + photo.height)
+  if (mobile) {
+    expect(action.y).toBeGreaterThan(name.y + name.height)
+    expect(action.width).toBeCloseTo(photo.width, 0)
+  } else {
+    expect(action.x).toBeGreaterThan(name.x + name.width)
+    expect(action.y + action.height / 2).toBeCloseTo(name.y + name.height / 2, 0)
+  }
+}
+
 test("owners can set and clear the photo in their library and see the same result in the diary", async ({
   page,
+  isMobile,
 }, info) => {
   await login(page)
   const name = "Apkepas " + info.project.name
@@ -55,6 +78,7 @@ test("owners can set and clear the photo in their library and see the same resul
   const heading = page.locator(".recipe-heading")
   await expect(heading.locator("img")).toHaveAttribute("src", cover)
   expect(await photoWidth(heading)).toBeGreaterThan(250)
+  await checkRecipeHeading(heading, isMobile)
   await page.getByRole("link", { name: "Diary", exact: true }).click()
   await expect(entry.locator("img")).toHaveAttribute("src", cover)
   const row = page.locator(".diary-row").filter({ hasText: name })
@@ -75,6 +99,7 @@ test("owners can set and clear the photo in their library and see the same resul
 
 test("the recipe picker, logging form and details share the ingredient collage", async ({
   page,
+  isMobile,
 }, info) => {
   await login(page)
   await page.goto("/recipes?log=1&meal=lunch")
@@ -91,7 +116,13 @@ test("the recipe picker, logging form and details share the ingredient collage",
   const heading = page.locator(".recipe-heading")
   await expect(heading.locator("img")).toHaveCount(4)
   expect(await photoWidth(heading)).toBeGreaterThan(width)
-  await expect(page.getByRole("link", { name: "Log portion" })).toBeInViewport()
+  await checkRecipeHeading(heading, isMobile)
+  const rows = await heading
+    .locator("img")
+    .evaluateAll((images) => images.map((image) => image.getBoundingClientRect().top))
+  expect(new Set(rows).size).toBe(isMobile ? 2 : 1)
+  await heading.getByRole("link", { name: "Log portion" }).click()
+  await expect(page.getByLabel("Meal", { exact: true })).toHaveValue("lunch")
 })
 
 test("a shared cover can fail without moving the title or sign-in link on a small phone", async ({
@@ -118,6 +149,23 @@ test("a shared cover can fail without moving the title or sign-in link on a smal
   await heading.locator("img").dispatchEvent("error")
   await expect(heading.locator(".recipe-photo svg")).toBeVisible()
   expect(await positions()).toEqual(before)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test("a missing photo leaves the full row for the title at large text sizes", async ({ page }) => {
+  const recipe = { id: 701, name: "Žuvipirščiai", ingredients: [], total: {} }
+  await page.route("**/public_recipes/701", (r) => r.fulfill({ json: { recipe } }))
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto("/public/recipes/701")
+  const heading = page.locator(".recipe-heading")
+  await expect(heading.locator(".recipe-photo.no-photo")).toBeVisible()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%"
+  })
+  const title = await heading.getByRole("heading", { name: recipe.name }).boundingBox()
+  const frame = await heading.boundingBox()
+  if (!title || !frame) throw new Error("Missing recipe title")
+  expect(title.width).toBeCloseTo(frame.width, 0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 

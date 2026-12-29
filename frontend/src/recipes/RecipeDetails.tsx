@@ -82,17 +82,19 @@ function Owner({ recipe, path }: { recipe: Recipe; path: string }) {
           <LogPortionLink path={path} />
         </RecipeHeading>
         {recipe.description && <p className="recipe-description">{recipe.description}</p>}
-        <SharedLink recipe={recipe} />
-        <div className="row wrap">
-          <Button icon={Pencil} className="soft" onClick={() => show("edit")}>
-            Edit recipe
-          </Button>
-          <Button icon={Copy} className="plain" onClick={() => show("copy")}>
-            Duplicate
-          </Button>
-          <Button icon={Archive} className="plain" onClick={() => show("retire")}>
-            Retire
-          </Button>
+        <div className="stack recipe-tools">
+          <SharedLink recipe={recipe} />
+          <div className="row wrap">
+            <Button icon={Pencil} className="soft" onClick={() => show("edit")}>
+              Edit recipe
+            </Button>
+            <Button icon={Copy} className="plain" onClick={() => show("copy")}>
+              Duplicate
+            </Button>
+            <Button icon={Archive} className="plain" onClick={() => show("retire")}>
+              Retire
+            </Button>
+          </div>
         </div>
       </div>
       <Ingredients recipeId={recipe.id} />

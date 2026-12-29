@@ -13,16 +13,12 @@ export function RecipeHeading({ recipe, shared, children }: Props) {
   return (
     <div className="recipe-heading">
       <RecipePhoto recipe={recipe} size="hero" />
-      <div className="stack">
-        <div className="recipe-title">
-          <div>
-            {shared && <small>Public recipe</small>}
-            <h1>{recipe.name}</h1>
-          </div>
-          <RecipeFavorite id={recipe.id} name={recipe.name} />
-        </div>
-        {children}
+      <div className="recipe-title">
+        {shared && <small>Public recipe</small>}
+        <h1>{recipe.name}</h1>
       </div>
+      <RecipeFavorite id={recipe.id} name={recipe.name} />
+      {children}
     </div>
   )
 }

@@ -41,9 +41,22 @@
   grid-row: span 2;
 }
 .recipe-photo[data-size="hero"] {
-  width: 52%;
-  aspect-ratio: 5/4;
+  aspect-ratio: 3/2;
+  max-height: 32svh;
   border: 1px solid var(--line);
+}
+@container recipe (min-width: 33rem) {
+  .recipe-photo[data-size="hero"] {
+    aspect-ratio: 7/3;
+    max-height: none;
+    /* A wide cover has room for all ingredients in one row. */
+    grid-template: minmax(0, 1fr) / none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .recipe-photo[data-size="hero"] img:first-child {
+    grid-row: auto;
+  }
 }
 .recipe-photo[data-size="medium"] {
   width: clamp(7rem, 28vw, 11rem);
@@ -53,7 +66,10 @@
   border-radius: 12px;
   gap: 1px;
 }
-.recipe-photo[data-size="hero"].no-photo,
+.recipe-photo[data-size="hero"].no-photo {
+  width: clamp(3rem, 12vw, 4.5rem);
+  aspect-ratio: 1;
+}
 .entry-heading .recipe-photo.no-photo,
 .recipe-log-heading .recipe-photo.no-photo {
   width: clamp(4rem, 18vw, 6.5rem);
@@ -61,13 +77,6 @@
 }
 .recipe-log-heading .recipe-photo {
   aspect-ratio: 4/3;
-}
-@media (max-width: 36rem) {
-  .recipe-photo[data-size="hero"]:not(.no-photo) {
-    width: 100%;
-    aspect-ratio: 3/2;
-    max-height: 32svh;
-  }
 }
 @media (max-height: 40rem) {
   .recipe-log-heading .recipe-photo {
