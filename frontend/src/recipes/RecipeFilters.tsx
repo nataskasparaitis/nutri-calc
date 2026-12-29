@@ -3,6 +3,7 @@ import { recipeCategories } from "./categories"
 import { NutritionFilters, limits } from "./NutritionFilters"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
+import type { RecipeQuery } from "./useRecipeSearch"
 import { RecipeSearch } from "./RecipeSearch"
 import { X, Plus, FilterX } from "lucide-react"
 import { cache, useRead } from "../api/client"
@@ -25,13 +26,13 @@ function IngredientChip({ id, remove }: { id: string; remove: () => void }) {
   )
 }
 
-export function RecipeFilters() {
+export function RecipeFilters({ query }: { query: RecipeQuery }) {
   const user = useAccount()
-  const [params, update] = useSearchParams()
+  const [params] = useSearchParams()
   const ids = ingredients(params)
   const context = new URLSearchParams(diaryQuery(params.toString(), params.get("log") === "1"))
   const [picking, setPicker] = useState(false)
-  const [term, set] = useState(params.get("search") ?? "")
+  const term = query.text
   function apply(nextIds: string[], bounds = limits(params).clean) {
     const next = withPage(bounds ?? new URLSearchParams(), 1)
     if (term.trim()) next.set("search", term.trim())
@@ -41,11 +42,11 @@ export function RecipeFilters() {
     const category = categoryFrom(params, recipeCategories)
     if (category) next.set("category", category)
     context.forEach((value, key) => next.set(key, value))
-    void update(next)
+    query.applyFilters(next)
   }
   return (
     <div className="stack">
-      <RecipeSearch term={term} setTerm={set} submit={() => apply(ids)}>
+      <RecipeSearch query={query}>
         <Button
           icon={Plus}
           className="soft"
@@ -66,14 +67,13 @@ export function RecipeFilters() {
           ))}
         </div>
       )}
-      {recipeQuery(params).size > 0 && (
+      {recipeQuery(params).size > (params.get("search")?.trim() ? 1 : 0) && (
         <div>
           <Button
             icon={FilterX}
             className="plain"
             onClick={() => {
-              set("")
-              void update(context)
+              query.applyFilters(context)
             }}
           >
             Clear filters

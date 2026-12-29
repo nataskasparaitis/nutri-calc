@@ -228,7 +228,7 @@ function Site() {
               path="/recipes/popular"
               element={
                 <Suspense fallback={<Loading />}>
-                  <Popular />
+                  <Popular setGalleryParams={setGalleryParams} />
                 </Suspense>
               }
             />
@@ -244,7 +244,7 @@ function Site() {
               path="/recipes"
               element={
                 <Suspense fallback={<Loading />}>
-                  <Recipes />
+                  <Recipes setGalleryParams={setGalleryParams} />
                 </Suspense>
               }
             />

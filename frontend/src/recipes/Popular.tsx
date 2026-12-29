@@ -1,3 +1,4 @@
+import { useRecipeSearch, type RecipeSearchProps } from "./useRecipeSearch"
 import { Collections, RecipeCategories } from "./Collections"
 import { categoryFrom } from "../ui/CategoryFilter"
 import { recipeCategories } from "./categories"
@@ -22,7 +23,8 @@ type Ranked = Pick<
 > & { favorite_count: number }
 type Results = { recipes: Ranked[]; pagination: Page }
 
-export function Popular() {
+export function Popular({ setGalleryParams }: RecipeSearchProps) {
+  const queryInput = useRecipeSearch(setGalleryParams)
   const { id } = useAccount()
   const [params, update] = useSearchParams()
   const { search, hash } = useLocation()
@@ -71,8 +73,8 @@ export function Popular() {
       <div className="category-layout">
         <RecipeCategories value={categoryFrom(params, recipeCategories)} />
         <div className="stack">
-          <RecipeFilters key={params.get("search") ?? ""} />
-          {result.isPending ? (
+          <RecipeFilters query={queryInput} />
+          {queryInput.waiting || result.isPending ? (
             <Loading />
           ) : result.error ? (
             <Failure error={result.error} retry={result.refetch} />
