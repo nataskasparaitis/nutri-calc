@@ -217,6 +217,13 @@ main.container:has(> .food-screen) {
 :is(.selected-food, .portion-form) .values div {
   padding: 0.45rem 0.6rem;
 }
+.ingredient-summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ingredient-form .pair:not(:has(.error)) {
+  align-items: end;
+}
 .portion-form .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

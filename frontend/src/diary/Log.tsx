@@ -85,7 +85,7 @@ export function Log({ food, batch }: Source) {
     if (!batch) form.current?.focus({ preventScroll: true })
   }, [batch])
   const locked = request.isPending || request.error?.uncertain
-  const fractional = draft.unit === "batch_fraction"
+  const fractional = edits.current.unit === "batch_fraction"
   const reference = draft.unit !== "servings" && !draft.quarters && result?.quantity === 100
   return (
     <form
@@ -144,13 +144,14 @@ export function Log({ food, batch }: Source) {
                   </>
                 )}
                 {draft.meal && " · " + mealName(draft.meal)}
+                {edits.preview?.estimated && " · Estimated nutrition"}
               </>
             )}
           </h2>
           {batch ? (
             <RecipeNutrition
               values={portionNutrition(edits.preview ?? batch, result.quantity, fractional)}
-              batch={batch.batch}
+              batch={edits.preview?.batch ?? batch.batch}
               quantities={edits.preview?.quantities}
             />
           ) : (
@@ -162,7 +163,7 @@ export function Log({ food, batch }: Source) {
           <h2>Whole recipe</h2>
           <RecipeNutrition
             values={portionNutrition(edits.preview ?? batch, 1, true)}
-            batch={batch.batch}
+            batch={edits.preview?.batch ?? batch.batch}
             quantities={edits.preview?.quantities}
           />
         </>

@@ -16,6 +16,7 @@ import {
   type AmountDraft,
 } from "./portion"
 import { ServingCount } from "./ServingCount"
+import { IngredientMeasure } from "./IngredientMeasure"
 
 export type AmountOptions = {
   serving?: ServingSource | null
@@ -32,11 +33,13 @@ export function AmountFields({
   pack,
   batchWeight,
   weightLabel = "Weight (g)",
+  inlineMeasures = false,
   error,
 }: AmountOptions & {
   draft: AmountDraft
   update: (value: AmountDraft) => void
   weightLabel?: string
+  inlineMeasures?: boolean
   error?: string
 }) {
   const measureId = useId()
@@ -104,25 +107,40 @@ export function AmountFields({
     )
   return (
     <div className={shares.length && !sizes.length ? "pair pack-amount" : "pair"}>
-      {sizes.length > 0 && (
-        <div className="field">
-          <label htmlFor={measureId}>Measure</label>
-          <select
-            id={measureId}
-            value={draft.unit === "servings" ? measureValue(draft.servingName) : "grams"}
-            onChange={(e) =>
-              chooseMeasure(sizes.find((size) => measureValue(size.name) === e.target.value))
-            }
-          >
-            <option value="grams">Grams</option>
-            {sizes.map((size) => (
-              <option key={size.name} value={measureValue(size.name)}>
-                {batchWeight && !editing ? size.name + " · " + size.grams + " g" : size.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      {sizes.length > 0 &&
+        (inlineMeasures ? (
+          <div className="field ingredient-unit-field">
+            <span>Measure</span>
+            <IngredientMeasure
+              label="Measure"
+              sizes={sizes}
+              selected={
+                draft.unit === "servings"
+                  ? sizes.find((size) => size.name === (draft.servingName ?? serving?.serving_name))
+                  : undefined
+              }
+              choose={chooseMeasure}
+            />
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor={measureId}>Measure</label>
+            <select
+              id={measureId}
+              value={draft.unit === "servings" ? measureValue(draft.servingName) : "grams"}
+              onChange={(e) =>
+                chooseMeasure(sizes.find((size) => measureValue(size.name) === e.target.value))
+              }
+            >
+              <option value="grams">Grams</option>
+              {sizes.map((size) => (
+                <option key={size.name} value={measureValue(size.name)}>
+                  {batchWeight && !editing ? size.name + " · " + size.grams + " g" : size.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
       {draft.unit === "servings" && servingGrams ? (
         <ServingCount
           grams={servingGrams}

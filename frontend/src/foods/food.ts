@@ -16,6 +16,7 @@ export type Food = Label &
     id: number
     category?: string
     favorite_count?: number
+    ingredient_version?: string
     name: string
     creator_id: number | null
     image_url: string | null

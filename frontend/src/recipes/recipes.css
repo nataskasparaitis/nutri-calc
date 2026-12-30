@@ -8,13 +8,9 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.recipe-ingredient > a > div,
-.ingredient-summary strong {
+.recipe-ingredient > a > div {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.ingredient-form .pair:not(:has(.error)) {
-  align-items: end;
 }
 .share-link {
   display: grid;

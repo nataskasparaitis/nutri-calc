@@ -6,6 +6,7 @@ RSpec.describe Users::FavoriteItems::Serialize do
   let(:favorite) { create(:favorite_item, user: user, item: item) }
 
   it "exposes the membership ID and catalog details" do
-    expect(described_class.for(favorite_item: favorite)).to eq(id: favorite.id, item: Items::Serialize.for(item: item).merge(favorite_count: 1))
+    expected = Items::Serialize.for(item: item).merge(favorite_count: 1, ingredient_version: item.ingredient_version)
+    expect(described_class.for(favorite_item: favorite)).to eq(id: favorite.id, item: expected)
   end
 end

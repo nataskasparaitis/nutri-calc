@@ -48,8 +48,10 @@ export function SearchList({
   active,
   setGalleryParams,
   initial,
+  included,
 }: {
   initial?: Filters
+  included?: ReadonlySet<number>
   choose: (id: number, food: Food, filters: Filters) => void
   active: boolean
   setGalleryParams?: SetURLSearchParams
@@ -252,12 +254,14 @@ export function SearchList({
                     <button
                       type="button"
                       className={gallery ? "food-row food-tile" : "food-row row spread"}
+                      disabled={included?.has(food.id)}
                       onClick={(e) => {
                         selected.current = e.currentTarget
                         choose(food.id, food, { text, view, page, category })
                       }}
                     >
                       <FoodName food={food} size={gallery ? "catalog" : "picker"} />
+                      {included?.has(food.id) && <small>Already in this batch</small>}
                     </button>
                     {user && (
                       <FavoriteButton

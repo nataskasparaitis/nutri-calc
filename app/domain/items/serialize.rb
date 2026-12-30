@@ -7,7 +7,7 @@ class Items::Serialize
 
   def self.with_favorites(item, source: item)
     count = source.has_attribute?(:favorite_count) ? source.favorite_count : item.favorite_items.count
-    self.for(item: item).merge(favorite_count: count)
+    self.for(item: item).merge(favorite_count: count, ingredient_version: item.ingredient_version)
   end
 
   def run

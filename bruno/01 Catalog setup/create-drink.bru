@@ -19,7 +19,10 @@ script:pre-request {
 }
 
 script:post-response {
-  if (res.getStatus() === 201) bru.setVar("drinkId", res.getBody().item.id);
+  if (res.getStatus() === 201) {
+    bru.setVar("drinkId", res.getBody().item.id);
+    bru.setVar("drinkVersion", res.getBody().item.ingredient_version);
+  }
 }
 
 tests {

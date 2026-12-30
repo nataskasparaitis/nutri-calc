@@ -59,6 +59,68 @@ test("row controls support hover, focus and touch, and always confirm removal", 
   await expect(page.getByText("0 logged")).toBeVisible()
 })
 
+test("editing a copied portion again keeps the new day and sends only the changed weight", async ({
+  page,
+}) => {
+  const edit = page.getByRole("link", { name: "Edit portion" })
+  const changeDay = page.getByRole("button", { name: "Change day" })
+  const date = page.getByLabel("Date", { exact: true })
+  const weight = page.getByLabel("Weight (g)", { exact: true })
+  const save = page.getByRole("button", { name: "Save changes" })
+  const row = page.locator("a.log")
+  await edit.press("Enter")
+  await changeDay.click()
+  await date.fill("2026-12-29")
+  await weight.fill("12")
+  await save.click()
+  await expect(row).toContainText("12 g")
+  await edit.press("Enter")
+  await page.getByText("Copy portion").click()
+  await page.getByLabel("Copy to").fill("2026-12-31")
+  await page.getByText("Add a copy").click()
+  await page.getByText("View updated day").click()
+  await edit.press("Enter")
+  await changeDay.click()
+  await expect(date).toHaveValue("2026-12-31")
+  await date.fill("2026-12-30")
+  await save.click()
+  await expect(page).toHaveURL(/date=2026-12-30/)
+  await expect(row).toContainText("12 g")
+  await edit.press("Enter")
+  await expect(weight).toHaveValue("12")
+  // Leave the date hidden, as in a weight-only edit.
+  await weight.fill("26")
+  const write = page.waitForRequest(
+    (r) => r.method() === "PATCH" && r.url().includes("/food_log_entries/"),
+  )
+  await save.click()
+  expect((await write).postDataJSON()).toEqual({ grams: 26 })
+  await expect(page).toHaveURL(/date=2026-12-30/)
+  await expect(row).toContainText("26 g")
+  for (const [from, to] of [
+    ["2026-12-30", "2026-12-31"],
+    ["2026-12-31", "2026-12-30"],
+  ] as const) {
+    await edit.press("Enter")
+    await expect(weight).toHaveValue("26")
+    await changeDay.click()
+    await expect(date).toHaveValue(from)
+    await date.fill(to)
+    await save.click()
+    await expect(page).toHaveURL(new RegExp("date=" + to))
+    await expect(row).toContainText("26 g")
+  }
+  await page.reload()
+  await expect(row).toContainText("26 g")
+  await edit.press("Enter")
+  await expect(weight).toHaveValue("26")
+  await changeDay.click()
+  await expect(date).toHaveValue("2026-12-30")
+  await expect(save).toBeDisabled()
+  await page.goto("/?date=2026-12-29")
+  await expect(row).toContainText("12 g")
+})
+
 test("dropping a diary entry back in place restores its actions", async ({ page, isMobile }) => {
   const row = page.locator('[data-meal="lunch"] a.log')
   const dinner = page.locator('[data-meal="dinner"]')

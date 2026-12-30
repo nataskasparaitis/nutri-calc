@@ -53,6 +53,7 @@ RSpec.describe "Api::V1::Items" do
             "code" => 0,
             "item" => {
               "id" => Item.last.id,
+              "ingredient_version" => Item.last.ingredient_version,
               "category" => "produce",
               "favorite_count" => 0,
               "creator_id" => user.id,
@@ -209,6 +210,7 @@ RSpec.describe "Api::V1::Items" do
             "code" => 0,
             "item" => {
               "id" => item.id,
+              "ingredient_version" => item.reload.ingredient_version,
               "category" => "produce",
               "favorite_count" => 0,
               "creator_id" => user.id,
@@ -548,6 +550,7 @@ RSpec.describe "Api::V1::Items" do
           "code" => 0,
           "item" => {
             "id" => item.id,
+            "ingredient_version" => item.ingredient_version,
             "category" => "produce",
             "favorite_count" => 0,
             "creator_id" => user.id,

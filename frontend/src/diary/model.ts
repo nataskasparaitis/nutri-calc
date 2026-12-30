@@ -48,8 +48,11 @@ export type Entry = SavedPortion & {
 export const entryName = (entry: Entry) =>
   entry.item?.name ?? entry.recipe?.name ?? "Unavailable source"
 export type Entries = { food_log_entries: Entry[]; pagination: Page }
+export const dailyPath = (id: number, day: string) => "users/" + id + "/nutrition/daily?date=" + day
+export const entriesForDay = (id: number, day: string) =>
+  "users/" + id + "/food_log_entries?eaten_on=" + day
 export const entriesPath = (id: number, day: string, page: number) =>
-  "users/" + id + "/food_log_entries?eaten_on=" + day + "&page=" + page
+  entriesForDay(id, day) + "&page=" + page
 export const amount = (value: number | null | undefined, unit = "g") =>
   value == null ? "Unknown" : value + " " + unit
 
