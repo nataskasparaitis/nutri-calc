@@ -56,12 +56,12 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
   // Compare edits against the same snapshot that initialized the fields, even after a refetch.
   const [entry] = useState(initial)
   const user = useAccount()
-  const fractional = entry.batch_fraction != null
-  const originalUnit = fractional
-    ? "batch_fraction"
-    : entry.millilitres != null
-      ? "millilitres"
-      : "grams"
+  const originalUnit =
+    entry.batch_fraction != null
+      ? "batch_fraction"
+      : entry.millilitres != null
+        ? "millilitres"
+        : "grams"
   const original = entry.batch_fraction ?? entry.millilitres ?? entry.grams
   const [draft, update] = useState<Draft>(() => ({
     date: entry.eaten_on,
@@ -78,6 +78,7 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
   const navigate = useNavigate()
   const saved = useRef(false)
   const edits = useIngredientEdits(entry.batch, draft)
+  const fractional = edits.current.unit === "batch_fraction"
   const source = entry.measure ?? entry.item
   const pack = originalUnit === "grams" ? source?.package_weight_grams : source?.package_volume_ml
   const quantity = portionQuantity(edits.current, source)
@@ -89,7 +90,8 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
         ? {
             ...portionChanges,
             ...edits.adjusted.body,
-            [draft.unit]: draft.unit === "servings" ? positive(draft.quantity) : quantity,
+            [edits.current.unit]:
+              edits.current.unit === "servings" ? positive(edits.current.quantity) : quantity,
           }
         : portionChanges
   const preview =
@@ -172,13 +174,13 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
                 {fractional
                   ? fractionLabel(quantity)
                   : quantity + (originalUnit === "grams" ? " g" : " ml")}
-                {entry.estimated && " · Estimated nutrition"}
+                {(edits.preview?.estimated ?? entry.estimated) && " · Estimated nutrition"}
               </strong>
               {entry.batch && values ? (
                 <RecipeNutrition
                   saved
                   values={values}
-                  batch={entry.batch}
+                  batch={edits.preview?.batch ?? entry.batch}
                   quantities={edits.preview?.quantities}
                 />
               ) : (

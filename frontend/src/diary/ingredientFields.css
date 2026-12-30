@@ -41,6 +41,17 @@
 .ingredient-adjust > div > p {
   margin-top: 0.45rem;
 }
+.ingredient-extra {
+  border-top: 1px solid #c0dac7;
+  margin-top: 0.6rem;
+}
+.ingredient-extra > .row {
+  color: var(--green-dark);
+  font-weight: 650;
+}
+.ingredient-extra .btn {
+  padding-inline: 0.4rem;
+}
 .ingredient-weight,
 .ingredient-measured {
   display: grid;

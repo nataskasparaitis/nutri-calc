@@ -324,6 +324,53 @@ test("distinguish a missing pack conversion from a missing nutrient when logging
   await expect(warning).toContainText("labels saved when you logged it")
 })
 
+test("add a liquid to a saved diary entry and keep its selected batch share", async ({
+  page,
+}, info) => {
+  const name = "Extra juice " + info.project.name
+  await addFood(page, name, { package_volume_ml: 500, calories_per_100ml: 40 })
+  await createRecipe(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await bread(page)
+  await button("Add ingredient").click()
+  await button("Save ingredient").click()
+  await page.getByRole("link", { name: "Log portion" }).click()
+  await button("Whole batch, 100 g").click()
+  await button("Log recipe").click()
+  const row = page.locator("a.log")
+  await expect(row).toContainText("220 kcal")
+  const edit = page.getByRole("link", { name: "Edit portion" })
+  await edit.press("Enter")
+  await button("Adjust ingredients").click()
+  const addJuice = async () => {
+    await button("Add ingredient").click()
+    await page.getByLabel("Search foods").fill(name)
+    await page.getByRole("button", { name: new RegExp(name) }).click()
+    await button("Half pack, 250 ml").click()
+    await button("Add to this log").click()
+  }
+  await addJuice()
+  await expect(button("Whole batch")).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByText("320 kcal", { exact: true })).toBeVisible()
+  await button("Reset").click()
+  await expect(button("Whole batch, 100 g")).toHaveAttribute("aria-pressed", "true")
+  await expect(button("Save changes")).toBeDisabled()
+  await addJuice()
+  await button("Half batch").click()
+  await button("Save changes").click()
+  await expect(row).toContainText("160 kcal")
+  await page.reload()
+  await edit.press("Enter")
+  await expect(button("Half batch")).toHaveAttribute("aria-pressed", "true")
+  await button("Adjust ingredients").click()
+  await expect(page.getByLabel(name + " (ml)")).toHaveValue("250")
+  await button("Remove " + name + " from this log").click()
+  await expect(page.getByText("110 kcal", { exact: true })).toBeVisible()
+  await button("Undo").click()
+  await expect(page.getByLabel(name + " (ml)")).toHaveValue("250")
+  await expect(button("Save changes")).toBeDisabled()
+})
+
 test("measure liquid in ml, adjust a share, and reopen its original nutrition", async ({
   page,
 }, info) => {

@@ -9,34 +9,10 @@ class Nutrition::RecipeBatch
 
   def self.capture(recipe)
     ingredients = recipe.recipe_items.includes(:item).order(:id).map do |line|
-      item = line.item
-      row = { "item_id" => line.item_id, "name" => item.name, "estimate" => item.nutrition_estimate }.compact
-      if line.millilitres
-        label = Nutrition::Calculate.volume(item).fetch(:totals)
-        ratio = item.package_weight_grams / item.package_volume_ml if item.package_weight_grams && item.package_volume_ml
-        row.merge("millilitres" => line.millilitres.to_s, "grams_per_ml" => ratio&.to_s,
-          "per_100ml" => label.transform_values { |v| v&.to_s })
-      else
-        label = Nutrition::Calculate.for(source: item).fetch(:totals)
-        row.merge(Nutrition::IngredientServings.capture(line)).merge(
-          "grams" => line.grams.to_s, "per_100g" => label.transform_values { |v| v&.to_s },
-          "volume_label" => unconverted_label(item, label)).compact
-      end
+      Nutrition::BatchIngredient.capture(line)
     end
     new("ingredients" => ingredients, "cooked_weight_grams" => recipe.cooked_weight_grams&.to_s)
   end
-
-  def self.unconverted_label(item, per_100g)
-    return if per_100g.any? { |_, value| value } || !item.volume_label?
-
-    values = Nutrition::Calculate.volume(item).fetch(:totals)
-    return if values.compact.empty?
-
-    { "per_100ml" => Nutrition::Calculate.numbers(values),
-      "package_weight_grams" => item.package_weight_grams&.to_f,
-      "package_volume_ml" => item.package_volume_ml&.to_f }.compact
-  end
-  private_class_method :unconverted_label
 
   def initialize(data)
     @data = data
@@ -83,7 +59,14 @@ class Nutrition::RecipeBatch
     grams = changes.fetch(:amounts).dup
     volumes = changes.fetch(:volumes, {}).dup
     servings = changes.fetch(:servings, {}).dup
-    rows = @rows.map do |row|
+    ingredients = @rows
+    if (extras = changes[:extras])
+      missing = extras.keys - grams.keys - volumes.keys - servings.keys
+      raise ActionController::ParameterMissing, :extra_ingredients if missing.any?
+
+      ingredients += Nutrition::BatchIngredient.extras(extras, @rows)
+    end
+    rows = ingredients.map do |row|
       id = row.fetch("item_id")
       if (selection = servings.delete(id))
         next Nutrition::IngredientServings.adjust(row, selection)
@@ -98,6 +81,7 @@ class Nutrition::RecipeBatch
     raise ActionController::ParameterMissing, :ingredient_millilitres if volumes.any?
     raise ActionController::ParameterMissing, :ingredient_grams if grams.any? || rows.all? { |row| amount(row).zero? }
 
+    rows.reject! { |row| row["extra"] && amount(row).zero? }
     cooked = changes.fetch(:cooked, @cooked)
     self.class.new("ingredients" => rows, "cooked_weight_grams" => cooked&.to_s)
   end
@@ -120,6 +104,8 @@ class Nutrition::RecipeBatch
       [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort, volume,
         Nutrition::IngredientServings.version(row) ].compact
     end
+    extra_ids = @rows.select { |row| row["extra"] }.pluck("item_id")
+    values << [ "extras", extra_ids ] if extra_ids.any?
     Digest::SHA256.hexdigest([ data["cooked_weight_grams"], values ].to_json)
   end
 end

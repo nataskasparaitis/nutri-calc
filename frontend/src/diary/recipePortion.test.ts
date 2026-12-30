@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import {
+  adjustedPortion,
   loggedAmounts,
   batchWeight,
   portionNutrition,
@@ -107,6 +108,64 @@ it("keeps serving choices for the log while calculating portions from exact gram
     expect(recalculate(toast, { amounts: { 1: { name: "Slice", count } } })).toBeNull()
   }
   expect(recalculate(toast, { amounts: { 1: { name: "Spoon", count: "1" } } })).toBeNull()
+})
+
+it("includes extra ingredients only in this batch and preserves the original recipe version", () => {
+  const extra = {
+    item_id: 3,
+    name: "Bread",
+    grams: 50,
+    per_100g: label,
+    extra: true,
+    pendingVersion: "label-v1",
+    serving_sizes: [{ name: "Slice", grams: 25 }],
+    measure: { serving_name: "Slice", serving_grams: 25, servings: 2 },
+  }
+  const adjusted = recalculate(batch, { amounts: {}, extras: [extra] })!
+  expect(adjusted.body).toEqual({
+    batch_version: "saved",
+    ingredient_grams: { 1: 200, 2: 80 },
+    extra_ingredients: { 3: "label-v1" },
+    ingredient_servings: { 3: { serving_name: "Slice", servings: 2 } },
+  })
+  expect(adjusted.weight_grams).toBe(330)
+  expect(adjusted.total.calories).toBe(500)
+  expect(batch.ingredients).toHaveLength(2)
+  expect(recalculate(batch, { amounts: {}, extras: [] })?.body).toBeUndefined()
+  const cooked = recalculate(
+    { ...batch, cooked_weight_grams: 250 },
+    { amounts: { 3: "60" }, extras: [extra] },
+  )!
+  expect(cooked.weight_grams).toBe(250)
+  expect(cooked.body?.ingredient_grams?.[3]).toBe(60)
+})
+
+it("preserves a selected share when an extra liquid has no known weight", () => {
+  const draft = {
+    date: "2026-12-30",
+    meal: "lunch",
+    unit: "grams" as const,
+    quantity: "140",
+    quarters: 2,
+  }
+  const juice = {
+    item_id: 3,
+    name: "Juice",
+    millilitres: 100,
+    per_100ml: label,
+    grams_per_ml: null,
+    extra: true,
+    pendingVersion: "juice-v1",
+  }
+  const adjusted = recalculate(batch, { amounts: {}, extras: [juice] })!
+  expect(adjusted.weight_grams).toBeNull()
+  expect(adjusted.body?.ingredient_millilitres).toEqual({ 3: 100 })
+  expect(adjustedPortion(draft, adjusted.weight_grams)).toMatchObject({
+    unit: "batch_fraction",
+    quantity: "0.5",
+  })
+  expect(adjustedPortion({ ...draft, quarters: undefined }, null).quantity).toBe("")
+  expect(adjustedPortion(draft, 330).quantity).toBe("165")
 })
 
 it("separates liquid and weighed amounts and never assumes that ml are grams", () => {

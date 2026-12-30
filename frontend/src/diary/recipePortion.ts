@@ -1,7 +1,7 @@
 import { decimal, positive } from "../foods/food"
 import { servingWeight, type ServingSize } from "../foods/servings"
 import { keys, type Nutrition } from "./model"
-import { servingAmount, servingCount } from "./portion"
+import { servingAmount, servingCount, shareAmount, type Draft } from "./portion"
 
 type NamedAmount = { serving_name: string; servings: number }
 
@@ -11,6 +11,8 @@ export type RecipeBatch = {
   ingredients: ({
     item_id: number
     name: string
+    extra?: boolean
+    pendingVersion?: string
 
     volume_label?: {
       per_100ml: Nutrition
@@ -45,6 +47,7 @@ export type BatchAmounts = {
   ingredient_grams?: Record<number, number>
   ingredient_millilitres?: Record<number, number>
   ingredient_servings?: Record<number, NamedAmount>
+  extra_ingredients?: Record<number, string>
   cooked_weight_grams?: number
 }
 
@@ -60,7 +63,24 @@ export function loggedAmounts(id: number, batch: RecipeBatch, draft?: BatchAmoun
 export type IngredientInput = string | { name: string; count: string; previousGrams?: number }
 export type Adjustments = {
   amounts: Record<number, IngredientInput>
+  extras?: BatchIngredient[]
+  removed?: number[]
   cooked?: string
+}
+
+export function adjustedPortion(draft: Draft, weight: number | null | undefined): Draft {
+  if (draft.unit !== "grams") return draft
+  if (weight === null) {
+    // A liquid with no known weight can only be logged as a share of the batch.
+    return {
+      ...draft,
+      unit: "batch_fraction",
+      quantity: draft.quarters ? String(draft.quarters / 4) : "",
+    }
+  }
+  return weight && draft.quarters
+    ? { ...draft, quantity: String(shareAmount(weight, draft.quarters)) }
+    : draft
 }
 export function ingredientAmount(line: BatchIngredient) {
   return line.millilitres ?? line.grams
@@ -105,7 +125,9 @@ function amountMaps(
 ) {
   const grams: Record<number, number> = {}
   const volumes: Record<number, number> = {}
+  const extras: Record<number, string> = {}
   for (const line of batch.ingredients) {
+    if (line.pendingVersion) extras[line.item_id] = line.pendingVersion
     if (servings[line.item_id]) continue
     const map = line.millilitres == null ? grams : volumes
     map[line.item_id] = amounts[line.item_id] ?? ingredientAmount(line)
@@ -114,6 +136,7 @@ function amountMaps(
     ...(Object.keys(grams).length > 0 && { ingredient_grams: grams }),
     ...(Object.keys(volumes).length > 0 && { ingredient_millilitres: volumes }),
     ...(Object.keys(servings).length > 0 && { ingredient_servings: servings }),
+    ...(Object.keys(extras).length > 0 && { extra_ingredients: extras }),
   }
 }
 
@@ -122,17 +145,21 @@ export function batchWeight(batch: RecipeBatch) {
 }
 
 export function recalculate(batch: RecipeBatch, edits: Adjustments) {
+  if (edits.extras?.length)
+    batch = { ...batch, ingredients: [...batch.ingredients, ...edits.extras] }
   const cooked = edits.cooked === undefined ? batch.cooked_weight_grams : positive(edits.cooked)
   if (edits.cooked !== undefined && cooked == null) return null
   let hundredths = 0
   let unweighed = false
   let used = false
-  let changed = cooked !== batch.cooked_weight_grams
+  let changed = !!edits.extras?.length || cooked !== batch.cooked_weight_grams
   const amounts: Record<number, number> = {}
   const servings: Record<number, NamedAmount> = {}
   const total = Object.fromEntries(keys.map((k) => [k, 0])) as Nutrition
   for (const line of batch.ingredients) {
-    const input = edits.amounts[line.item_id] ?? ingredientInput(line)
+    const input = edits.removed?.includes(line.item_id)
+      ? "0"
+      : (edits.amounts[line.item_id] ?? ingredientInput(line))
     const { amount, measure } = resolveIngredient(line, input)
     if (amount === null) return null
     changed ||=
@@ -150,6 +177,8 @@ export function recalculate(batch: RecipeBatch, edits: Adjustments) {
   }
   if (!used) return null
   return {
+    batch,
+    estimated: batch.ingredients.some((line) => line.estimate && amounts[line.item_id]),
     weight_grams: cooked ?? (unweighed ? null : hundredths / 100),
     quantities: amounts,
     total,

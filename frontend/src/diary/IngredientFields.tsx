@@ -1,7 +1,8 @@
-import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react"
-import { useId, useMemo, useState } from "react"
-import { Button, Field } from "../ui/controls"
+import { ChevronDown, Plus, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
+import { lazy, Suspense, useId, useMemo, useState } from "react"
+import { Button, Field, Loading } from "../ui/controls"
 import {
+  adjustedPortion,
   batchWeight,
   ingredientInput,
   recalculate,
@@ -12,9 +13,11 @@ import {
   type IngredientInput,
   type RecipeBatch,
 } from "./recipePortion"
-import { shareAmount, type Draft } from "./portion"
+import type { Draft } from "./portion"
 import { ServingCount } from "./ServingCount"
 import "./ingredientFields.css"
+
+const ExtraIngredientPicker = lazy(() => import("./ExtraIngredientPicker"))
 
 export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft) {
   const [edits, setEdits] = useState<Adjustments & { version?: string }>({ amounts: {} })
@@ -25,11 +28,9 @@ export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft)
     [batch, changedSource, edits],
   )
   const invalid = !!batch && edits.version !== undefined && !preview
-  const weight = preview?.weight_grams ?? (batch ? batchWeight(batch) : undefined)
-  const current =
-    weight && draft.unit === "grams" && draft.quarters
-      ? { ...draft, quantity: String(shareAmount(weight, draft.quarters)) }
-      : draft
+  const yieldWeight = preview ? preview.weight_grams : batch && batchWeight(batch)
+  const weight = yieldWeight ?? undefined
+  const current = adjustedPortion(draft, yieldWeight)
   function change(values: Adjustments) {
     setEdits({ ...values, version: batch?.version })
   }
@@ -58,7 +59,20 @@ type Props = {
 }
 function IngredientFields({ batch, edits, update, invalid, stale, reset, changed }: Props) {
   const [open, show] = useState(false)
+  const [picking, setPicking] = useState(false)
   const id = useId()
+  const extras = edits.extras ?? []
+  const removed = edits.removed ?? []
+  const lines = [...batch.ingredients, ...extras]
+  function remove(line: BatchIngredient) {
+    if (!line.pendingVersion) {
+      update({ ...edits, removed: [...removed, line.item_id] })
+      return
+    }
+    const amounts = { ...edits.amounts }
+    delete amounts[line.item_id]
+    update({ ...edits, amounts, extras: extras.filter((extra) => extra.item_id !== line.item_id) })
+  }
   return (
     <div className="ingredient-adjust">
       <Button
@@ -75,23 +89,77 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
         <p className="small">
           {batch.cooked_weight_grams
             ? "Portions use the cooked weight."
-            : batch.ingredients.some((line) => line.millilitres != null)
+            : lines.some((line) => line.millilitres != null)
               ? "Use the units shown for each ingredient."
               : "Portions use the sum of ingredient weights."}{" "}
           Enter amounts for the whole batch. Use 0 to skip an ingredient. Changes apply only to this
           log.
         </p>
-        {batch.ingredients.map((line) => (
-          <IngredientField
-            key={line.item_id}
-            line={line}
-            disabled={stale}
-            input={edits.amounts[line.item_id] ?? ingredientInput(line)}
-            change={(input) =>
-              update({ ...edits, amounts: { ...edits.amounts, [line.item_id]: input } })
-            }
-          />
-        ))}
+        {lines.map((line) =>
+          removed.includes(line.item_id) ? (
+            <div className="row spread ingredient-extra" key={line.item_id}>
+              <small>{line.name} removed</small>
+              <Button
+                className="plain"
+                icon={RotateCcw}
+                disabled={stale}
+                onClick={() =>
+                  update({ ...edits, removed: removed.filter((id) => id !== line.item_id) })
+                }
+              >
+                Undo
+              </Button>
+            </div>
+          ) : (
+            <div className={line.extra ? "ingredient-extra" : undefined} key={line.item_id}>
+              {line.extra && (
+                <div className="row spread">
+                  <small>Only in this log</small>
+                  <Button
+                    className="plain"
+                    icon={Trash2}
+                    disabled={stale}
+                    aria-label={"Remove " + line.name + " from this log"}
+                    onClick={() => remove(line)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              )}
+              <IngredientField
+                line={line}
+                disabled={stale}
+                input={edits.amounts[line.item_id] ?? ingredientInput(line)}
+                change={(input) =>
+                  update({ ...edits, amounts: { ...edits.amounts, [line.item_id]: input } })
+                }
+              />
+            </div>
+          ),
+        )}
+        <Button
+          className="plain"
+          icon={Plus}
+          disabled={stale}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            setPicking(true)
+          }}
+        >
+          Add ingredient
+        </Button>
+        {picking && (
+          <Suspense fallback={<Loading />}>
+            <ExtraIngredientPicker
+              included={new Set(lines.map((line) => line.item_id))}
+              close={() => setPicking(false)}
+              add={(line) => {
+                update({ ...edits, extras: [...extras, line] })
+                setPicking(false)
+              }}
+            />
+          </Suspense>
+        )}
         {batch.cooked_weight_grams != null && (
           <Field
             label="Cooked weight for this batch (g)"

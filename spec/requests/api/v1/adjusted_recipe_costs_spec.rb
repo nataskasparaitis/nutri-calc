@@ -24,6 +24,18 @@ RSpec.describe "Adjusted recipe estimates" do
     price(store, jam, 300, 240)
   end
 
+  it "includes a one-off ingredient in the quote without adding it to the recipe" do
+    oats = create(:item)
+    price(store, oats, 500, 300)
+    post path, params: preview.merge(grams: 150, extra_ingredients: { oats.id => oats.ingredient_version },
+      ingredient_grams: weights.merge(oats.id => 40)), as: :json
+    expect(response).to have_http_status(:ok)
+    expect(json["total_cents"]).to eq(172)
+    expect(json.dig("portion_costs", "cents", "requested")).to eq(86)
+    expect(recipe.recipe_items.count).to eq(2)
+    expect(user.food_log_entries).to be_empty
+  end
+
   it "prices a serving count using its batch weight" do
     jam.update!(serving_name: "Spoon", serving_grams: 20)
     servings = { jam.id => { serving_name: "Spoon", servings: 3 } }

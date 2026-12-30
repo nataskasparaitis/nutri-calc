@@ -55,6 +55,13 @@ class Item < ApplicationRecord
     super.merge(serving_sizes: [ { "name" => serving_name, "grams" => serving_grams.to_f }, *additional_servings ])
   end
 
+  def ingredient_version
+    # Catalog imports can change a label within the same timestamp tick.
+    sizes = Array(additional_servings).map { |size| [ size.fetch("name"), size.fetch("grams") ] }
+    Digest::SHA256.hexdigest([ id, name, *LABEL_FIELDS.map { |field| self[field] }, package_attributes,
+      serving_name, serving_grams, sizes, nutrition_estimate&.sort ].to_json)
+  end
+
   def serving_weight(name)
     return serving_grams if serving_name == name
 

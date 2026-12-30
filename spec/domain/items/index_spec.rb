@@ -12,7 +12,7 @@ RSpec.describe Items::Index do
 
     expect(index).to eq(
       has_other_foods: false,
-      items: [ apple, banana ].map { |item| Items::Serialize.for(item: item).merge(favorite_count: 0) },
+      items: [ apple, banana ].map { |item| Items::Serialize.for(item: item).merge(favorite_count: 0, ingredient_version: item.ingredient_version) },
       pagination: { current_page: 1, total_pages: 1, total_entries: 2, per_page: Paginate::DEFAULT_PER_PAGE }
     )
   end

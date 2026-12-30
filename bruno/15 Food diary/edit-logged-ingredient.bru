@@ -13,7 +13,9 @@ patch {
 body:json {
   {
     "batch_version": "{{loggedBatchVersion}}",
-    "ingredient_grams": { "{{itemId}}": 100 }
+    "ingredient_grams": { "{{itemId}}": 100 },
+    "extra_ingredients": { "{{drinkId}}": "{{drinkVersion}}" },
+    "ingredient_millilitres": { "{{drinkId}}": 100 }
   }
 }
 
@@ -23,7 +25,10 @@ tests {
     const entry = res.getBody().food_log_entry;
     expect(entry.batch.ingredients[0].grams).to.equal(100);
     expect(entry.batch.ingredients[0]).not.to.have.property("measure");
+    expect(entry.batch.ingredients[1].extra).to.equal(true);
+    expect(entry.batch.ingredients[1].millilitres).to.equal(100);
     expect(entry.grams).to.equal(50);
-    expect(entry.nutrition.calories).to.equal(40);
+    // A 50 g portion of the 250 g cooked batch includes one fifth of the milk.
+    expect(entry.nutrition.calories).to.equal((200 + 53) / 5);
   });
 }
