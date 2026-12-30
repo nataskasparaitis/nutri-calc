@@ -151,7 +151,7 @@ export function Log({ food, batch }: Source) {
             <RecipeNutrition
               values={portionNutrition(edits.preview ?? batch, result.quantity, fractional)}
               batch={batch.batch}
-              amounts={edits.adjusted?.body}
+              quantities={edits.preview?.quantities}
             />
           ) : (
             <Preview food={food} quantity={result.quantity} />
@@ -163,7 +163,7 @@ export function Log({ food, batch }: Source) {
           <RecipeNutrition
             values={portionNutrition(edits.preview ?? batch, 1, true)}
             batch={batch.batch}
-            amounts={edits.adjusted?.body}
+            quantities={edits.preview?.quantities}
           />
         </>
       ) : batch && draft.unit === "grams" && Number(edits.current.quantity) > 99999.99 ? (

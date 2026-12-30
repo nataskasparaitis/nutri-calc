@@ -165,7 +165,7 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
                   saved
                   values={values}
                   batch={entry.batch}
-                  amounts={edits.adjusted?.body}
+                  quantities={edits.preview?.quantities}
                 />
               ) : (
                 <LabelValues values={values} />

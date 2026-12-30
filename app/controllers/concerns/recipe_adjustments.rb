@@ -13,15 +13,16 @@ module RecipeAdjustments
   private
 
   def adjustment_requested?
-    %i[ingredient_grams ingredient_millilitres cooked_weight_grams batch_version].any? { |key| params.key?(key) }
+    %i[ingredient_grams ingredient_millilitres ingredient_servings cooked_weight_grams batch_version].any? { |key| params.key?(key) }
   end
 
   def adjustment
     grams = params.key?(:ingredient_grams) ? amounts_for(:ingredient_grams) : {}
     volumes = params.key?(:ingredient_millilitres) ? amounts_for(:ingredient_millilitres) : {}
-    raise ActionController::ParameterMissing, :ingredient_grams if grams.empty? && volumes.empty?
+    servings = params.key?(:ingredient_servings) ? amounts_for(:ingredient_servings) : {}
+    raise ActionController::ParameterMissing, :ingredient_grams if grams.empty? && volumes.empty? && servings.empty?
 
-    result = { amounts: grams, volumes: volumes, version: params.expect(:batch_version) }
+    result = { amounts: grams, volumes: volumes, servings: servings, version: params.expect(:batch_version) }
     result[:cooked] = positive_amount(:cooked_weight_grams) if params.key?(:cooked_weight_grams)
     result
   end
@@ -29,17 +30,27 @@ module RecipeAdjustments
   def amounts_for(field)
     weights = params[field]
     unless weights.is_a?(ActionController::Parameters) && weights.present?
-      raise ActionController::ParameterMissing, :ingredient_grams
+      raise ActionController::ParameterMissing, field
     end
 
     amounts = {}
     weights.each_pair do |key, value|
-      unless key.match?(/\A[1-9]\d{0,18}\z/) && value.to_s.match?(/\A\d{1,5}(?:\.\d{1,2})?\z/)
-        raise ActionController::ParameterMissing, :ingredient_grams
-      end
+      raise ActionController::ParameterMissing, field unless key.match?(/\A[1-9]\d{0,18}\z/)
 
-      amounts[key.to_i] = value.to_s.to_d
+      if field == :ingredient_servings
+        raise ActionController::ParameterMissing, field unless value.is_a?(ActionController::Parameters)
+
+        amounts[key.to_i] = { name: value.expect(:serving_name), count: amount_number(value.expect(:servings), field) }
+      else
+        amounts[key.to_i] = amount_number(value, field)
+      end
     end
     amounts
+  end
+
+  def amount_number(value, field)
+    raise ActionController::ParameterMissing, field unless value.to_s.match?(/\A\d{1,5}(?:\.\d{1,2})?\z/)
+
+    value.to_s.to_d
   end
 end

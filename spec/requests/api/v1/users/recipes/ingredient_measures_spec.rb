@@ -17,12 +17,14 @@ RSpec.describe "Recipe ingredient measures" do
 
   it "changes the measure at equal weight without changing nutrition or adding an ingredient" do
     line = create(:recipe_item, recipe: recipe, item: bread, grams: 100)
-    original = Nutrition::RecipeBatch.capture(recipe).details
+    original = Nutrition::RecipeBatch.capture(recipe).basis
     patch "#{path}/#{line.id}", params: slices, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch("recipe_item")).to include("measure" => slices.stringify_keys, "grams" => 100)
     expect(recipe.recipe_items.sole.measure).to eq(slices.stringify_keys)
-    expect(Nutrition::RecipeBatch.capture(recipe).details).to eq(original)
+    batch = Nutrition::RecipeBatch.capture(recipe)
+    expect(batch.basis).to eq(original)
+    expect(batch.details[:ingredients].sole["measure"]).to eq(slices.stringify_keys)
 
     rolls = { serving_name: "Roll", serving_grams: 50, servings: 2 }
     patch "#{path}/#{line.id}", params: rolls, as: :json

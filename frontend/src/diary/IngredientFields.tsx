@@ -1,12 +1,23 @@
 import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react"
 import { useId, useMemo, useState } from "react"
 import { Button, Field } from "../ui/controls"
-import { batchWeight, recalculate, type Adjustments, type RecipeBatch } from "./recipePortion"
+import {
+  batchWeight,
+  ingredientInput,
+  recalculate,
+  resolveIngredient,
+  switchMeasure,
+  type Adjustments,
+  type BatchIngredient,
+  type IngredientInput,
+  type RecipeBatch,
+} from "./recipePortion"
 import { shareAmount, type Draft } from "./portion"
+import { ServingCount } from "./ServingCount"
 import "./ingredientFields.css"
 
 export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft) {
-  const [edits, setEdits] = useState<Adjustments & { version?: string }>({ grams: {} })
+  const [edits, setEdits] = useState<Adjustments & { version?: string }>({ amounts: {} })
   const changedSource = edits.version !== undefined && edits.version !== batch?.version
   // The API rounds the displayed batch totals. Scale the original labels for portions.
   const preview = useMemo(
@@ -29,7 +40,8 @@ export function useIngredientEdits(batch: RecipeBatch | undefined, draft: Draft)
       update={change}
       invalid={invalid}
       stale={changedSource}
-      reset={() => setEdits({ grams: {} })}
+      reset={() => setEdits({ amounts: {} })}
+      changed={invalid || !!preview?.body}
     />
   ) : null
   return { current, weight, fields, invalid, preview, adjusted: preview?.body ? preview : null }
@@ -42,11 +54,11 @@ type Props = {
   invalid: boolean
   stale: boolean
   reset: () => void
+  changed: boolean
 }
-function IngredientFields({ batch, edits, update, invalid, stale, reset }: Props) {
+function IngredientFields({ batch, edits, update, invalid, stale, reset, changed }: Props) {
   const [open, show] = useState(false)
   const id = useId()
-  const changed = Object.keys(edits.grams).length > 0 || edits.cooked !== undefined
   return (
     <div className="ingredient-adjust">
       <Button
@@ -70,19 +82,15 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset }: Props
           log.
         </p>
         {batch.ingredients.map((line) => (
-          <label key={line.item_id}>
-            <span>{line.name}</span>
-            <input
-              aria-label={line.name + (line.millilitres != null ? " (ml)" : " (g)")}
-              disabled={stale}
-              inputMode="decimal"
-              value={edits.grams[line.item_id] ?? String(line.millilitres ?? line.grams)}
-              onChange={(e) =>
-                update({ ...edits, grams: { ...edits.grams, [line.item_id]: e.target.value } })
-              }
-            />
-            <span aria-hidden="true">{line.millilitres != null ? "ml" : "g"}</span>
-          </label>
+          <IngredientField
+            key={line.item_id}
+            line={line}
+            disabled={stale}
+            input={edits.amounts[line.item_id] ?? ingredientInput(line)}
+            change={(input) =>
+              update({ ...edits, amounts: { ...edits.amounts, [line.item_id]: input } })
+            }
+          />
         ))}
         {batch.cooked_weight_grams != null && (
           <Field
@@ -105,9 +113,93 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset }: Props
         <p role="alert" className="error">
           {stale
             ? "This batch changed. Reset ingredients to continue."
-            : "Enter valid weights with up to two decimals. Keep at least one ingredient above zero."}
+            : "Use up to two decimals for counts and weights. Keep at least one ingredient above zero."}
         </p>
       )}
+    </div>
+  )
+}
+
+function IngredientField({
+  line,
+  input,
+  change,
+  disabled,
+}: {
+  line: BatchIngredient
+  input: IngredientInput
+  change: (input: IngredientInput) => void
+  disabled: boolean
+}) {
+  const measureId = useId()
+  const unit = line.millilitres != null ? "ml" : "g"
+  const weight = typeof input === "string" && (
+    <input
+      aria-label={line.name + " (" + unit + ")"}
+      disabled={disabled}
+      inputMode="decimal"
+      value={input}
+      onChange={(e) => change(e.target.value)}
+    />
+  )
+  const sizes = line.serving_sizes
+  if (!sizes?.length)
+    return (
+      <label className="ingredient-weight">
+        <span>{line.name}</span>
+        {weight}
+        <span aria-hidden="true">{unit}</span>
+      </label>
+    )
+
+  const size = typeof input !== "string" && sizes.find((s) => s.name === input.name)
+  const { amount } = resolveIngredient(line, input)
+  function chooseMeasure(name: string) {
+    change(
+      switchMeasure(
+        line,
+        input,
+        sizes?.find((option) => option.name === name),
+      ),
+    )
+  }
+  return (
+    <div className="ingredient-measured">
+      <label htmlFor={measureId}>{line.name}</label>
+      <div className="ingredient-units">
+        <select
+          id={measureId}
+          aria-label={"Measure for " + line.name}
+          disabled={disabled}
+          value={size ? size.name : ""}
+          onChange={(e) => chooseMeasure(e.target.value)}
+        >
+          <option value="">Grams</option>
+          {sizes.map((s) => (
+            <option key={s.name} value={s.name}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        {size && typeof input !== "string" ? (
+          <>
+            <ServingCount
+              ingredient={line.name}
+              grams={size.grams}
+              disabled={disabled}
+              value={input.count}
+              change={(count) => change({ ...input, count })}
+            />
+            <small>
+              {amount == null
+                ? "1 × " + size.name + " = " + size.grams + " g"
+                : input.count + " × " + size.grams + " g = " + amount + " g"}
+            </small>
+          </>
+        ) : (
+          weight
+        )}
+      </div>
     </div>
   )
 }
