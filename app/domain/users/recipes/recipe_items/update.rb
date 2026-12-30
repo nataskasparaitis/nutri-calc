@@ -8,7 +8,6 @@ class Users::Recipes::RecipeItems::Update
   def run
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     recipe_item = user.recipes.active.find(recipe_id).recipe_items.find(id)
-    recipe_item.update!(amount)
-    recipe_item
+    Users::Recipes::RecipeItems::SaveAmount.for(line: recipe_item, amount: amount)
   end
 end

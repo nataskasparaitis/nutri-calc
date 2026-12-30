@@ -55,6 +55,13 @@ class Item < ApplicationRecord
     super.merge(serving_sizes: [ { "name" => serving_name, "grams" => serving_grams.to_f }, *additional_servings ])
   end
 
+  def serving_weight(name)
+    return serving_grams if serving_name == name
+
+    size = additional_servings&.find { |row| row.fetch("name") == name }
+    size&.fetch("grams")&.to_d
+  end
+
   def mark_label_manual
     self.nutrition_source = { status: "manual", unit: volume_label? ? "ml" : "g" }
     self.nutrition_estimate = nil

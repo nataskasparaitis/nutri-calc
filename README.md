@@ -445,8 +445,15 @@ affect future calculations. Saved diary snapshots retain their original values.
 
 ### Recipe amounts
 
-Send one of `grams` and `millilitres` for each ingredient. Liquid amounts use the
-per-100 ml label directly. An ingredient's mass is only derivable when the same
+For each ingredient, send `grams`, `millilitres`, or a named serving. For example,
+send `{"servings":4,"serving_name":"Slice","serving_grams":25}` to save four slices.
+Include `item_id` when adding the ingredient. The API checks the name and weight
+against the food, then returns `grams: 100` and a `measure` object with the serving
+details. The count and total weight must each fit two decimal places. Changing the
+food's serving size later preserves the recipe's saved weight. Switching back to
+grams or millilitres clears the serving details.
+
+Liquid amounts use the per-100 ml label directly. An ingredient's mass is only derivable when the same
 pack has a known net weight and volume. Without a measured batch weight or a
 complete conversion, `weight_grams` and `per_100g` are null. The whole batch still
 has totals. Send `batch_fraction` (0.01–1, e.g. 0.5 for half) instead of grams to

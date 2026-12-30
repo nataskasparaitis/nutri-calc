@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_012000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000100) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -336,6 +336,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_012000) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.decimal "millilitres", precision: 7, scale: 2
+    t.json "measure"
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id", "item_id"], name: "idx_recipe_id_item_id", unique: true
     t.check_constraint "(`grams` is null) <> (`millilitres` is null)", name: "one_ingredient_measure"
