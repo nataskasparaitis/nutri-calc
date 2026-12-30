@@ -24,6 +24,64 @@ async function addFood(page: Page, name: string, label: Record<string, number | 
   return item.id as number
 }
 
+test("switch between 100 g and four slices without changing the amount", async ({ page }, info) => {
+  const name = "Sandwich bread " + info.project.name
+  await addFood(page, name, {
+    package_weight_grams: 500,
+    serving_name: "Slice",
+    serving_grams: 25,
+    calories_per_100g: 200,
+  })
+  await createRecipe(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const edit = () => button("Edit " + name).press("Enter")
+  const line = page.locator(".recipe-ingredient")
+  const measure = page.getByLabel("Measure", { exact: true })
+  const save = button("Save ingredient")
+  const calories = page.getByText("200 kcal", { exact: true })
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await button("Add ingredient").click()
+  await save.click()
+  await expect(line).toContainText("100 g")
+  // The whole recipe and the per-100 g panel should agree.
+  await expect(calories).toHaveCount(2)
+
+  const writes: unknown[] = []
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().includes("/recipe_items/"))
+      writes.push(request.postDataJSON())
+  })
+  await edit()
+  await expect(page.getByText("Already saved as 100 g.")).toBeVisible()
+  await measure.selectOption({ label: "Slice" })
+  await expect(page.getByLabel("Number of servings")).toHaveValue("4")
+  await expect(page.getByRole("dialog")).toContainText("4 × 25 g = 100 g")
+  await save.click()
+  await expect(line).toContainText("4 × Slice · 100 g")
+  await page.reload()
+  await expect(line).toContainText("4 × Slice · 100 g")
+  await expect(calories).toHaveCount(2)
+  await edit()
+  await expect(measure.locator("option:checked")).toHaveText("Slice")
+  await expect(page.getByLabel("Number of servings")).toHaveValue("4")
+  await page.getByLabel("Choose serving count").selectOption("3")
+  await expect(save).toBeEnabled()
+  await page.getByLabel("Choose serving count").selectOption("4")
+  await button("Done").click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await edit()
+  await measure.selectOption("grams")
+  await expect(page.getByLabel("Ingredient weight (g)")).toHaveValue("100")
+  await save.click()
+  await expect(line).not.toContainText("Slice")
+  await expect(line).toContainText("100 g")
+  expect(writes).toEqual([
+    { servings: 4, serving_name: "Slice", serving_grams: 25 },
+    { grams: 100 },
+  ])
+})
+
 test("add pack fractions and edit them as slices with exact saved nutrition", async ({
   page,
 }, info) => {
@@ -68,7 +126,7 @@ test("add pack fractions and edit them as slices with exact saved nutrition", as
   const count = page.getByLabel("Number of servings")
   await expect(count).toHaveValue("8")
   await expect(shares).toHaveCount(0)
-  await expect(save).toBeDisabled()
+  await expect(save).toBeEnabled()
   await page.getByLabel("Choose serving count").selectOption("2.5")
   await expect(count).toHaveValue("2.5")
   await expect(page.getByRole("dialog")).toContainText("2.5 × 25 g = 62.5 g")
@@ -85,10 +143,14 @@ test("add pack fractions and edit them as slices with exact saved nutrition", as
     (r) => r.method() === "PATCH" && r.url().includes("/recipe_items/"),
   )
   await save.click()
-  expect((await edit).postDataJSON()).toEqual({ grams: 31.25 })
+  expect((await edit).postDataJSON()).toEqual({
+    servings: 1.25,
+    serving_name: "Slice",
+    serving_grams: 25,
+  })
   await expect(page.getByText("62.5 kcal", { exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.locator(".recipe-ingredient")).toContainText("31.25 g")
+  await expect(page.locator(".recipe-ingredient")).toContainText("1.25 × Slice · 31.25 g")
 })
 
 test("show only the measures available for each new ingredient", async ({ page }) => {
@@ -103,7 +165,7 @@ test("show only the measures available for each new ingredient", async ({ page }
   await expect(page.getByLabel("Number of servings")).toHaveValue("1")
   await page.getByLabel("Choose serving count").selectOption("2")
   await page.getByRole("button", { name: "Save ingredient" }).click()
-  await expect(page.locator(".recipe-ingredient")).toContainText("80 g")
+  await expect(page.locator(".recipe-ingredient")).toContainText("2 × Slice · 80 g")
   await page.getByRole("button", { name: "Add ingredient" }).click()
   await oats(page)
   await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
@@ -230,6 +292,8 @@ test("measure liquid in ml, adjust a share, and reopen its original nutrition", 
   await expect(page.locator(".recipe-ingredient")).toContainText("250 ml")
   await expect(page.getByText("100 kcal", { exact: true })).toBeVisible()
   await button("Edit " + name).press("Enter")
+  await expect(page.getByText("Already saved as 250 ml.")).toBeVisible()
+  await expect(button("Done")).toBeEnabled()
   await page.getByLabel("Volume (ml)").fill("199.1")
   await button("Save ingredient").click()
   await page.getByRole("link", { name: "Log portion" }).click()

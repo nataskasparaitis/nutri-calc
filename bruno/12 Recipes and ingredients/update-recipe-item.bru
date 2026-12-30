@@ -22,6 +22,7 @@ tests {
     expect(res.getBody().code).to.equal(0);
     expect(res.getBody().recipe_item.id).to.equal(Number(bru.getVar("recipeItemId")));
     expect(res.getBody().recipe_item.grams).to.equal(200);
+    expect(res.getBody().recipe_item).not.to.have.property("measure");
   });
 }
 

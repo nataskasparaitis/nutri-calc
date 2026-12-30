@@ -4,7 +4,8 @@ import { RowActions } from "../ui/RowActions"
 import type { Filters } from "../foods/filters"
 import { recipeReturn, type RecipeOrigin } from "../foods/origin"
 import { recipesPath } from "./model"
-import { diaryQuery } from "../diary/portion"
+import { diaryQuery, type AmountDraft } from "../diary/portion"
+import { portionLabel } from "../diary/portionLabel"
 import { useState } from "react"
 import { cache, useRead, useWrite, type Page } from "../api/client"
 import { Failure } from "../api/Failure"
@@ -14,12 +15,17 @@ import { Pager } from "../ui/Pager"
 import { servingWeight } from "../foods/servings"
 import { labelUnit, perHundred, type Food } from "../foods/food"
 import { AmountFields } from "../diary/AmountFields"
-import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
+import {
+  ingredientAmount,
+  ingredientDraft,
+  servingChanged,
+  type IngredientAmount,
+} from "./ingredientAmount"
 import { SearchList } from "../foods/SearchList"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import "./recipes.css"
 
-type Ingredient = { id: number; item: Food; grams?: number; millilitres?: number }
+type Ingredient = { id: number; item: Food } & IngredientAmount
 type Data = { recipe_items: Ingredient[]; pagination: Page }
 type Choice = { item: Food; line?: Ingredient; removing?: boolean }
 
@@ -72,7 +78,7 @@ export function Ingredients({ recipeId }: { recipeId: number }) {
                 <div>
                   <strong>{line.item.name}</strong>
                   <br />
-                  {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
+                  {portionLabel(line)}
                 </div>
               </Link>
               <RowActions
@@ -90,10 +96,10 @@ export function Ingredients({ recipeId }: { recipeId: number }) {
           {...choice}
           path={base}
           close={close}
-          done={(removed) => {
-            if (removed && page > 1 && lines.length === 1) select(page - 1)
+          done={(result) => {
+            if (result === "removed" && page > 1 && lines.length === 1) select(page - 1)
             close()
-            void cache.invalidateQueries({ queryKey: [id] })
+            if (result !== "unchanged") void cache.invalidateQueries({ queryKey: [id] })
           }}
         />
       )}
@@ -143,8 +149,9 @@ export function PickIngredient({ origin, item }: { origin: RecipeOrigin; item: F
           line={line}
           path={base}
           close={() => show(false)}
-          done={() => {
-            void cache.invalidateQueries({ queryKey: [id], refetchType: "none" })
+          done={(result) => {
+            if (result !== "unchanged")
+              void cache.invalidateQueries({ queryKey: [id], refetchType: "none" })
             void navigate(recipeReturn(origin), {
               replace: true,
               state: { owner: id, page: origin.page },
@@ -166,28 +173,26 @@ function IngredientForm({
 }: Choice & {
   path: string
   close: () => void
-  done: (removed: boolean) => void
+  done: (result: "refresh" | "removed" | "unchanged") => void
 }) {
   const volumeLabel =
     labelUnit(item) === "ml" && Object.values(perHundred(item)).some((value) => value != null)
-  const [draft, setDraft] = useState<AmountDraft>({
-    unit: (line ? line.millilitres != null : volumeLabel) ? "millilitres" : "grams",
-    quantity: line ? String(line.millilitres ?? line.grams) : defaultAmount,
-  })
+  const [draft, setDraft] = useState<AmountDraft>(() => ingredientDraft(item, volumeLabel, line))
   const url = path + (line ? "/" + line.id : "")
-  const save = useWrite(url, line ? "PATCH" : "POST", () => done(false))
-  const remove = useWrite(url, "DELETE", () => done(true))
-  const grams = portionQuantity(draft, item)
+  const save = useWrite(url, line ? "PATCH" : "POST", () => done("refresh"))
+  const remove = useWrite(url, "DELETE", () => done("removed"))
+  const selection = ingredientAmount(draft, item, line)
   const servings = draft.unit === "servings"
   const error =
-    !draft.quantity || grams
+    !draft.quantity || selection
       ? undefined
       : servings
         ? "Choose a positive count that gives a weight up to 99,999.99 g with at most two decimals."
         : "Use a positive amount with up to two decimals."
   const busy = save.isPending || remove.isPending
   const volume = draft.unit === "millilitres"
-  const valid = !!grams && !busy && (volume ? line?.millilitres : line?.grams) !== grams
+  const unchanged = selection?.unchanged
+  const changedServing = servingChanged(item, line)
   return (
     <Dialog
       title={removing ? "Remove ingredient?" : line ? "Edit ingredient" : "Add ingredient"}
@@ -199,6 +204,12 @@ function IngredientForm({
         <FoodPhoto size="medium" source={item.image_url} />
         <strong>{item.name}</strong>
       </div>
+      {!removing && line && changedServing && (
+        <p role="status">
+          Saved as {portionLabel(line)}. This serving has changed. Keep the weight in grams or
+          choose a current measure.
+        </p>
+      )}
       {!removing &&
         !volume &&
         labelUnit(item) === "ml" &&
@@ -220,14 +231,12 @@ function IngredientForm({
         </div>
       ) : (
         <form
-          className="stack portion-form"
+          className="stack portion-form ingredient-form"
           onSubmit={(e) => {
             e.preventDefault()
-            if (valid)
-              save.mutate({
-                ...(volume ? { millilitres: grams } : { grams }),
-                ...(!line && { item_id: item.id }),
-              })
+            if (!selection || busy) return
+            if (unchanged) return done(save.error?.uncertain ? "refresh" : "unchanged")
+            save.mutate({ ...selection.body, ...(!line && { item_id: item.id }) })
           }}
         >
           <fieldset disabled={busy} className="stack">
@@ -260,10 +269,11 @@ function IngredientForm({
             />
             {servings && (
               <small role="status">
-                {grams ? (
+                {selection ? (
                   <>
                     {draft.quantity} × {servingWeight(item, draft.servingName)} g ={" "}
-                    <strong>{grams} g</strong>
+                    <strong>{selection.amount} g</strong>
+                    {unchanged && !save.error?.uncertain && " · Already saved"}
                   </>
                 ) : (
                   <>
@@ -273,14 +283,21 @@ function IngredientForm({
                 )}
               </small>
             )}
+            {!servings && line && !changedServing && !save.error?.uncertain && (
+              <small role="status">
+                {unchanged
+                  ? "Already saved as " + portionLabel(line) + "."
+                  : "Currently in recipe · " + portionLabel(line)}
+              </small>
+            )}
           </fieldset>
           {save.error?.field("item_id") ? (
             <p role="alert">Already in this recipe. Edit its weight in the ingredient list.</p>
           ) : (
             <Failure error={save.error} />
           )}
-          <Button disabled={!valid} type="submit">
-            Save ingredient
+          <Button disabled={!selection || busy} type="submit">
+            {unchanged ? "Done" : "Save ingredient"}
           </Button>
         </form>
       )}

@@ -9,7 +9,8 @@ class Users::Recipes::RecipeItems::Create
     raise Users::Errors::AccessDenied unless user.id == user_id.to_i
     Recipe.transaction do
       recipe = user.recipes.active.lock.find(recipe_id)
-      recipe.recipe_items.create!(item_id: item_id, **amount)
+      line = recipe.recipe_items.build(item_id: item_id)
+      Users::Recipes::RecipeItems::SaveAmount.for(line: line, amount: amount)
     end
   end
 end

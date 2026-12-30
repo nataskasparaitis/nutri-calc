@@ -13,7 +13,9 @@ post {
 body:json {
   {
     "item_id": {{itemId}},
-    "grams": 150
+    "servings": 2,
+    "serving_name": "slice",
+    "serving_grams": 75
   }
 }
 
@@ -28,11 +30,13 @@ tests {
     expect(res.getBody().recipe_item.recipe_id).to.equal(Number(bru.getVar("recipeId")));
     expect(res.getBody().recipe_item.item.id).to.equal(Number(bru.getVar("itemId")));
     expect(res.getBody().recipe_item.grams).to.equal(150);
+    expect(res.getBody().recipe_item.measure).to.deep.equal({ servings: 2, serving_name: "slice", serving_grams: 75 });
   });
 }
 
 docs {
-  Needs **Create item** and **Create recipe** first. Send it twice to see the 400 with "is already in this recipe".
+  Run **Update item** and **Create recipe** first. The server verifies the selected serving weight.
+  To enter a weight directly, replace all three serving fields with `"grams": 150`.
 }
 
 settings {

@@ -13,6 +13,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.ingredient-form .pair:not(:has(.error)) {
+  align-items: end;
+}
 .share-link {
   display: grid;
   align-items: end;
@@ -261,6 +264,11 @@ main.container:has(> .recipe-screen) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.shared-ingredient > span:last-child {
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 .shared-ingredient:is(:hover, :focus-visible) strong {
   text-decoration: underline;

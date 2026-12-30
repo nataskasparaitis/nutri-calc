@@ -9,20 +9,20 @@ import { diaryQuery } from "../diary/portion"
 import { Button, Empty, Loading } from "../ui/controls"
 import { RecipeHeading } from "./RecipeHeading"
 import { FoodPhoto } from "../foods/FoodPhoto"
+import { portionLabel } from "../diary/portionLabel"
+import type { IngredientAmount } from "./ingredientAmount"
 import { LabelValues } from "../foods/Preview"
 import { EstimateSource } from "../foods/EstimateSource"
 import { missing, type Nutrition } from "../diary/model"
 import type { Recipe } from "./model"
 
 type Shared = Omit<Recipe, "user_id" | "visibility"> & {
-  ingredients: {
+  ingredients: (IngredientAmount & {
     item_id: number
     image_url?: string
     name: string
-    grams?: number
-    millilitres?: number
     estimate?: import("../foods/food").Food["nutrition_estimate"]
-  }[]
+  })[]
   total: Nutrition
   weight_grams: number | null
 }
@@ -101,9 +101,7 @@ export function PublicRecipe() {
                 >
                   <FoodPhoto size="diary" source={line.image_url} />
                   <strong>{line.name}</strong>
-                  <span>
-                    {line.millilitres != null ? line.millilitres + " ml" : line.grams + " g"}
-                  </span>
+                  <span>{portionLabel(line)}</span>
                 </Link>
               ))
             ) : (
