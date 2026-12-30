@@ -82,6 +82,61 @@ test("switch between 100 g and four slices without changing the amount", async (
   ])
 })
 
+test("adjust slices for one log and reopen the saved count in the diary", async ({
+  page,
+}, info) => {
+  const name = "Toast slices " + info.project.name
+  await addFood(page, name, {
+    package_weight_grams: 500,
+    serving_name: "Slice",
+    serving_grams: 25,
+    calories_per_100g: 200,
+  })
+  await createRecipe(page)
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await button("Add ingredient").click()
+  await page.getByLabel("Measure", { exact: true }).selectOption({ label: "Slice" })
+  await page.getByLabel("Choose serving count").selectOption("4")
+  await button("Save ingredient").click()
+  await expect(page.locator(".recipe-ingredient")).toContainText("4 × Slice · 100 g")
+  const recipe = page.url()
+  await page.getByRole("link", { name: "Log portion" }).click()
+  await button("Whole batch, 100 g").click()
+  await button("Adjust ingredients").click()
+  const count = page.getByLabel("Number of servings for " + name)
+  const picker = page.getByLabel("Choose serving count for " + name)
+  const measure = page.getByLabel("Measure for " + name)
+  await expect(count).toHaveValue("4")
+  await measure.selectOption({ label: "Grams" })
+  await expect(page.getByLabel(name + " (g)")).toHaveValue("100")
+  await measure.selectOption({ label: "Slice" })
+  await expect(count).toHaveValue("4")
+  await picker.selectOption("0")
+  await expect(button("Log recipe")).toBeDisabled()
+  await button("Reset").click()
+  await expect(count).toHaveValue("4")
+  await picker.selectOption("3")
+  await expect(page.getByText("3 × 25 g = 75 g")).toBeVisible()
+  await expect(page.getByLabel("Portion (g)", { exact: true })).toHaveValue("75")
+  await expect(page.getByText("150 kcal", { exact: true })).toBeVisible()
+  await button("Log recipe").click()
+  const entry = page.getByRole("link", { name: /Toast/ })
+  await expect(entry).toContainText("150 kcal")
+  await page.getByRole("link", { name: "Edit portion" }).press("Enter")
+  await page.getByRole("heading", { name: "Toast" }).waitFor()
+  await page.reload()
+  await button("Adjust ingredients").click()
+  await expect(count).toHaveValue("3")
+  await count.fill("2,5")
+  await expect(page.getByText("2,5 × 25 g = 62.5 g")).toBeVisible()
+  await button("Save changes").click()
+  await expect(entry).toContainText("125 kcal")
+  await page.goto(recipe)
+  await expect(page.locator(".recipe-ingredient")).toContainText("4 × Slice · 100 g")
+})
+
 test("add pack fractions and edit them as slices with exact saved nutrition", async ({
   page,
 }, info) => {

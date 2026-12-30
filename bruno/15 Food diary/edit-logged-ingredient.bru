@@ -22,6 +22,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const entry = res.getBody().food_log_entry;
     expect(entry.batch.ingredients[0].grams).to.equal(100);
+    expect(entry.batch.ingredients[0]).not.to.have.property("measure");
     expect(entry.grams).to.equal(50);
     expect(entry.nutrition.calories).to.equal(40);
   });

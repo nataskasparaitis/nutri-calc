@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { LabelValues } from "../foods/Preview"
 import { keys, missing, type Nutrition } from "./model"
-import { ingredientAmount, type BatchAmounts, type RecipeBatch } from "./recipePortion"
+import { ingredientAmount, type RecipeBatch } from "./recipePortion"
 
 type Ingredient = RecipeBatch["ingredients"][number]
 
@@ -49,22 +49,19 @@ function IngredientGap({
 export function RecipeNutrition({
   values,
   batch,
-  amounts,
+  quantities,
   saved = false,
 }: {
   values: Nutrition
   batch: RecipeBatch
-  amounts?: BatchAmounts
+  quantities?: Record<number, number>
   saved?: boolean
 }) {
   const known = keys.some((key) => values[key] != null)
   const gaps = batch.ingredients
     .map((line) => ({
       line,
-      grams:
-        amounts?.ingredient_grams?.[line.item_id] ??
-        amounts?.ingredient_millilitres?.[line.item_id] ??
-        ingredientAmount(line),
+      grams: quantities?.[line.item_id] ?? ingredientAmount(line),
     }))
     .filter(({ line, grams }) => grams > 0 && missing(line.per_100ml ?? line.per_100g))
   const conversion = gaps.some(({ line }) => line.volume_label)

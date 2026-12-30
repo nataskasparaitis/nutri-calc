@@ -18,7 +18,8 @@ class Nutrition::RecipeBatch
           "per_100ml" => label.transform_values { |v| v&.to_s })
       else
         label = Nutrition::Calculate.for(source: item).fetch(:totals)
-        row.merge("grams" => line.grams.to_s, "per_100g" => label.transform_values { |v| v&.to_s },
+        row.merge(Nutrition::IngredientServings.capture(line)).merge(
+          "grams" => line.grams.to_s, "per_100g" => label.transform_values { |v| v&.to_s },
           "volume_label" => unconverted_label(item, label)).compact
       end
     end
@@ -81,10 +82,19 @@ class Nutrition::RecipeBatch
 
     grams = changes.fetch(:amounts).dup
     volumes = changes.fetch(:volumes, {}).dup
+    servings = changes.fetch(:servings, {}).dup
     rows = @rows.map do |row|
+      id = row.fetch("item_id")
+      if (selection = servings.delete(id))
+        next Nutrition::IngredientServings.adjust(row, selection)
+      end
+
       key, amounts = row["millilitres"] ? [ "millilitres", volumes ] : [ "grams", grams ]
-      row.merge(key => (amounts.delete(row["item_id"]) || amount(row)).to_d.to_s)
+      next row unless amounts.key?(id)
+
+      row.except("measure").merge(key => amounts.delete(id).to_d.to_s)
     end
+    raise ActionController::ParameterMissing, :ingredient_servings if servings.any?
     raise ActionController::ParameterMissing, :ingredient_millilitres if volumes.any?
     raise ActionController::ParameterMissing, :ingredient_grams if grams.any? || rows.all? { |row| amount(row).zero? }
 
@@ -107,7 +117,8 @@ class Nutrition::RecipeBatch
 
       label = row["volume_label"]
       volume = [ label["per_100ml"].sort, label["package_weight_grams"], label["package_volume_ml"] ] if label
-      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort, volume ].compact
+      [ row["item_id"], row["name"], row["grams"], row["per_100g"].sort, row["estimate"]&.sort, volume,
+        Nutrition::IngredientServings.version(row) ].compact
     end
     Digest::SHA256.hexdigest([ data["cooked_weight_grams"], values ].to_json)
   end

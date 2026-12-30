@@ -41,12 +41,38 @@
 .ingredient-adjust > div > p {
   margin-top: 0.45rem;
 }
-.ingredient-adjust label {
+.ingredient-weight,
+.ingredient-measured {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6.25rem 0.8rem;
   gap: 0.45rem;
   align-items: center;
   margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.ingredient-measured {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 48%);
+}
+.ingredient-units {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 1fr);
+  gap: 0.3rem 0.45rem;
+}
+.ingredient-units .serving-count {
+  height: 100%;
+}
+.ingredient-units .serving-count input {
+  padding-inline: 0.35rem;
+}
+.ingredient-units small {
+  grid-column: 1 / -1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 34rem) {
+  .ingredient-measured {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ingredient-adjust input {
   text-align: right;

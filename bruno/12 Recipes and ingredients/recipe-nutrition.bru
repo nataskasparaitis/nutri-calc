@@ -19,6 +19,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
     expect(body.code).to.equal(0);
+    expect(body.batch.ingredients[0].serving_sizes).to.deep.include({ name: "slice", grams: 75 });
     expect(Object.keys(body.per_100g)).to.have.members(["calories", "fat", "carbohydrate", "protein", "salt"]);
     for (const line of body.batch.ingredients) {
       expect(line.per_100g).to.have.keys("calories", "fat", "carbohydrate", "protein", "salt");

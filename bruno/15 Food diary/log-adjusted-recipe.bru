@@ -16,7 +16,7 @@ body:json {
     "grams": 50,
     "eaten_on": "2026-03-16",
     "batch_version": "{{recipeBatchVersion}}",
-    "ingredient_grams": { "{{itemId}}": 150 }
+    "ingredient_servings": { "{{itemId}}": { "serving_name": "slice", "servings": 2 } }
   }
 }
 
@@ -33,6 +33,7 @@ tests {
     expect(res.getStatus()).to.equal(201);
     const entry = res.getBody().food_log_entry;
     expect(entry.batch.ingredients[0].grams).to.equal(150);
+    expect(entry.batch.ingredients[0].measure).to.deep.equal({ serving_name: "slice", serving_grams: 75, servings: 2 });
     expect(entry.grams).to.equal(50);
     expect(entry.nutrition.calories).to.equal(60);
   });

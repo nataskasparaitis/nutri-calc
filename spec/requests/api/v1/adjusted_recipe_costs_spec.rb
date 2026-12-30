@@ -24,6 +24,15 @@ RSpec.describe "Adjusted recipe estimates" do
     price(store, jam, 300, 240)
   end
 
+  it "prices a serving count using its batch weight" do
+    jam.update!(serving_name: "Spoon", serving_grams: 20)
+    servings = { jam.id => { serving_name: "Spoon", servings: 3 } }
+    post path, params: preview.except(:ingredient_grams).merge(ingredient_servings: servings), as: :json
+    expect(response).to have_http_status(:ok)
+    expect(json["ingredients"].last).to include("grams" => 60, "cost_cents" => 48)
+    expect(json.dig("portion_costs", "cents", "requested")).to eq(74)
+  end
+
   it "prices the changed ingredients and weighed portion without saving the draft" do
     post path, params: preview, as: :json
     expect(response).to have_http_status(:ok)

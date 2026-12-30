@@ -132,13 +132,14 @@ New food and recipe logs start at **100 g** or **100 ml** with no fraction selec
 
 Choose **¼**, **½**, **¾** or **Whole** to follow the batch weight as you change ingredients, or enter exact grams to keep the portion fixed. A cooked weight or named serving is optional. Missing labels leave the affected nutrients unknown. Expand the notice to see which ingredients are missing values.
 
-Choose **Adjust ingredients** in the recipe log or diary editor. Enter grams for the entire batch, then choose the portion you ate. For example, 200 g of curd and 60 g of jam give a 260 g batch. A 130 g portion gets half the nutrients. If the recipe has a cooked weight, use the measured yield for this batch instead.
+Choose **Adjust ingredients** in the recipe log or diary editor. Enter amounts for the entire batch, then choose the portion you ate. For a food with a saved serving size, select a measure such as **Slice** and choose or type a count. Changing four 25 g slices to three uses 75 g for this entry and leaves the recipe unchanged. If the recipe has a cooked weight, use the measured yield for this batch.
 
-- Read `batch` from `GET recipes/:id/nutrition` when creating an entry or from `GET food_log_entries/:id` when editing it. Send its `version` as `batch_version` and an `ingredient_grams` object keyed by item ID, such as `{"42":60}`. A stale version returns 409.
+- Read `batch` from `GET recipes/:id/nutrition` when creating an entry or from `GET food_log_entries/:id` when editing it. Send its `version` as `batch_version` and amounts keyed by item ID. A stale version returns 409.
+- Send each item in one map only. For example, `{"ingredient_servings":{"42":{"serving_name":"Slice","servings":3}},"ingredient_grams":{"51":60}}` uses three slices of bread and 60 g of jam. Choose names from the ingredient's `serving_sizes`. The server uses the saved weight and rejects counts that would require rounding the grams beyond two decimal places. The selected size and count are returned in `measure`.
 - Omitted ingredients retain their amounts. Zero skips an ingredient. Keep at least one positive amount and use up to two decimals. An optional `cooked_weight_grams` applies only to this entry.
 - Supply `grams` or `servings` for a portion. With adjustments and no explicit portion, new and whole-batch entries follow the new yield. Partial entries keep their previous grams.
-- New recipe logs preserve ingredient weights and labels. Entries created before this change support reweighing only. Open **Estimate cost** when logging or editing a recipe to price the ingredients for that meal. Prices reflect current offers, even for an older meal.
-- For a read-only estimate of adjusted amounts, use `POST recipes/:id/cost` with `store_id`, or `POST recipes/:id/costs` for a comparison. Send the same `batch_version`, `ingredient_grams`, optional cooked weight and portion `grams` as the log. Add `food_log_entry_id` and use the version from that entry to price its saved ingredients after the original recipe has changed. A diary entry uses its stored yield and has no separate named serving price.
+- New recipe logs preserve ingredient weights, labels and serving sizes. Older batches without serving sizes keep their original units. Open **Estimate cost** when logging or editing a recipe to price the ingredients for that meal. Prices reflect current offers, even for an older meal.
+- For a read-only estimate of adjusted amounts, use `POST recipes/:id/cost` with `store_id`, or `POST recipes/:id/costs` for a comparison. Send the same `batch_version`, ingredient maps, optional cooked weight and portion `grams` as the log. Add `food_log_entry_id` and use the version from that entry to price its saved ingredients after the original recipe has changed. A diary entry uses its stored yield and has no separate named serving price.
 - Ingredients at zero grams are excluded from both the total and the missing price list. Each store uses the pack quantities needed for the batch to check discount eligibility. The estimate charges only for the amounts used.
 
 ## Store prices and shopping
@@ -458,8 +459,8 @@ pack has a known net weight and volume. Without a measured batch weight or a
 complete conversion, `weight_grams` and `per_100g` are null. The whole batch still
 has totals. Send `batch_fraction` (0.01–1, e.g. 0.5 for half) instead of grams to
 log or price a share. For one-off changes use the saved `batch_version` and
-`ingredient_millilitres` or `ingredient_grams` maps keyed by food ID. The map must
-match each saved unit. Zero omits a line for that meal only. Existing gram-based
+`ingredient_millilitres` for volume and `ingredient_grams` or `ingredient_servings`
+for weighed ingredients, keyed by food ID. Zero omits a line for that meal only. Existing gram-based
 ingredients remain in grams until their owner explicitly changes them.
 
 
