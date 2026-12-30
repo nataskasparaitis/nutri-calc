@@ -15,6 +15,7 @@ import {
 } from "./recipePortion"
 import type { Draft } from "./portion"
 import { ServingCount } from "./ServingCount"
+import { IngredientMeasure } from "./IngredientMeasure"
 import "./ingredientFields.css"
 
 const ExtraIngredientPicker = lazy(() => import("./ExtraIngredientPicker"))
@@ -85,19 +86,14 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
         Adjust ingredients {changed && !invalid && !open && "· edited"}
         <ChevronDown size={18} aria-hidden="true" />
       </Button>
-      <div id={id} hidden={!open}>
+      <div id={id} className="ingredient-body" hidden={!open}>
         <p className="small">
-          {batch.cooked_weight_grams
-            ? "Portions use the cooked weight."
-            : lines.some((line) => line.millilitres != null)
-              ? "Use the units shown for each ingredient."
-              : "Portions use the sum of ingredient weights."}{" "}
-          Enter amounts for the whole batch. Use 0 to skip an ingredient. Changes apply only to this
-          log.
+          Adjust the whole batch for this log only. Use 0 to skip an ingredient.
+          {batch.cooked_weight_grams && " Portions use the cooked weight."}
         </p>
         {lines.map((line) =>
           removed.includes(line.item_id) ? (
-            <div className="row spread ingredient-extra" key={line.item_id}>
+            <div className="row spread ingredient-line" key={line.item_id}>
               <small>{line.name} removed</small>
               <Button
                 className="plain"
@@ -111,9 +107,9 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
               </Button>
             </div>
           ) : (
-            <div className={line.extra ? "ingredient-extra" : undefined} key={line.item_id}>
+            <div className="ingredient-line" key={line.item_id}>
               {line.extra && (
-                <div className="row spread">
+                <div className="row spread ingredient-extra">
                   <small>Only in this log</small>
                   <Button
                     className="plain"
@@ -137,17 +133,6 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
             </div>
           ),
         )}
-        <Button
-          className="plain"
-          icon={Plus}
-          disabled={stale}
-          onClick={(event) => {
-            event.currentTarget.focus({ preventScroll: true })
-            setPicking(true)
-          }}
-        >
-          Add ingredient
-        </Button>
         {picking && (
           <Suspense fallback={<Loading />}>
             <ExtraIngredientPicker
@@ -169,13 +154,24 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
             onChange={(e) => update({ ...edits, cooked: e.target.value })}
           />
         )}
-        {changed && (
-          <div className="row">
+        <div className="row spread wrap ingredient-actions">
+          <Button
+            className="plain"
+            icon={Plus}
+            disabled={stale}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true })
+              setPicking(true)
+            }}
+          >
+            Add ingredient
+          </Button>
+          {changed && (
             <Button className="plain" icon={RotateCcw} onClick={reset}>
               Reset
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {invalid && (
         <p role="alert" className="error">
@@ -199,73 +195,53 @@ function IngredientField({
   change: (input: IngredientInput) => void
   disabled: boolean
 }) {
-  const measureId = useId()
+  const id = useId()
   const unit = line.millilitres != null ? "ml" : "g"
-  const weight = typeof input === "string" && (
-    <input
-      aria-label={line.name + " (" + unit + ")"}
-      disabled={disabled}
-      inputMode="decimal"
-      value={input}
-      onChange={(e) => change(e.target.value)}
-    />
-  )
-  const sizes = line.serving_sizes
-  if (!sizes?.length)
-    return (
-      <label className="ingredient-weight">
-        <span>{line.name}</span>
-        {weight}
-        <span aria-hidden="true">{unit}</span>
-      </label>
-    )
-
-  const size = typeof input !== "string" && sizes.find((s) => s.name === input.name)
+  const sizes = line.serving_sizes ?? []
+  const size = typeof input === "string" ? undefined : sizes.find((s) => s.name === input.name)
   const { amount } = resolveIngredient(line, input)
-  function chooseMeasure(name: string) {
-    change(
-      switchMeasure(
-        line,
-        input,
-        sizes?.find((option) => option.name === name),
-      ),
-    )
-  }
+  const conversion =
+    size && typeof input !== "string"
+      ? amount == null
+        ? "1 × " + size.name + " = " + size.grams + " g"
+        : input.count + " × " + size.grams + " g = " + amount + " g"
+      : undefined
   return (
-    <div className="ingredient-measured">
-      <label htmlFor={measureId}>{line.name}</label>
-      <div className="ingredient-units">
-        <select
-          id={measureId}
-          aria-label={"Measure for " + line.name}
-          disabled={disabled}
-          value={size ? size.name : ""}
-          onChange={(e) => chooseMeasure(e.target.value)}
-        >
-          <option value="">Grams</option>
-          {sizes.map((s) => (
-            <option key={s.name} value={s.name}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+    <div className="ingredient-amount" role="group" aria-labelledby={id}>
+      <div className="ingredient-name">
+        <strong id={id}>{line.name}</strong>
+        {conversion && <small id={id + "-conversion"}>{conversion}</small>}
+      </div>
+      <div className={sizes.length ? "ingredient-options" : "ingredient-quantity"}>
+        {sizes.length > 0 && (
+          <IngredientMeasure
+            label={"Measure for " + line.name}
+            sizes={sizes}
+            selected={size}
+            disabled={disabled}
+            choose={(next) => change(switchMeasure(line, input, next))}
+          />
+        )}
         {size && typeof input !== "string" ? (
-          <>
-            <ServingCount
-              ingredient={line.name}
-              grams={size.grams}
-              disabled={disabled}
-              value={input.count}
-              change={(count) => change({ ...input, count })}
-            />
-            <small>
-              {amount == null
-                ? "1 × " + size.name + " = " + size.grams + " g"
-                : input.count + " × " + size.grams + " g = " + amount + " g"}
-            </small>
-          </>
+          <ServingCount
+            ingredient={line.name}
+            descriptionId={id + "-conversion"}
+            grams={size.grams}
+            disabled={disabled}
+            value={input.count}
+            change={(count) => change({ ...input, count })}
+          />
         ) : (
-          weight
+          <label className="ingredient-weight">
+            <input
+              aria-label={line.name + " (" + unit + ")"}
+              disabled={disabled}
+              inputMode="decimal"
+              value={typeof input === "string" ? input : ""}
+              onChange={(e) => change(e.target.value)}
+            />
+            <span aria-hidden="true">{unit}</span>
+          </label>
         )}
       </div>
     </div>

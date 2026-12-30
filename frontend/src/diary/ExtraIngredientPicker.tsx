@@ -89,6 +89,7 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
         Enter the amount for the whole batch. Your saved recipe stays the same.
       </p>
       <AmountFields
+        inlineMeasures
         draft={draft}
         update={update}
         serving={volume ? undefined : food}

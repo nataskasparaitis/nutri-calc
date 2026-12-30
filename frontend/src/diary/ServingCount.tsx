@@ -13,12 +13,14 @@ export function ServingCount({
   error,
   ingredient,
   disabled,
+  descriptionId,
 }: {
   grams: number
   value: string
   error?: string
   ingredient?: string
   disabled?: boolean
+  descriptionId?: string
   change: (value: string) => void
 }) {
   const id = useId()
@@ -35,7 +37,7 @@ export function ServingCount({
           disabled={disabled}
           inputMode="decimal"
           aria-invalid={!!error}
-          aria-describedby={error ? id + "-error" : undefined}
+          aria-describedby={error ? id + "-error" : descriptionId}
           required
           value={value}
           onChange={(e) => change(e.target.value)}
@@ -47,6 +49,7 @@ export function ServingCount({
               ingredient ? "Choose serving count for " + ingredient : "Choose serving count"
             }
             disabled={disabled}
+            aria-describedby={descriptionId}
             value={count !== null && options.includes(count) ? count : ""}
             onChange={(e) => change(e.target.value)}
           >
