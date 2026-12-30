@@ -22,7 +22,15 @@ import { useAccount } from "../auth/session"
 import { Button, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
 import { isDay, localDay, shift, useDay } from "./date"
-import { type Entry, meals, mealName, entriesPath, type Daily, type Entries } from "./model"
+import {
+  type Entry,
+  meals,
+  mealName,
+  entriesPath,
+  dailyPath,
+  type Daily,
+  type Entries,
+} from "./model"
 import { NutritionSummary } from "./NutritionSummary"
 import "./diary.css"
 
@@ -177,7 +185,7 @@ export function Diary() {
   const [params, setParams] = useSearchParams()
   const page = Number(params.get("page"))
   const user = useAccount()
-  const totals = useRead<Daily>(user.id, "users/" + user.id + "/nutrition/daily?date=" + day)
+  const totals = useRead<Daily>(user.id, dailyPath(user.id, day))
   const entries = useRead<Entries>(
     user.id,
     entriesPath(user.id, day, Number.isSafeInteger(page) && page > 0 ? page : 1),

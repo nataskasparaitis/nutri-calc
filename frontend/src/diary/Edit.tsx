@@ -14,7 +14,7 @@ import "./edit.css"
 import { LabelValues } from "../foods/Preview"
 import { RecipeNutrition } from "./RecipeNutrition"
 import { positive } from "../foods/food"
-import { type Entry, entryName } from "./model"
+import { type Entry, entryName, entriesForDay, dailyPath } from "./model"
 import { changes } from "./change"
 import { portionQuantity, type Draft } from "./portion"
 import { PortionFields } from "./PortionFields"
@@ -29,7 +29,8 @@ export function Edit() {
   const day = useDay()
   const valid = /^[1-9]\d*$/.test(id ?? "")
   const path = "users/" + user.id + "/food_log_entries/" + id
-  const entry = useRead<{ food_log_entry: Entry }>(user.id, path, valid)
+  // An invalidated cache entry can still hold the previous day or amount.
+  const entry = useRead<{ food_log_entry: Entry }>(user.id, path, valid, 0)
   return (
     <div className="narrow stack portion-editor">
       <div className="row spread wrap">
@@ -43,15 +44,17 @@ export function Edit() {
         <p>Invalid entry.</p>
       ) : entry.error ? (
         <Failure error={entry.error} retry={entry.refetch} />
-      ) : entry.data ? (
-        <Editor key={id} entry={entry.data.food_log_entry} path={path} />
+      ) : entry.data && entry.isFetchedAfterMount ? (
+        <Editor key={path} initial={entry.data.food_log_entry} path={path} />
       ) : (
         <Loading />
       )}
     </div>
   )
 }
-function Editor({ entry, path }: { entry: Entry; path: string }) {
+function Editor({ initial, path }: { initial: Entry; path: string }) {
+  // Compare edits against the same snapshot that initialized the fields, even after a refetch.
+  const [entry] = useState(initial)
   const user = useAccount()
   const fractional = entry.batch_fraction != null
   const originalUnit = fractional
@@ -106,6 +109,17 @@ function Editor({ entry, path }: { entry: Entry; path: string }) {
   const dirty = !body || !!Object.keys(body).length
   function finish(date: string) {
     saved.current = true
+    // A cached diary page can otherwise flash the old weight or a row that moved.
+    for (const day of new Set([date, entry.eaten_on])) {
+      const entries = entriesForDay(user.id, day) + "&"
+      const daily = dailyPath(user.id, day)
+      cache.removeQueries({
+        queryKey: [user.id],
+        type: "inactive",
+        predicate: ({ queryKey: [, key] }) =>
+          typeof key === "string" && (key === daily || key.startsWith(entries)),
+      })
+    }
     void cache.invalidateQueries({ queryKey: [user.id], refetchType: "none" })
     void navigate("/?date=" + date, { replace: true })
   }
