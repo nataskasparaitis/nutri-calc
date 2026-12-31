@@ -122,9 +122,24 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 - Items can have several measures. On item creation or update, send `"serving_sizes": [{"name":"Tomato","grams":120},{"name":"Slice","grams":20}]` to replace the set or `[]` to clear it. Each name must be distinct. The first size is the default for older clients. Single servings on foods and recipes still accept `serving_name` and `serving_grams` together.
 - To log three slices, send `"serving_name":"Slice","servings":3`. The server uses the saved weight for that name. When logging by weight, use either `grams` or `servings`. The entry’s `measure` saves pack size, serving definition and any selected serving count for edits and copies. Older entries without this snapshot use the current label when selecting a measure. Optionally set `meal` to `breakfast`, `lunch`, `dinner` or `snack`.
 - Both food log copy endpoints require an `Idempotency-Key` header. Use a unique value per operation and reuse it for retries. Each copy retains the original weight, meal and nutrient basis.
-- Logs preserve nutrition when an item or recipe changes. Reweighing uses the stored basis. Switching sources captures a new one. Pre-existing entries use the values available at migration time. Entries without a usable batch weight have null nutrition and count towards `unknown_entries` in reports.
+- Logs preserve known nutrient values when an item or recipe changes. Reweighing uses the stored basis. Switching sources captures a new one. Entries without a usable batch weight or batch fraction have null nutrition and count towards `unknown_entries` in reports.
 
 Unreported nutrients stay null. In daily, history and summary responses, `missing_counts` counts incomplete entries separately for each nutrient. When the count is positive, consumed amounts and totals are known subtotals. Remaining targets and daily averages for that nutrient are null. A measured zero is complete.
+
+### Recover missing diary nutrition
+
+When a food label changes, NutriCalc checks entries with missing values for that item. It can fill a blank only from an active food with the same ID and unit when every saved value still matches, including zero. It skips estimates and never guesses a conversion between grams and millilitres. Once filled, a value stays fixed.
+
+Recipe logs use their saved ingredients, amounts, extras and cooked weight. A nutrient total becomes available only when all ingredients used in that batch supply it. Old logs without an ingredient breakdown stay unchanged. A change to a saved ingredient label invalidates the batch version, so reload the portion before submitting further ingredient changes.
+
+After migrating an existing database, run the preview, then apply once to fill available labels and index unresolved entries. Repeat after any bulk SQL import that bypasses Rails callbacks.
+
+```sh
+bin/rails diary:repair_nutrition
+APPLY=1 bin/rails diary:repair_nutrition
+```
+
+The task reports changed entries, individual nutrient values and remaining incomplete labels. It processes 200 entries per transaction and can be safely repeated. The private export lists filled fields in `nutrition_snapshot.recovered_nutrients` for direct foods and on each repaired ingredient in `nutrition_snapshot.batch.ingredients` for recipe logs.
 
 ### Adjust ingredients for one diary entry
 
@@ -443,7 +458,8 @@ The URL in that file is a declaration, not authentication. With `APPLY=1`, a
 complete manufacturer label can replace an unchanged import only when its GTIN,
 product and pack match, no conflicting evidence was found and the host is trusted.
 Dismissed suggestions stay dismissed for the same food and evidence. Changes
-affect future calculations. Saved diary snapshots retain their original values.
+affect future calculations. Saved diary snapshots retain their known values
+and can [recover missing nutrition](#recover-missing-diary-nutrition).
 
 
 ### Recipe amounts

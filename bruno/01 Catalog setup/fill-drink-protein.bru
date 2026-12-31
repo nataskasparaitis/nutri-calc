@@ -1,0 +1,26 @@
+meta {
+  name: Add protein to the sample drink
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/items/{{drinkId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "protein_per_100ml": 3.2 }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) bru.setVar("drinkVersion", res.getBody().item.ingredient_version);
+}
+
+tests {
+  test("Add the missing nutrient", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().item.protein_per_100ml).to.equal(3.2);
+  });
+}

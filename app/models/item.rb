@@ -47,6 +47,7 @@ class Item < ApplicationRecord
   validate :distinct_serving_names, if: :additional_servings?
   validate :one_label_basis
   before_save :clear_estimate, if: :nutrition_estimate?
+  after_update :schedule_diary_repair, if: :label_changed?
 
   # Keep the first size in the original columns so older clients can still log it.
   def serving_attributes
@@ -85,6 +86,16 @@ class Item < ApplicationRecord
   end
 
   private
+
+  def label_changed?
+    saved_changes.keys.intersect?(LABEL_FIELDS.map(&:to_s) + [ "nutrition_estimate" ])
+  end
+
+  def schedule_diary_repair
+    # A later save in this transaction can replace saved_changes. Register now
+    # and read the finished label after the catalog lock has been released.
+    self.class.current_transaction.after_commit { Nutrition::DiaryRepair.for_item(id) }
+  end
 
   def distinct_serving_names
     names = [ serving_name, *additional_servings.pluck("name") ].map { |name| name.to_s.strip.downcase }
