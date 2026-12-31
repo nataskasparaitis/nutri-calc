@@ -26,7 +26,12 @@ class Users::FoodLogEntries::Copy
       sources.each_slice(250) do |batch|
         FoodLogEntry.insert_all!(batch.map { |source| attributes_for(source, receipt) })
       end
-      ids = user.food_log_entries.where(food_log_copy_id: receipt.id).order(:id).ids
+      # Bulk insertion skips the callback that tracks incomplete ingredient labels.
+      ids = []
+      user.food_log_entries.where(food_log_copy_id: receipt.id).find_in_batches(batch_size: 250) do |copies|
+        Nutrition::DiaryRepair.new(copies).call
+        ids.concat(copies.map(&:id))
+      end
       receipt.update!(entry_ids: ids)
       ids
     end

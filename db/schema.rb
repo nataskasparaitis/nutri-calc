@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_080000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -72,6 +72,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000100) do
     t.datetime "updated_at", null: false
     t.index ["item_id"], name: "index_catalog_snapshots_on_item_id", unique: true
     t.index ["store_item_id"], name: "index_catalog_snapshots_on_store_item_id"
+  end
+
+  create_table "diary_nutrition_gaps", primary_key: ["item_id", "food_log_entry_id"], charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "item_id", null: false
+    t.bigint "food_log_entry_id", null: false
+    t.index ["food_log_entry_id"], name: "index_diary_nutrition_gaps_on_food_log_entry_id"
   end
 
   create_table "favorite_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -455,6 +461,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000100) do
   add_foreign_key "catalog_runs", "users", on_delete: :nullify
   add_foreign_key "catalog_snapshots", "items", on_delete: :cascade
   add_foreign_key "catalog_snapshots", "store_items", on_delete: :cascade
+  add_foreign_key "diary_nutrition_gaps", "food_log_entries", on_delete: :cascade
   add_foreign_key "favorite_items", "items", name: "fk_favorite_items_item_id", on_delete: :cascade
   add_foreign_key "favorite_items", "users", name: "fk_favorite_items_user_id", on_delete: :cascade
   add_foreign_key "favorite_recipes", "recipes", on_delete: :cascade

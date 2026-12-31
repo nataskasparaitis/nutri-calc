@@ -1,0 +1,21 @@
+meta {
+  name: Check the original drink portion after the label update
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/{{catalogAdminId}}/food_log_entries/{{incompleteDrinkLog}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Only protein changed in the saved portion", function () {
+    expect(res.getStatus()).to.equal(200);
+    const entry = res.getBody().food_log_entry;
+    expect(entry.millilitres).to.equal(250);
+    expect(entry.basis.totals.protein).to.equal(3.2);
+    expect(entry.nutrition).to.include({ calories: 132.5, salt: 0, protein: 8, fat: null });
+  });
+}

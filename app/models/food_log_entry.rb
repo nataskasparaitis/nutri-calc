@@ -30,6 +30,7 @@ class FoodLogEntry < ApplicationRecord
 
   before_create :store_measure, if: :portion_measure
   before_update :store_measure, if: :portion_measure
+  after_save :track_missing_nutrition, if: :saved_change_to_nutrition_snapshot?
 
   def nutrition
     basis = {
@@ -49,6 +50,10 @@ class FoodLogEntry < ApplicationRecord
   end
 
   private
+
+  def track_missing_nutrition
+    Nutrition::DiaryRepair.new([ self ]).call
+  end
 
   def batch_portion
     if batch_fraction && (!recipe || grams || millilitres)

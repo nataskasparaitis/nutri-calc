@@ -19,6 +19,7 @@ body:json {
 
 script:post-response {
   if (res.getStatus() === 201) bru.setVar("demoMember", res.getBody().user.nickname);
+  if (res.getStatus() === 201) bru.setVar("catalogAdminId", res.getBody().user.id);
 }
 
 tests {

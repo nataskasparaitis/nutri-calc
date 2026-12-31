@@ -1,0 +1,26 @@
+meta {
+  name: Log the sample drink before protein is known
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{catalogAdminId}}/food_log_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  { "item_id": {{drinkId}}, "millilitres": 250, "eaten_on": "2026-03-16" }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("incompleteDrinkLog", res.getBody().food_log_entry.id);
+}
+
+tests {
+  test("Distinguish unknown protein from zero salt", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().food_log_entry.nutrition).to.include({ calories: 132.5, salt: 0, protein: null });
+  });
+}
