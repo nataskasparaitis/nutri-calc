@@ -24,6 +24,13 @@ class Menus::Kfc < Menus::Source
     image = detail.at_css('meta[property="og:image"]')&.[]("content")
     headings = detail.css("table.ntable thead th").drop(1).map { |cell| cell.text.squish }
     if headings.empty? || headings == [ "Energinė vertė (kcal)" ]
+      match = Menus::PackagedDrink.match(title, detail.css("p").first&.text.to_s.squish)
+      if match
+        panel, ml, source = match
+        row = portion(title, url, panel, image: image, ml: ml, note: "Based on the Lithuanian retail label for the sealed drink.")
+        row[:nutrition_source]["label_url"] = source
+        return [ row ]
+      end
       return [ portion(title, url, {}, image: image, note: "KFC does not list a complete nutrition panel for this order.") ]
     end
 

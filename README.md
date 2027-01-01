@@ -53,6 +53,11 @@ Imported restaurants with only a measured label return `menu_basis: "grams"`.
 Send `grams` for these dishes. Their values are per 100 g and never represent a
 whole order. Saved order snapshots keep their original units.
 
+KFC imports prefer restaurant labels. For unlabelled sealed drinks, the reviewed
+Lithuanian panels in `Menus::PackagedDrink` require an exact variant and volume.
+Recheck the linked sources when recipes change. Fountain drinks and ambiguous
+flavours do not use this fallback.
+
 #### Import a Lithuanian menu
 
 Run `bin/rails "menus:import[hesburger]"` to preview a refresh. Set `APPLY=1`
