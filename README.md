@@ -63,6 +63,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `burger_king` | [Burger King](https://www.burgerking.lt/meniu/) |
 | `kfc` | [KFC](https://kfc.lt/meniu/) |
 | `hesekebab` | [Döner HeseKebab & Gyros](https://www.hesburger.lt/doner-hesekebab-----gyros/gaminiai) |
+| `caffeine` | [Caffeine](https://caffeine.lt/produktu-sudetys/) |
 
 ### Favorites and sorting
 
