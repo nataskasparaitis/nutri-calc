@@ -1,4 +1,4 @@
-import { fractionLabel } from "./portionLabel"
+import { fractionLabel, menuQuantity } from "./portionLabel"
 import { RemoveEntry } from "./RemoveEntry"
 import { Trash2, ArrowLeft } from "lucide-react"
 import { CopyAction } from "./CopyAction"
@@ -57,12 +57,14 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
   const [entry] = useState(initial)
   const user = useAccount()
   const originalUnit =
-    entry.batch_fraction != null
-      ? "batch_fraction"
-      : entry.millilitres != null
-        ? "millilitres"
-        : "grams"
-  const original = entry.batch_fraction ?? entry.millilitres ?? entry.grams
+    entry.portions != null
+      ? "portions"
+      : entry.batch_fraction != null
+        ? "batch_fraction"
+        : entry.millilitres != null
+          ? "millilitres"
+          : "grams"
+  const original = entry.portions ?? entry.batch_fraction ?? entry.millilitres ?? entry.grams
   const [draft, update] = useState<Draft>(() => ({
     date: entry.eaten_on,
     meal: entry.meal ?? "",
@@ -173,7 +175,9 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
                 Your portion ·{" "}
                 {fractional
                   ? fractionLabel(quantity)
-                  : quantity + (originalUnit === "grams" ? " g" : " ml")}
+                  : originalUnit === "portions"
+                    ? menuQuantity(quantity)
+                    : quantity + (originalUnit === "grams" ? " g" : " ml")}
                 {(edits.preview?.estimated ?? entry.estimated) && " · Estimated nutrition"}
               </strong>
               {entry.batch && values ? (

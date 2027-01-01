@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+module RestaurantMenu
+  extend ActiveSupport::Concern
+
+  PORTION_NUTRIENTS = %i[calories_per_portion protein_per_portion carbohydrate_per_portion fat_per_portion salt_per_portion].freeze
+
+  included do
+    normalizes :restaurant, with: ->(name) { name.squish.presence }
+    validates :restaurant, length: { maximum: 80 }, presence: true, if: -> { category == "restaurants" }
+    validates(*PORTION_NUTRIENTS, allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than: 10_000 })
+    validate :consistent_menu_label
+  end
+
+  def estimated_menu?
+    restaurant? && nutrition_source&.key?("components")
+  end
+
+  private
+
+  def consistent_menu_label
+    if persisted? && (category_was == "restaurants") != (category == "restaurants")
+      errors.add(:category, "Create a separate item to change between portions and measured food")
+    end
+    if category == "restaurants"
+      if slice(*Item::LABEL_FIELDS).compact.any? || serving_name?
+        errors.add(:base, "Menu items use nutrition per portion")
+      end
+    elsif restaurant? || slice(*PORTION_NUTRIENTS).compact.any?
+      errors.add(:category, "Choose Restaurants to enter a menu portion")
+    end
+  end
+end

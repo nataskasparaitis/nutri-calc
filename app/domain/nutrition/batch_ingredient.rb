@@ -26,7 +26,7 @@ module Nutrition::BatchIngredient
     items = Item.active.where(id: ids).index_by(&:id)
     ids.map do |id|
       item = items[id]
-      raise Nutrition::RecipeBatch::Changed unless item && item.ingredient_version == versions.fetch(id)
+      raise Nutrition::RecipeBatch::Changed unless item && !item.restaurant? && item.ingredient_version == versions.fetch(id)
 
       # Start at zero. The normal batch validation applies the requested amount and unit.
       unit = item.volume_label? ? :millilitres : :grams

@@ -28,15 +28,20 @@ export function attributes(input: FormData) {
         " with up to two decimals."
     fields[key] = raw ? weight : null
   }
+  const menu = read("category") === "restaurants"
+  if (menu) {
+    fields.restaurant = read("restaurant")
+    if (!fields.restaurant) errors.restaurant = "Enter the restaurant name."
+  }
   const volume = read("label_unit") === "ml"
   const sizes = readSizes(input, errors, volume)
   if (input.has("remove_serving") || sizes.length) fields.serving_sizes = sizes
   for (const k of keys) {
-    const key = k + (volume ? "_per_100ml" : "_per_100g")
+    const key = k + (menu ? "_per_portion" : volume ? "_per_100ml" : "_per_100g")
     if (input.has("label_unit")) fields[k + (volume ? "_per_100g" : "_per_100ml")] = null
     const text = read(key)
     const value = decimal(text)
-    const max = k === "calories" ? 999.99 : 100
+    const max = menu ? 9999.99 : k === "calories" ? 999.99 : 100
     if (text && (value === null || value > max))
       errors[key] = "Enter 0 to " + max + " with up to two decimals."
     fields[key] = value

@@ -106,6 +106,7 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
     if params.key?(:meal)
       attributes[:meal] = params[:meal].nil? ? nil : params.expect(:meal)
     end
+    attributes[:portions] = positive_amount(:portions) if params.key?(:portions)
     attributes[:servings] = positive_amount(:servings) if params.key?(:servings)
     if params.key?(:serving_name)
       raise ActionController::ParameterMissing, :servings unless attributes.key?(:servings)

@@ -16,7 +16,7 @@ class Items::Update
       if !attributes.key?(:additional_servings) && (!item.serving_name || item.serving_unit != previous_unit)
         item.additional_servings = nil
       end
-      item.mark_label_manual if item.changed.intersect?(Item::LABEL_FIELDS.map(&:to_s))
+      item.mark_label_manual if item.changed.intersect?((Item::LABEL_FIELDS + Item::PORTION_NUTRIENTS).map(&:to_s))
       item.save!
     end
     CatalogPhotoJob.schedule(item)

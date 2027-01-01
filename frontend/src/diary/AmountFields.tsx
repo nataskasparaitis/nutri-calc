@@ -93,6 +93,16 @@ export function AmountFields({
       quantity: switching ? draft.quantity : editing ? String(converted ?? "") : "1",
     })
   }
+  if (draft.unit === "portions")
+    return (
+      <ServingCount
+        size={1}
+        unit="portions"
+        error={error}
+        value={draft.quantity}
+        change={(quantity) => update({ ...draft, quantity })}
+      />
+    )
   if (draft.unit === "batch_fraction")
     return (
       <div className="field pack-shares" role="group" aria-label="Share of batch">

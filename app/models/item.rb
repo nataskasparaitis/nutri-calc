@@ -1,6 +1,7 @@
 class Item < ApplicationRecord
   include HasServing
   include HasPackage
+  include RestaurantMenu
 
   NAME_MAX_LENGTH = 191
   IMAGE_URL_MAX_LENGTH = 2048
@@ -23,6 +24,8 @@ class Item < ApplicationRecord
   validates :category, inclusion: { in: Items::Category::ALL }
 
   scope :in_category, ->(category) { where(category: category) if category.present? }
+  scope :in_restaurant, ->(restaurant) { where(restaurant: restaurant) if restaurant.present? }
+  scope :groceries_only, ->(exclude_menus) { where(restaurant: nil) if exclude_menus }
   scope :active, -> { where(deleted_at: nil) }
 
   normalizes :name, with: ->(name) { Sanitize::Text.for(name) }
@@ -86,7 +89,9 @@ class Item < ApplicationRecord
   end
 
   def mark_label_manual
-    self.nutrition_source = { status: "manual", unit: volume_label? ? "ml" : "g" }
+    self.menu_note = nil if restaurant?
+    unit = restaurant? ? "portion" : (volume_label? ? "ml" : "g")
+    self.nutrition_source = { status: "manual", unit: unit }
     self.nutrition_estimate = nil
   end
 
@@ -95,6 +100,7 @@ class Item < ApplicationRecord
   end
 
   def volume_label?
+    return false if restaurant?
     return true if VOLUME_NUTRIENTS.any? { |key| self[key] }
 
     (serving_millilitres.present? || (package_volume_ml.present? && package_weight_grams.nil?)) &&
@@ -112,7 +118,7 @@ class Item < ApplicationRecord
   end
 
   def label_changed?
-    saved_changes.keys.intersect?(LABEL_FIELDS.map(&:to_s) + [ "nutrition_estimate" ])
+    saved_changes.keys.intersect?((LABEL_FIELDS + PORTION_NUTRIENTS).map(&:to_s) + [ "nutrition_estimate" ])
   end
 
   def schedule_diary_repair

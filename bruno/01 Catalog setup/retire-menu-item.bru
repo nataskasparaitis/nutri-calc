@@ -1,0 +1,17 @@
+meta {
+  name: Retire the sample menu item
+  type: http
+  seq: 25
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/items/{{menuItemId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Retire the sample menu item", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Log a restaurant portion
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users/{{catalogAdminId}}/food_log_entries
+  body: json
+  auth: none
+}
+
+body:json {
+  { "item_id": {{menuItemId}}, "portions": 1.5, "eaten_on": "2027-01-01" }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("menuLogId", res.getBody().food_log_entry.id);
+}
+
+tests {
+  test("Log a restaurant portion", function () {
+    expect(res.getStatus()).to.equal(201);
+    const entry = res.getBody().food_log_entry;
+    expect(entry.portions).to.equal(1.5);
+    expect(entry).not.to.have.property("grams");
+    expect(entry.nutrition).to.include({ calories: 834, protein: 42 });
+  });
+}

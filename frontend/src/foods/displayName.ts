@@ -37,6 +37,9 @@ export function displayName(name: string, pack: Pack) {
 type CardDetails = Pack &
   Pick<
     Food,
+    | "restaurant"
+    | "menu_estimate"
+    | "calories_per_portion"
     | "calories_per_100ml"
     | "calories_per_100g"
     | "serving_name"
@@ -48,6 +51,15 @@ type CardDetails = Pack &
 
 export function foodSummary(food: CardDetails) {
   const size = formatPack(food, "")
+  if (food.restaurant)
+    return [
+      size,
+      food.menu_estimate && "Estimated",
+      food.calories_per_portion != null &&
+        amount(food.calories_per_portion, "kcal") + " per portion",
+    ]
+      .filter(Boolean)
+      .join(" · ")
   const calories = food.calories_per_100ml ?? food.calories_per_100g
   if (calories == null) return size
   const energy =

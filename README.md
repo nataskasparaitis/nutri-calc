@@ -31,6 +31,26 @@ Filter the catalog, favorites, recent and frequent foods with `category`, for ex
 Admins can correct the category in the food editor. New listings use their shop
 department when available and Lithuanian name rules otherwise.
 
+### Restaurant menus
+
+Select **Foods → Restaurants**, then choose a restaurant. The API accepts
+`GET /api/v1/items?category=restaurants&restaurant=McDonald%27s`. The
+`available_restaurants` field lists the restaurants in the current collection
+before search and pagination. Public menus and personal collections use the same filters.
+
+Admins can create menu items by selecting Restaurants in the food editor and entering
+the restaurant, item name and nutrition for **one order of the listed size**. The API
+uses `restaurant`, `category: "restaurants"` and the five `*_per_portion` fields.
+Leave unavailable values blank. Where present, `menu_url` and `menu_note` show the
+source and explain estimates or exclusions.
+
+Send `portions: 1` for one order or `portions: 0.5` for half. The nutrition preview,
+diary edits, copies and reports all use this unit. Saved entries retain the original
+portion label. The app does not infer a weight from restaurant nutrition. Pickers
+that require grocery items use `groceries_only=true` to exclude these menu entries.
+
+### Favorites and sorting
+
 Food lists and item details include `favorite_count`, the total number of people
 who saved the food. The heart shows this number from one onward. Its fill reflects
 the signed-in user's own favorites. The catalog, Favorites and individual categories

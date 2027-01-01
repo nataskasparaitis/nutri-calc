@@ -17,6 +17,8 @@ class Api::V1::Users::ItemsController < Api::V1::Users::PrivateController
       frequent: frequent,
       search: params.permit(:search)[:search],
       category: params.permit(:category)[:category],
+      restaurant: params.permit(:restaurant)[:restaurant],
+      groceries_only: params[:groceries_only] == "true",
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )

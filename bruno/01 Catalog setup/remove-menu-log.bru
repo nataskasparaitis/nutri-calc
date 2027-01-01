@@ -1,0 +1,17 @@
+meta {
+  name: Remove the sample restaurant log
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/users/{{catalogAdminId}}/food_log_entries/{{menuLogId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Remove the sample restaurant log", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

@@ -38,8 +38,8 @@ RSpec.describe "Food popularity" do
     count = ->(event) { queries << event.payload[:sql] if event.payload[:sql].start_with?("SELECT") }
     ActiveRecord::Base.uncached do
       ActiveSupport::Notifications.subscribed(count, "sql.active_record") do
-        Items::Index.for(search: nil, category: nil, page: 1, per_page: 5)
-        Users::FavoriteItems::Index.for(user: viewer, user_id: viewer.id, category: nil, search: nil, page: 1, per_page: 5)
+        Items::Index.for(search: nil, category: nil, restaurant: nil, groceries_only: false, page: 1, per_page: 5)
+        Users::FavoriteItems::Index.for(user: viewer, user_id: viewer.id, category: nil, restaurant: nil, groceries_only: false, search: nil, page: 1, per_page: 5)
       end
     end
     # Each collection reads its page, pagination total and available categories.

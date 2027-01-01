@@ -18,8 +18,10 @@ class Api::V1::ItemsController < ApplicationController
 
   def nutrition
     item = Item.active.find(params.expect(:id))
-    measure = params.key?(:millilitres) ? :millilitres : :grams
-    if measure == :millilitres && (params.key?(:grams) || !item.volume_label?)
+    units = %i[grams millilitres portions].select { |key| params.key?(key) }
+    measure = units.first
+    raise ActionController::ParameterMissing, :amount unless units.one? && item.restaurant? == (measure == :portions)
+    if measure == :millilitres && !item.volume_label?
       raise ActionController::ParameterMissing, :millilitres
     end
 
@@ -78,6 +80,8 @@ class Api::V1::ItemsController < ApplicationController
     result = Items::Index.for(
       search: params.permit(:search)[:search],
       category: params.permit(:category)[:category],
+      restaurant: params.permit(:restaurant)[:restaurant],
+      groceries_only: params[:groceries_only] == "true",
       page: params.permit(:page)[:page],
       per_page: params.permit(:per_page)[:per_page]
     )
@@ -88,7 +92,7 @@ class Api::V1::ItemsController < ApplicationController
   private
 
   def item_attributes
-    params.permit(:image_url, :name, :category).to_h.symbolize_keys.merge(catalog_options).merge(nutrient_attributes)
+    params.permit(:image_url, :name, :category, :restaurant).to_h.symbolize_keys.merge(catalog_options).merge(nutrient_attributes)
   end
 
   def duplicate_item
@@ -96,7 +100,7 @@ class Api::V1::ItemsController < ApplicationController
   end
 
   def nutrient_attributes
-    params.slice(*Item::LABEL_FIELDS).keys.to_h do |key|
+    params.slice(*Item::LABEL_FIELDS, *Item::PORTION_NUTRIENTS).keys.to_h do |key|
       [ key.to_sym, params[key].nil? ? nil : params.expect(key) ]
     end
   end

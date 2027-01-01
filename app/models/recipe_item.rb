@@ -26,6 +26,7 @@ class RecipeItem < ApplicationRecord
   end
 
   def item_not_deleted
+    errors.add(:item, "requires a measured ingredient") if item&.restaurant?
     errors.add(:item, :deleted, message: "has been deleted") if item&.deleted_at?
   end
 

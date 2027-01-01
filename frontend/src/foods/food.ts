@@ -13,11 +13,16 @@ export function labelUnit(food: VolumeLabel & Partial<Label> & Pack & ServingSou
     : "g"
 }
 export type Food = Label &
+  Partial<Record<`${Nutrient}_per_portion`, number | null>> &
   ServingSource &
   VolumeLabel &
   Pack & {
     id: number
     category?: string
+    restaurant?: string
+    menu_url?: string
+    menu_note?: string
+    menu_estimate?: boolean
     favorite_count?: number
     ingredient_version?: string
     name: string
@@ -32,15 +37,22 @@ export function perHundred(food: Food): Nutrition {
     keys.map((key) => [key, food[`${key}_per_100${unit}`] ?? null]),
   ) as Nutrition
 }
+export function labelValues(food: Food): Nutrition {
+  if (!food.restaurant) return perHundred(food)
+  return Object.fromEntries(
+    keys.map((key) => [key, food[`${key}_per_portion`] ?? null]),
+  ) as Nutrition
+}
 export function foodNutrition(food: Food, quantity: number): Nutrition {
-  const values = perHundred(food)
+  const values = labelValues(food)
   // Label and amount each have two decimal places. Multiply as integers
   // so half-centigram ties round up just as they do in the saved diary.
   const hundredths = Math.round(quantity * 100)
   for (const key of keys) {
     const value = values[key]
     if (value != null)
-      values[key] = Math.round((Math.round(value * 100) * hundredths) / 10000) / 100
+      values[key] =
+        Math.round((Math.round(value * 100) * hundredths) / (food.restaurant ? 100 : 10000)) / 100
   }
   return values
 }

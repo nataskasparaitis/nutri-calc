@@ -11,7 +11,12 @@ function portionDescription(entry: SavedPortion) {
   if (share) return share.label + " batch"
 }
 
+export function menuQuantity(n: number) {
+  return n + (n === 1 ? " portion" : " portions")
+}
+
 export function portionLabel(entry: SavedPortion) {
+  if (entry.portions != null) return menuQuantity(entry.portions)
   const amount =
     entry.batch_fraction != null
       ? fractionLabel(entry.batch_fraction)

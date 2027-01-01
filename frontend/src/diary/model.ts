@@ -23,9 +23,10 @@ export const mealName = (meal: string | null) =>
   meal ? meal.charAt(0).toUpperCase() + meal.slice(1) : "Unassigned"
 type Source = { id: number; name: string }
 type PortionSize =
-  | { grams: number; millilitres?: never; batch_fraction?: never }
-  | { grams?: never; millilitres: number; batch_fraction?: never }
-  | { grams?: never; millilitres?: never; batch_fraction: number }
+  | { portions: number; grams?: never; millilitres?: never; batch_fraction?: never }
+  | { portions?: never; grams: number; millilitres?: never; batch_fraction?: never }
+  | { portions?: never; grams?: never; millilitres: number; batch_fraction?: never }
+  | { portions?: never; grams?: never; millilitres?: never; batch_fraction: number }
 export type SavedPortion = PortionSize & {
   batch_weight_grams?: number | null
   estimated?: boolean

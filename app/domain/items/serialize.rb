@@ -18,12 +18,19 @@ class Items::Serialize
       category: item.category,
       name: item.name
     }.merge(nutrients).merge(item.package_attributes).merge(item.serving_attributes)
+      .merge(item.slice(:restaurant, :menu_url, :menu_note).compact.symbolize_keys)
       .merge({ barcode: item.barcode, nutrition_estimate: item.nutrition_estimate }.compact)
   end
 
   private
 
   def nutrients
+    if item.restaurant?
+      panel = Item::PORTION_NUTRIENTS.index_with { |field| item[field]&.to_f }
+      panel[:menu_estimate] = true if item.estimated_menu?
+      return panel
+    end
+
     fields = item.volume_label? ? Item::LABEL_FIELDS : Item::NUTRIENTS
     fields.index_with { |field| item.public_send(field)&.to_f }
   end
