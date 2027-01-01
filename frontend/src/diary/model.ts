@@ -30,7 +30,14 @@ type PortionSize =
 export type SavedPortion = PortionSize & {
   batch_weight_grams?: number | null
   estimated?: boolean
-  menu_components?: { item_id: number; name: string; grams?: number; portions?: number }[]
+  menu_yield?: number
+  menu_components?: {
+    item_id: number
+    name: string
+    grams?: number
+    millilitres?: number
+    portions?: number
+  }[]
   measure?: ServingSource & {
     servings?: number
     package_weight_grams?: number

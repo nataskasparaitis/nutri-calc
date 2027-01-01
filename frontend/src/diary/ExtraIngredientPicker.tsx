@@ -11,32 +11,46 @@ import { foodAmount, portionQuantity, type AmountDraft } from "./portion"
 import type { BatchIngredient } from "./recipePortion"
 
 type Props = {
+  requireCalories?: boolean
   included: ReadonlySet<number>
   add: (line: BatchIngredient) => void
   close: () => void
 }
 
-export default function ExtraIngredientPicker({ included, add, close }: Props) {
+export default function ExtraIngredientPicker({ included, add, close, requireCalories }: Props) {
   const [food, choose] = useState<Food>()
   // Keep the search and amount controls outside the diary form.
   return createPortal(
     <Dialog title="Add ingredient to this log" close={close}>
       <SearchList active={!food} included={included} choose={(_, item) => choose(item)} />
-      {food && <ExtraAmount food={food} add={add} back={() => choose(undefined)} />}
+      {food && (
+        <ExtraAmount
+          requireCalories={requireCalories}
+          food={food}
+          add={add}
+          back={() => choose(undefined)}
+        />
+      )}
     </Dialog>,
     document.body,
   )
 }
 
-function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; back: () => void }) {
+function ExtraAmount({
+  food,
+  add,
+  back,
+  requireCalories,
+}: Pick<Props, "add" | "requireCalories"> & { food: Food; back: () => void }) {
   const initial = foodAmount(food)
   const [draft, update] = useState<AmountDraft>(initial)
   const amount = portionQuantity(draft, food)
   const volume = initial.unit === "millilitres"
   const name = draft.servingName ?? food.serving_name
   const size = servingSizes(food).find((s) => s.name === name)
+  const unlabelled = requireCalories && perHundred(food).calories == null
   function submit() {
-    if (!amount || !food.ingredient_version) return
+    if (unlabelled || !amount || !food.ingredient_version) return
     const count = draft.unit === "servings" && positive(draft.quantity)
     const common = {
       serving_sizes: servingSizes(food).filter((s) => (s.millilitres != null) === volume),
@@ -78,7 +92,8 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
         <strong>{food.name}</strong>
       </div>
       <p className="small">
-        Enter the amount for the whole batch. Your saved recipe stays the same.
+        Enter the amount for the whole batch.{" "}
+        {!requireCalories && "Your saved recipe stays the same."}
       </p>
       <AmountFields
         inlineMeasures
@@ -97,7 +112,14 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
       {!food.ingredient_version && (
         <small role="alert">Reload the page to get the latest food details.</small>
       )}
-      <Button type="submit" icon={Plus} disabled={!amount || !food.ingredient_version}>
+      {unlabelled && (
+        <small role="alert">Choose a food with a calorie label to estimate this dish.</small>
+      )}
+      <Button
+        type="submit"
+        icon={Plus}
+        disabled={unlabelled || !amount || !food.ingredient_version}
+      >
         Add to this log
       </Button>
     </form>

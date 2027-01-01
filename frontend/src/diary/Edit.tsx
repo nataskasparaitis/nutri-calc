@@ -146,11 +146,20 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
       </div>
       {entry.menu_components && (
         <details>
-          <summary>Items per meal</summary>
+          <summary>
+            {entry.menu_yield
+              ? "Ingredients for " + menuQuantity(entry.menu_yield)
+              : "Items per meal"}
+          </summary>
           <ul>
             {entry.menu_components.map((part) => (
               <li key={part.item_id}>
-                {part.name} · {part.grams ? part.grams + " g" : part.portions + " ×"}
+                {part.name} ·{" "}
+                {part.grams
+                  ? part.grams + " g"
+                  : part.millilitres
+                    ? part.millilitres + " ml"
+                    : part.portions + " ×"}
               </li>
             ))}
           </ul>

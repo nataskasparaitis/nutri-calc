@@ -15,6 +15,7 @@ export function ServingCount({
   ingredient,
   disabled,
   descriptionId,
+  portionLabel,
 }: {
   size: number
   unit: "g" | "ml" | "portions"
@@ -23,6 +24,7 @@ export function ServingCount({
   ingredient?: string
   disabled?: boolean
   descriptionId?: string
+  portionLabel?: string
   change: (value: string) => void
 }) {
   const id = useId()
@@ -33,7 +35,7 @@ export function ServingCount({
     <div className={ingredient ? undefined : "field"}>
       {!ingredient && (
         <label htmlFor={id}>
-          {unit === "portions" ? "Number of portions" : "Number of servings"}
+          {unit === "portions" ? (portionLabel ?? "Number of portions") : "Number of servings"}
         </label>
       )}
       <div className="serving-count">
@@ -53,7 +55,9 @@ export function ServingCount({
           <select
             aria-label={
               unit === "portions"
-                ? "Choose portion count"
+                ? portionLabel
+                  ? "Choose " + portionLabel.toLowerCase()
+                  : "Choose portion count"
                 : ingredient
                   ? "Choose serving count for " + ingredient
                   : "Choose serving count"

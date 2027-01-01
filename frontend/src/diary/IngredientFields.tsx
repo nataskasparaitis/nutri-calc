@@ -185,7 +185,7 @@ function IngredientFields({ batch, edits, update, invalid, stale, reset, changed
   )
 }
 
-function IngredientField({
+export function IngredientField({
   line,
   input,
   change,

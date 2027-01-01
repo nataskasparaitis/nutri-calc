@@ -116,6 +116,13 @@ also be measured in grams. For combined meals, enter the contents of one meal
 and the number of portions. The diary saves the estimated breakdown and keeps
 any missing nutrient unknown.
 
+For an unlabelled restaurant order, choose **Estimate from ingredients** if you
+know the ingredients and amounts. Enter the portions made by the full batch and
+the number you ate. Add up to 16 different groceries with calorie labels in grams,
+millilitres or named servings. Each estimate belongs to one diary entry and
+leaves the restaurant listing unchanged. Without measurements you can still log
+the order with its nutrients unknown.
+
 ### Favorites and sorting
 
 Food lists and item details include `favorite_count`, the total number of people
