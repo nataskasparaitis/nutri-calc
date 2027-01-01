@@ -55,6 +55,13 @@ RSpec.describe Menus::Kfc do
     expect(read([ "Energinė vertė (kcal)" ], labels: false).first[:menu_note]).to include("complete")
   end
 
+  it "fills a sealed drink only when there is no KFC label" do
+    html = '<h1 aria-label="Coca-Cola PET"></h1><p>0,5 l</p>'
+    allow(client).to receive(:get).and_return(Nokogiri::HTML('<a href="/produktai/test/"></a>'), Nokogiri::HTML(html))
+    expect(source.read.first).to include(calories_per_portion: 210, package_volume_ml: 500,
+      nutrition_source: include("label_url" => /coca-cola/))
+  end
+
   it "reports a missing product page" do
     allow(client).to receive(:get).and_return(Nokogiri::HTML('<a href="/produktai/test/"></a>'), Nokogiri::HTML(""))
     expect(source.read).to be_empty
