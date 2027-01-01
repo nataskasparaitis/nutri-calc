@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Menus::Kfc < Menus::Source
+  include Menus::Reference
+
   NAME = "KFC"
   HOST = "https://kfc.lt"
   URL = %r{\Ahttps://kfc\.lt/(?:meniu|produktai/[\w-]+)/\z}
@@ -35,7 +37,7 @@ class Menus::Kfc < Menus::Source
       strip = detail.css("p").text[/(\d+)g per strip/i, 1]
       return [ variant("#{title} · 1 vnt.", url, image, column(cells, 0), "100 g", { grams: number(strip) }) ] if strip
 
-      return [ portion(title, url, {}, image: image, note: "KFC lists nutrition per 100 g without a weight for this order.") ]
+      return [ from_reference(title, url, column(cells, 0), image: image, grams: nil) ]
     end
 
     basis = detail.css(".pd4__sub").first&.text.to_s.squish
@@ -60,6 +62,8 @@ class Menus::Kfc < Menus::Source
 
   def variant(name, url, image, nutrients, basis, dimensions)
     amount = dimensions[{ "100 ml" => :ml, "100 g" => :grams }[basis]]
+    return from_reference(name, url, nutrients, image: image, grams: nil) if !amount && basis == "100 g"
+
     unless amount
       return portion(name, url, {}, image: image, note: "KFC lists nutrition per 100 g or ml without a matching order size.")
     end

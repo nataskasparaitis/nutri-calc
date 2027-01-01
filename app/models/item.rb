@@ -90,7 +90,7 @@ class Item < ApplicationRecord
 
   def mark_label_manual
     self.menu_note = nil if restaurant?
-    unit = restaurant? ? "portion" : (volume_label? ? "ml" : "g")
+    unit = portion_menu? ? "portion" : (volume_label? ? "ml" : "g")
     self.nutrition_source = { status: "manual", unit: unit }
     self.nutrition_estimate = nil
   end

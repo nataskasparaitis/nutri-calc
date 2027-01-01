@@ -51,7 +51,7 @@ RSpec.describe Menus::Crustum do
     expect(source.read).to contain_exactly(
       include(name: "Crustum · Cake", package_weight_grams: 730, calories_per_portion: 1394.3, salt_per_portion: 10.95),
       include(name: "Crustum · Bun", package_weight_grams: 110, calories_per_portion: 210.1),
-      include(name: "Crustum · Pie", package_weight_grams: nil, menu_note: /Per 100 g/),
+      include(name: "Crustum · Pie", package_weight_grams: nil, calories_per_100g: 191, menu_note: /Weigh/),
       include(name: "Crustum · Coffee", package_weight_grams: nil, menu_note: /No nutrition/))
     expect(source.skipped.one?).to be(true)
   end

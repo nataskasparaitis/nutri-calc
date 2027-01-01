@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { keys, names, amount, type Nutrition } from "../diary/model"
-import { foodNutrition, labelUnit, labelValues, type Food } from "./food"
+import { foodNutrition, portionMenu, labelUnit, labelValues, type Food } from "./food"
 
 export function useDebounce<T>(input: T) {
   const [settled, set] = useState(input)
@@ -41,7 +41,9 @@ export function NutritionLabel({
   if (keys.every((key) => values[key] == null)) {
     return collapsible ? null : <p>No nutrition label available.</p>
   }
-  const heading = food.restaurant ? "Nutrition per portion" : "Nutrition per 100 " + labelUnit(food)
+  const heading = portionMenu(food)
+    ? "Nutrition per portion"
+    : "Nutrition per 100 " + labelUnit(food)
   if (!collapsible)
     return (
       <>

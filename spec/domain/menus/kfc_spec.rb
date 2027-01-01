@@ -44,7 +44,7 @@ RSpec.describe Menus::Kfc do
   end
 
   it "keeps the name when the only column is a reference amount" do
-    expect(read([ "100 g" ]).first).to include(name: "KFC · Test", menu_note: /without a weight/)
+    expect(read([ "100 g" ]).first).to include(name: "KFC · Test", calories_per_100g: 12.5, menu_note: /Weigh/)
   end
 
   it "uses a published strip weight for one piece" do

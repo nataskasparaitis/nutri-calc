@@ -31,6 +31,9 @@ class Nutrition::DiaryLabel
   def fill(item)
     return 0 unless item && item.volume_label? == @volume
 
+    # A missing order weight cannot be recovered from a per-100 g panel.
+    return 0 if item.restaurant? && @row["weight"].to_d != (item.portion_menu? ? 1 : 100)
+
     panel = (@volume ? Nutrition::Calculate.volume(item) : Nutrition::Calculate.for(source: item)).fetch(:totals)
     # A changed or unverifiable panel could belong to a different formulation.
     return 0 if @values.any? { |key, value| value && value.to_d != panel[key] }

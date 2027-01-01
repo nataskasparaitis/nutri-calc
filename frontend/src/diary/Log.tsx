@@ -11,7 +11,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useWrite, useRead } from "../api/client"
 import { Failure } from "../api/Failure"
-import type { Food } from "../foods/food"
+import { portionMenu, type Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
 import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
@@ -194,7 +194,7 @@ export function Log({ food, batch }: Source) {
       <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Save to diary"}
       </Button>
-      {!batch && result && result.quantity !== (food.restaurant ? 1 : 100) && (
+      {!batch && result && result.quantity !== (portionMenu(food) ? 1 : 100) && (
         <NutritionLabel food={food} collapsible />
       )}
       {batch && (
