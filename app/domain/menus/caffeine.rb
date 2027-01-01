@@ -25,12 +25,20 @@ class Menus::Caffeine < Menus::Source
     detail = page(url)
     return skip(url, "Unknown label basis") unless detail.css("h5").text.include?("100 g")
 
-    grams = number(detail.css("p").text.squish[/Porcijos dydis[^:]*:\s*([\d.,]+)\s*g\b/i, 1])
+    grams = serving_weight(detail)
     rows = detail.css(".modal_food_row").map do |row|
       [ row.css("span").first.text.squish, row.css(".food_table_right").text.squish ]
     end
     from_reference(detail.css("h4").text.squish, url, parse(rows),
-      image: photo(link.ancestors(".food_single").first), grams: grams)
+      image: photo(link.ancestors(".food_single").first), grams: grams, energy: rows.find { |label, _| label.match?(/\AEnerg/i) }&.last)
+  end
+
+  def serving_weight(detail)
+    weights = detail.css("p").filter_map do |paragraph|
+      text = paragraph.text.squish
+      number(text[/\b(?:Porcijos dydis(?:\s*\/\s*portion size)?|Grynasis kiekis|Grynas (?:kiekis|svoris)):\s*([\d.,]+)\s*g\.?\z/i, 1])
+    end.uniq
+    weights.first if weights.one?
   end
 
   def drink(modal)
