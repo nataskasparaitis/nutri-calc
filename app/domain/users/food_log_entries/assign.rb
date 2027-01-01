@@ -6,29 +6,23 @@ class Users::FoodLogEntries::Assign
   initialize_with_keyword_params :entry, :attributes
 
   def run
-    if attributes.key?(:batch_fraction)
-      raise ActionController::ParameterMissing, :batch_fraction if attributes.keys.intersect?(%i[grams millilitres servings])
+    amounts = attributes.keys & %i[grams millilitres portions batch_fraction servings]
+    raise ActionController::ParameterMissing, :amount if amounts.many?
 
-      entry.grams = entry.millilitres = nil
-    elsif attributes.key?(:millilitres)
-      entry.batch_fraction = nil
-      raise ActionController::ParameterMissing, :millilitres if attributes.key?(:servings) || attributes.key?(:grams)
-
-      entry.grams = nil
-    elsif attributes.key?(:grams) || attributes.key?(:servings)
-      entry.millilitres = entry.batch_fraction = nil
+    if amounts.any?
+      entry.grams = entry.millilitres = entry.batch_fraction = entry.portions = nil
     end
-    entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :millilitres, :batch_fraction, :meal, :eaten_on))
-    return unless attributes.keys.intersect?(%i[item_id recipe_id grams millilitres batch_fraction servings adjustment])
+    entry.assign_attributes(attributes.slice(:item_id, :recipe_id, :grams, :millilitres, :portions, :batch_fraction, :meal, :eaten_on))
+    return unless amounts.any? || attributes.keys.intersect?(%i[item_id recipe_id adjustment])
 
     entry.portion_measure = measure
-    entry.portion_measure.delete("servings") if attributes.keys.intersect?(%i[grams millilitres batch_fraction])
+    entry.portion_measure.delete("servings") if amounts.any?
     return unless attributes.key?(:servings)
 
     select_serving(attributes[:serving_name]) if attributes.key?(:serving_name)
     volume = entry.portion_measure["serving_millilitres"]
     size = volume || entry.portion_measure["serving_grams"]
-    raise ActionController::ParameterMissing, :servings if attributes.key?(:grams) || !size
+    raise ActionController::ParameterMissing, :servings unless size
 
     amount = size.to_d * attributes.fetch(:servings)
     entry.grams = volume ? nil : amount

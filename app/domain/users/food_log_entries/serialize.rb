@@ -13,7 +13,7 @@ class Users::FoodLogEntries::Serialize
       **(entry.nutrition_snapshot.key?("batch") ? { batch_weight_grams: entry.nutrition_snapshot.fetch("weight")&.to_f } : {}),
       nutrition: values && Nutrition::Calculate.numbers(values),
       user_id: entry.user_id,
-      **entry.slice(:millilitres, :grams, :batch_fraction).compact.symbolize_keys.transform_values(&:to_f),
+      **entry.slice(:millilitres, :grams, :batch_fraction, :portions).compact.symbolize_keys.transform_values(&:to_f),
       meal: entry.meal,
       eaten_on: entry.eaten_on.iso8601,
       item: entry.item && Items::Serialize.for(item: entry.item),

@@ -17,7 +17,7 @@ export function ServingCount({
   descriptionId,
 }: {
   size: number
-  unit: "g" | "ml"
+  unit: "g" | "ml" | "portions"
   value: string
   error?: string
   ingredient?: string
@@ -31,7 +31,11 @@ export function ServingCount({
   const count = decimal(value)
   return (
     <div className={ingredient ? undefined : "field"}>
-      {!ingredient && <label htmlFor={id}>Number of servings</label>}
+      {!ingredient && (
+        <label htmlFor={id}>
+          {unit === "portions" ? "Number of portions" : "Number of servings"}
+        </label>
+      )}
       <div className="serving-count">
         <input
           id={id}
@@ -48,7 +52,11 @@ export function ServingCount({
           <ChevronDown size={20} aria-hidden="true" />
           <select
             aria-label={
-              ingredient ? "Choose serving count for " + ingredient : "Choose serving count"
+              unit === "portions"
+                ? "Choose portion count"
+                : ingredient
+                  ? "Choose serving count for " + ingredient
+                  : "Choose serving count"
             }
             disabled={disabled}
             aria-describedby={descriptionId}
@@ -60,7 +68,13 @@ export function ServingCount({
             </option>
             {options.map((n) => (
               <option key={n} value={n}>
-                {n} · {n === 0 ? 0 : servingAmount(n, size)} {unit}
+                {unit === "portions" ? (
+                  n
+                ) : (
+                  <>
+                    {n} · {n === 0 ? 0 : servingAmount(n, size)} {unit}
+                  </>
+                )}
               </option>
             ))}
           </select>

@@ -17,7 +17,7 @@ class Items::Category
     "baby" => %w[vaiku-ir-kudikiu-prekes kudikiu-ir-vaiku-prekes],
     "plant_based" => %w[augaliniai-produktai]
   }.freeze
-  ALL = [ *ROOTS.keys, "other" ].freeze
+  ALL = [ *ROOTS.keys, "restaurants", "other" ].freeze
   GROUPS = {
     "alcohol" => /\A(?:nealkoholiniai-gerimai|alus|vynas|sidras-ir-kokteiliai|stiprieji-alkoholiniai-gerimai)\z/,
     "snacks" => /\A(?:saldumynai|sausainiai-|traskuciai-|baltyminiai-batoneliai)/,
@@ -27,8 +27,10 @@ class Items::Category
 
   # Use the complete visible collection, before category filtering and pagination.
   def self.filters_for(collection)
-    available = ALL & collection.distinct.pluck("items.category")
-    { available_categories: available, has_other_foods: available.include?("other") }
+    categories, restaurants = collection.distinct.pluck("items.category", "items.restaurant").transpose
+    available = ALL & Array(categories)
+    { available_categories: available, available_restaurants: Array(restaurants).compact.sort,
+      has_other_foods: available.include?("other") }
   end
 
   def self.for(name:, category: nil, source_url: nil, **)

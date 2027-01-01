@@ -1,0 +1,31 @@
+meta {
+  name: Create a restaurant portion
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Demo burger {{menuRun}}", "restaurant": "Cafe-{{menuRun}}", "category": "restaurants", "calories_per_portion": 556, "protein_per_portion": 28 }
+}
+
+script:pre-request {
+  bru.setVar("menuRun", String(Date.now()));
+}
+
+script:post-response {
+  if (res.getStatus() === 201) bru.setVar("menuItemId", res.getBody().item.id);
+}
+
+tests {
+  test("Create a restaurant portion", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().item.category).to.equal("restaurants");
+    expect(res.getBody().item.calories_per_portion).to.equal(556);
+  });
+}

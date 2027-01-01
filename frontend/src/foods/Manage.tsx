@@ -18,6 +18,8 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   const user = useAccount()
   const draft: Partial<Food> | undefined =
     !food && state?.owner === user.id ? state.draft : undefined
+  const [category, setCategory] = useState(food?.category ?? "")
+  const menu = category === "restaurants"
   const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? draft ?? {}))
   const [photo, setPhoto] = useState(food?.image_url ?? draft?.image_url)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -51,7 +53,9 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     setErrors(errors)
     if (!Object.keys(errors).length) request.mutate(fields)
   }
-  function props(key: Exclude<keyof Food, "nutrition_estimate" | "serving_sizes">) {
+  function props(
+    key: Exclude<keyof Food, "nutrition_estimate" | "serving_sizes" | "menu_estimate">,
+  ) {
     return {
       name: key,
       defaultValue: food?.[key] ?? draft?.[key] ?? "",
@@ -73,74 +77,100 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
       <Field label="Food name" required maxLength={191} {...props("name")} />
       <div className="field">
         <label htmlFor="food-category">Category</label>
-        <select id="food-category" name="category" defaultValue={food?.category ?? ""}>
+        <select
+          id="food-category"
+          name="category"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+        >
           {!food && <option value="">Choose automatically from name</option>}
           {Object.entries(foodCategories).map(([key, [label]]) => (
-            <option key={key} value={key}>
+            <option
+              key={key}
+              value={key}
+              disabled={!!food && (key === "restaurants") !== !!food.restaurant}
+            >
               {label}
             </option>
           ))}
         </select>
       </div>
-      <div className="pair">
-        <Field
-          label="Net weight (g)"
-          hint="The entire pack without packaging. Leave blank if unknown."
-          inputMode="decimal"
-          {...props("package_weight_grams")}
-        />
-        <Field
-          label="Barcode (optional)"
-          inputMode="numeric"
-          maxLength={14}
-          {...props("barcode")}
-        />
-      </div>
-      <Field
-        label="Net volume (ml)"
-        hint="Use the volume printed on the same pack. Leave blank if unknown."
-        inputMode="decimal"
-        {...props("package_volume_ml")}
-      />
-      <div className="row wrap spread">
-        <h2>Nutrition per 100 {unit}</h2>
-        <label>
-          Label basis
-          <select
-            value={unit}
-            name="label_unit"
-            onChange={(event) => setUnit(event.target.value === "ml" ? "ml" : "g")}
-          >
-            <option value="g">Per 100 g</option>
-            <option value="ml">Per 100 ml</option>
-          </select>
-        </label>
-      </div>
-      <p className="small muted">
-        Use the amounts for 100 {unit} printed on the label. Leave a field blank if the label does
-        not list it. Enter 0 only for a known zero. Clearing a value marks it unknown.
-      </p>
+      {menu ? (
+        <Field label="Restaurant" required maxLength={80} {...props("restaurant")} />
+      ) : (
+        <>
+          <div className="pair">
+            <Field
+              label="Net weight (g)"
+              hint="The entire pack without packaging. Leave blank if unknown."
+              inputMode="decimal"
+              {...props("package_weight_grams")}
+            />
+            <Field
+              label="Barcode (optional)"
+              inputMode="numeric"
+              maxLength={14}
+              {...props("barcode")}
+            />
+          </div>
+          <Field
+            label="Net volume (ml)"
+            hint="Use the volume printed on the same pack. Leave blank if unknown."
+            inputMode="decimal"
+            {...props("package_volume_ml")}
+          />
+          <div className="row wrap spread">
+            <h2>Nutrition per 100 {unit}</h2>
+            <label>
+              Label basis
+              <select
+                value={unit}
+                name="label_unit"
+                onChange={(event) => setUnit(event.target.value === "ml" ? "ml" : "g")}
+              >
+                <option value="g">Per 100 g</option>
+                <option value="ml">Per 100 ml</option>
+              </select>
+            </label>
+          </div>
+          <p className="small muted">
+            Use the amounts for 100 {unit} printed on the label. Leave a field blank if the label
+            does not list it. Enter 0 only for a known zero. Clearing a value marks it unknown.
+          </p>
+        </>
+      )}
+      {menu && (
+        <>
+          <h2>Nutrition per portion</h2>
+          <p className="small muted">
+            Enter the values for one menu item. Include its size in the name and leave unpublished
+            values blank.
+          </p>
+        </>
+      )}
       <div className="pair label-nutrients">
         {keys.map((k) => (
           <Field
-            key={k + unit}
+            key={k + (menu ? "portion" : unit)}
             placeholder="Unknown"
             label={names[k] + (k === "calories" ? " (kcal)" : " (g)")}
             inputMode="decimal"
-            {...props(`${k}_per_100${unit}`)}
+            {...props(menu ? `${k}_per_portion` : `${k}_per_100${unit}`)}
           />
         ))}
       </div>
-      <ServingFields
-        key={unit}
-        unit={unit}
-        food={food ?? draft}
-        errors={errors}
-        changed={() => {
-          setDirty(true)
-          setErrors({})
-        }}
-      />
+      {!menu && (
+        <ServingFields
+          key={unit}
+          unit={unit}
+          food={food ?? draft}
+          errors={errors}
+          changed={() => {
+            setDirty(true)
+            setErrors({})
+          }}
+        />
+      )}
       <Field
         label="Image URL (optional)"
         type="url"
@@ -177,7 +207,7 @@ export function Manage({ food, go }: { food: Food; go: Go }) {
       <Button icon={Archive} className="plain" onClick={() => set(true)}>
         Retire food
       </Button>
-      {account.admin && (
+      {account.admin && !food.restaurant && (
         <Button icon={Tags} className="soft" onClick={() => show(true)}>
           Store prices
         </Button>

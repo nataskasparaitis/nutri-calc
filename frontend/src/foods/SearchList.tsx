@@ -42,6 +42,7 @@ type Results = ({ items: Food[] } | { favorite_items: Favorite[] }) & {
   pagination: Page
   has_other_foods: boolean
   available_categories?: string[]
+  available_restaurants?: string[]
 }
 export function SearchList({
   choose,
@@ -70,6 +71,7 @@ export function SearchList({
     waiting,
     view,
     category,
+    restaurant,
     chooseCategory,
   } = useFoodFilters(setGalleryParams, !!user, initial)
   const source =
@@ -82,6 +84,8 @@ export function SearchList({
     new URLSearchParams({
       ...((view === "all" || text) && { search: text }),
       ...(category && { category }),
+      ...(restaurant && { restaurant }),
+      ...(!gallery && { groceries_only: "true" }),
       page: String(page),
       per_page: "20",
     })
@@ -134,6 +138,19 @@ export function SearchList({
     recoverPage,
   ])
   const available = results.data?.available_categories
+  const restaurants = results.data?.available_restaurants
+  if (
+    gallery &&
+    active &&
+    !waiting &&
+    !results.isFetching &&
+    restaurant &&
+    restaurants &&
+    !restaurants.includes(restaurant)
+  ) {
+    const next = foodParams(new URLSearchParams(search), { view, text, page: 1, category })
+    return <Navigate to={{ search: next.toString() }} replace />
+  }
   // A removed favorite or a retired food can invalidate a saved filter.
   if (
     gallery &&
@@ -211,6 +228,21 @@ export function SearchList({
           />
         )}
         <div>
+          {gallery && category === "restaurants" && !!restaurants?.length && (
+            <div role="group" aria-label="Restaurant" className="row wrap restaurant-filter">
+              {["", ...restaurants].map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  className={(restaurant ?? "") === name ? "" : "soft"}
+                  aria-pressed={(restaurant ?? "") === name}
+                  onClick={() => chooseCategory("restaurants", name)}
+                >
+                  {name || "All restaurants"}
+                </Button>
+              ))}
+            </div>
+          )}
           {waiting || results.isPending ? (
             <Loading>Finding foods…</Loading>
           ) : results.error ? (
@@ -257,7 +289,7 @@ export function SearchList({
                       disabled={included?.has(food.id)}
                       onClick={(e) => {
                         selected.current = e.currentTarget
-                        choose(food.id, food, { text, view, page, category })
+                        choose(food.id, food, { text, view, page, category, restaurant })
                       }}
                     >
                       <FoodName food={food} size={gallery ? "catalog" : "picker"} />

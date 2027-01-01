@@ -13,7 +13,9 @@ class FoodLogEntry < ApplicationRecord
   validate :volume_portion, if: :millilitres?
   validates :batch_fraction, numericality: { greater_than: 0, less_than_or_equal_to: 1 }, allow_nil: true
   validate :batch_portion
-  validates :grams, unless: -> { millilitres || batch_fraction }, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
+  validates :grams, unless: -> { millilitres || batch_fraction || portions }, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
+  validates :portions, allow_nil: true, numericality: { greater_than: 0, less_than_or_equal_to: MAX_GRAMS }
+  validate :restaurant_portion, if: -> { new_record? || will_save_change_to_item_id? || will_save_change_to_portions? }
   validates :eaten_on, presence: true
   validates :item, presence: { message: "must exist" }, if: -> { item_id.present? }
   validates :recipe, presence: { message: "must exist" }, if: -> { recipe_id.present? }
@@ -37,7 +39,7 @@ class FoodLogEntry < ApplicationRecord
       weight: batch_fraction ? 1 : nutrition_snapshot.fetch("weight").to_d,
       totals: nutrition_snapshot.fetch("totals").transform_values { |v| v&.to_d }
     }
-    Nutrition::Calculate.portion(basis, batch_fraction || millilitres || grams)
+    Nutrition::Calculate.portion(basis, batch_fraction || millilitres || portions || grams)
   end
 
   def store_nutrition(basis, batch = nil)
@@ -46,10 +48,16 @@ class FoodLogEntry < ApplicationRecord
       "totals" => basis[:totals].transform_values { |v| v&.to_s }
     }
     nutrition_snapshot["batch"] = batch.data if batch
-    nutrition_snapshot["estimated"] = true if batch ? batch.used_ingredients.any? { |row| row["estimate"] } : item.nutrition_estimate
+    nutrition_snapshot["estimated"] = true if batch ? batch.used_ingredients.any? { |row| row["estimate"] } : item.nutrition_estimate || item.estimated_menu?
   end
 
   private
+
+  def restaurant_portion
+    if portions.present? != item&.restaurant.present? || (portions && (grams || millilitres || batch_fraction))
+      errors.add(:portions, "Choose portions for restaurant items only")
+    end
+  end
 
   def track_missing_nutrition
     Nutrition::DiaryRepair.new([ self ]).call

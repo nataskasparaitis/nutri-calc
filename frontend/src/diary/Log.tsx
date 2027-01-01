@@ -1,4 +1,4 @@
-import { fractionLabel, portionLabel } from "./portionLabel"
+import { fractionLabel, portionLabel, menuQuantity } from "./portionLabel"
 import { Check, Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
@@ -86,7 +86,11 @@ export function Log({ food, batch }: Source) {
   }, [batch])
   const locked = request.isPending || request.error?.uncertain
   const fractional = edits.current.unit === "batch_fraction"
-  const reference = draft.unit !== "servings" && !draft.quarters && result?.quantity === 100
+  const reference =
+    draft.unit !== "portions" &&
+    draft.unit !== "servings" &&
+    !draft.quarters &&
+    result?.quantity === 100
   return (
     <form
       ref={form}
@@ -127,7 +131,9 @@ export function Log({ food, batch }: Source) {
       ) : result ? (
         <>
           <h2 aria-live="polite">
-            {reference ? (
+            {initial.unit === "portions" ? (
+              menuQuantity(result.quantity) + (draft.meal ? " · " + mealName(draft.meal) : "")
+            ) : reference ? (
               "Nutrition per 100 g"
             ) : (
               <>
@@ -188,7 +194,9 @@ export function Log({ food, batch }: Source) {
       <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Save to diary"}
       </Button>
-      {!batch && result && result.quantity !== 100 && <NutritionLabel food={food} collapsible />}
+      {!batch && result && result.quantity !== (food.restaurant ? 1 : 100) && (
+        <NutritionLabel food={food} collapsible />
+      )}
       {batch && (
         <Suspense fallback={<Loading />}>
           <RecipeCost

@@ -66,6 +66,18 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
         </div>
         {user && <DetailFavorite food={food} />}
       </div>
+      {food.restaurant && (
+        <div className="small">
+          {food.menu_url ? (
+            <a href={food.menu_url} target="_blank" rel="noopener noreferrer">
+              {food.restaurant} menu ↗
+            </a>
+          ) : (
+            food.restaurant
+          )}
+          {food.menu_note && <p>{food.menu_note}</p>}
+        </div>
+      )}
       {food.nutrition_estimate && <EstimateSource source={food.nutrition_estimate} />}
       {logging && user ? (
         <Log food={food} />
@@ -120,6 +132,11 @@ export function FoodPicker({ setGalleryParams }: { setGalleryParams: SetURLSearc
   function go(value: string) {
     void navigate("/foods" + value + search, { state: value && origin ? state : null })
   }
+  const details = useRead<{ item: Food }>(
+    user?.id ?? 0,
+    "items/" + part,
+    !!user && /^\d+$/.test(part),
+  )
   const previous = returnFromFood(origin, user?.id)
   function back() {
     if (previous) void navigate(previous.path, { state: previous.state })
@@ -135,14 +152,16 @@ export function FoodPicker({ setGalleryParams }: { setGalleryParams: SetURLSearc
           </Button>
           {user && /^\d+$/.test(part) && (
             <div className="row">
-              <Link
-                className="btn plain"
-                to={"/prices/" + part + search}
-                state={origin ? state : null}
-              >
-                <Tags aria-hidden="true" size={18} />
-                Prices
-              </Link>
+              {details.data && !details.data.item.restaurant && (
+                <Link
+                  className="btn plain"
+                  to={"/prices/" + part + search}
+                  state={origin ? state : null}
+                >
+                  <Tags aria-hidden="true" size={18} />
+                  Prices
+                </Link>
+              )}
               {user?.admin && (
                 <Button
                   className="plain"

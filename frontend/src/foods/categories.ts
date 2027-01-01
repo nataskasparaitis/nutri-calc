@@ -9,6 +9,7 @@ import {
   CupSoda,
   Wine,
   Soup,
+  Utensils,
   Baby,
   Leaf,
   Package,
@@ -26,6 +27,7 @@ export const departments = {
   drinks: ["Drinks", CupSoda],
   alcohol: ["Alcohol & alcohol-free", Wine],
   prepared: ["Prepared foods", Soup],
+  restaurants: ["Restaurants", Utensils],
   plant_based: ["Plant-based", Leaf],
   baby: ["Baby food", Baby],
 } satisfies Categories

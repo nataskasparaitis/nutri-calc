@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe Items::Index do
   def index(page: nil, per_page: nil)
-    described_class.for(page: page, per_page: per_page, search: nil, category: nil)
+    described_class.for(page: page, per_page: per_page, search: nil, category: nil, restaurant: nil, groceries_only: false)
   end
 
   it "breaks popularity ties by name and paginates active items" do
@@ -11,7 +11,7 @@ RSpec.describe Items::Index do
     create(:item, :deleted, name: "Avocado")
 
     expect(index).to eq(
-      has_other_foods: false,
+      has_other_foods: false, available_restaurants: [],
       items: [ apple, banana ].map { |item| Items::Serialize.for(item: item).merge(favorite_count: 0, ingredient_version: item.ingredient_version) },
       pagination: { current_page: 1, total_pages: 1, total_entries: 2, per_page: Paginate::DEFAULT_PER_PAGE }
     )

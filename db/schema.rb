@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_160000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_180000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -121,11 +121,12 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_160000) do
     t.bigint "food_log_copy_id"
     t.decimal "millilitres", precision: 7, scale: 2
     t.decimal "batch_fraction", precision: 3, scale: 2
+    t.decimal "portions", precision: 7, scale: 2
     t.index ["food_log_copy_id"], name: "index_food_log_entries_on_food_log_copy_id"
     t.index ["item_id"], name: "idx_item_id"
     t.index ["recipe_id"], name: "idx_recipe_id"
     t.index ["user_id", "eaten_on"], name: "idx_user_id_eaten_on"
-    t.check_constraint "((((`grams` is not null) + (`millilitres` is not null)) + (`batch_fraction` is not null)) = 1) and ((`batch_fraction` is null) or ((`recipe_id` is not null) and (`batch_fraction` > 0) and (`batch_fraction` <= 1)))", name: "one_portion_measure"
+    t.check_constraint "(((((`grams` is not null) + (`millilitres` is not null)) + (`batch_fraction` is not null)) + (`portions` is not null)) = 1) and ((`batch_fraction` is null) or ((`recipe_id` is not null) and (`batch_fraction` > 0) and (`batch_fraction` <= 1))) and ((`portions` is null) or ((`item_id` is not null) and (`portions` > 0)))", name: "one_portion_measure"
   end
 
   create_table "grocery_comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -251,9 +252,19 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_160000) do
     t.json "additional_servings"
     t.json "nutrition_source"
     t.decimal "serving_millilitres", precision: 7, scale: 2
+    t.string "restaurant", limit: 80
+    t.string "menu_url", limit: 512
+    t.string "menu_note"
+    t.decimal "calories_per_portion", precision: 6, scale: 2
+    t.decimal "protein_per_portion", precision: 6, scale: 2
+    t.decimal "carbohydrate_per_portion", precision: 6, scale: 2
+    t.decimal "fat_per_portion", precision: 6, scale: 2
+    t.decimal "salt_per_portion", precision: 6, scale: 2
     t.index ["category", "deleted_at", "name", "id"], name: "index_items_on_category_and_deleted_at_and_name_and_id"
+    t.index ["category", "deleted_at", "restaurant"], name: "index_items_on_category_and_deleted_at_and_restaurant"
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true
+    t.index ["menu_url"], name: "index_items_on_menu_url", unique: true
     t.index ["name", "active"], name: "idx_name_active", unique: true
     t.check_constraint "(`serving_grams` is null) or (`serving_millilitres` is null)", name: "one_serving_unit"
   end

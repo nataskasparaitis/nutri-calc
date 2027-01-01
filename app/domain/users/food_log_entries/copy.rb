@@ -43,9 +43,9 @@ class Users::FoodLogEntries::Copy
     # Validate against current ownership and retirement before bulk insertion.
     # Preserve the snapshot rather than recalculating it from today's labels.
     copy = FoodLogEntry.new(user: user, item: source.item, recipe: source.recipe, eaten_on: to,
-      meal: source.meal, grams: source.grams, millilitres: source.millilitres, batch_fraction: source.batch_fraction, nutrition_snapshot: source.nutrition_snapshot)
+      meal: source.meal, portions: source.portions, grams: source.grams, millilitres: source.millilitres, batch_fraction: source.batch_fraction, nutrition_snapshot: source.nutrition_snapshot)
     copy.validate!
-    copy.attributes.slice("user_id", "item_id", "recipe_id", "eaten_on", "meal", "grams", "millilitres", "batch_fraction", "nutrition_snapshot")
+    copy.attributes.slice("user_id", "item_id", "recipe_id", "eaten_on", "meal", "grams", "millilitres", "batch_fraction", "portions", "nutrition_snapshot")
       .merge("food_log_copy_id" => receipt.id)
   end
 end
