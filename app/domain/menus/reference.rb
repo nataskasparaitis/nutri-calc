@@ -20,12 +20,12 @@ module Menus::Reference
     note = "No portion weight published. Per 100 g: #{kcal} kcal, #{protein} g protein, #{carbs} g carbs, #{fat} g fat, #{salt} g salt."
     portion(name, url, {}, image: image, note: note)
   end
+
   private
 
   def energy_warning(energy, nutrients)
     kcal, protein, carbs, fat = nutrients.values_at(*Item::PORTION_NUTRIENTS)
     kj = number(energy[/([\d., ]+)\s*kj/i, 1])
-    return unless kcal&.positive? && protein && carbs && fat
 
     if (kj && (kj / 4.184.to_d - kcal).abs > kcal * 0.05) || ((protein + carbs) * 4 + fat * 9 - kcal).abs > kcal * 0.1
       "The published energy and nutrients disagree. Check this label."
