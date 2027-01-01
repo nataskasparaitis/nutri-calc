@@ -93,6 +93,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `picomatas` | [Picomatas](https://www.picomatas.lt/) |
 | `dodo` | [Dodo Pizza (Vilnius, Antakalnio)](https://new-food.bolt.eu/lt-lt/9-vilnius/restaurant/129965-dodo-pizza-antakalnio-g) |
 | `fresh_post` | [Fresh Post](https://freshpost.lt/) |
+| `birzu_duona` | [Biržų duona](https://www.birzuduona.lt/gaminame/) |
 
 Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
 Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
