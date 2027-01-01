@@ -2,7 +2,7 @@
 
 module Menus::Reference
   # Scale to an order only when the publisher supplies a matching weight.
-  def from_reference(name, url, nutrients, image:, grams:, energy: nil)
+  def from_reference(name, url, nutrients, image:, grams:, energy: nil, weighed_note: nil)
     nutrients = nutrients.to_h do |field, value|
       limit = field == :calories_per_portion ? Item::MAX_CALORIES_PER_100G : 100
       [ field, (value if value && value <= limit) ]
@@ -19,7 +19,9 @@ module Menus::Reference
     end
 
     panel = nutrients.transform_keys { |key| key.to_s.sub("_per_portion", "_per_100g").to_sym }
-    note = "Weigh your portion in grams. The menu does not list a serving weight."
+    guidance = weighed_note || "Weigh your portion in grams. The menu does not list a serving weight."
+    warning = consistency_note(nutrients, 100) if nutrients.values_at(*Item::PORTION_NUTRIENTS.first(4)).none?(&:nil?)
+    note = [ guidance, warning ].compact.join(" ")
     row = portion(name, url, panel, image: image, note: note)
     row[:nutrition_source]["unit"] = "g" if row
     row

@@ -45,9 +45,9 @@ class Menus::FreshPost < Menus::Source
     end
 
     if panel.match?(/100\s*g\b/i)
-      row = from_reference(name, url, data, image: image, grams: nil)
       exclusions = panel[/\(([^)]*\bbe\s+[^)]*)\)/i, 1]
-      row[:menu_note] = "Per 100 g (#{exclusions.truncate(180)})." if exclusions
+      note = "Per 100 g (#{exclusions.truncate(180)})." if exclusions
+      row = from_reference(name, url, data, image: image, grams: nil, weighed_note: note)
     else
       row = portion(name, url, data, image: image, note: panel[/\bkcal (be [^)]+)/i, 1] || "Values refer to one serving.")
     end
