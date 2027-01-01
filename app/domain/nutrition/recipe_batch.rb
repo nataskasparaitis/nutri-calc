@@ -96,7 +96,9 @@ class Nutrition::RecipeBatch
     # Preserve the digest of historical gram snapshots.
     values = @rows.map do |row|
       if row["millilitres"]
-        next [ row["item_id"], row["name"], "ml", row["millilitres"], row["per_100ml"].sort, row["grams_per_ml"] ]
+        volume = [ row["item_id"], row["name"], "ml", row["millilitres"], row["per_100ml"].sort, row["grams_per_ml"] ]
+        volume << Nutrition::IngredientServings.version(row) if row["serving_sizes"]
+        next volume
       end
 
       label = row["volume_label"]

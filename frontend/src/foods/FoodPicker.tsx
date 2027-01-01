@@ -22,7 +22,7 @@ import { type Food } from "./food"
 import { NutritionLabel } from "./Preview"
 import { EstimateSource } from "./EstimateSource"
 import { SearchList } from "./SearchList"
-import { servingSizes } from "./servings"
+import { servingSizes, sizeLabel } from "./servings"
 import { returnFromFood, useFoodOrigin } from "./origin"
 import "./foods.css"
 
@@ -59,7 +59,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           {food.serving_name && (
             <small>
               {servingSizes(food)
-                .map((s) => "1 " + s.name + " · " + s.grams + " g")
+                .map((s) => "1 " + s.name + " · " + sizeLabel(s))
                 .join("  /  ")}
             </small>
           )}

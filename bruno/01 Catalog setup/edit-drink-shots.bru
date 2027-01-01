@@ -1,0 +1,26 @@
+meta {
+  name: Change the drink portion to two shots
+  type: http
+  seq: 18
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/users/{{catalogAdminId}}/food_log_entries/{{incompleteDrinkLog}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "servings": 2, "serving_name": "Shot" }
+}
+
+tests {
+  test("Two 25 ml shots use the saved label per 100 ml", function () {
+    expect(res.getStatus()).to.equal(200);
+    const entry = res.getBody().food_log_entry;
+    expect(entry.measure).to.include({ serving_name: "Shot", serving_millilitres: 25, servings: 2 });
+    expect(entry.millilitres).to.equal(50);
+    expect(entry).not.to.have.property("grams");
+    expect(entry.nutrition).to.include({ calories: 26.5, salt: 0, protein: 1.6 });
+  });
+}

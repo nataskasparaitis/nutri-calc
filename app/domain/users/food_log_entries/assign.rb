@@ -26,10 +26,13 @@ class Users::FoodLogEntries::Assign
     return unless attributes.key?(:servings)
 
     select_serving(attributes[:serving_name]) if attributes.key?(:serving_name)
-    weight = entry.portion_measure["serving_grams"]
-    raise ActionController::ParameterMissing, :servings if attributes.key?(:grams) || !weight
+    volume = entry.portion_measure["serving_millilitres"]
+    size = volume || entry.portion_measure["serving_grams"]
+    raise ActionController::ParameterMissing, :servings if attributes.key?(:grams) || !size
 
-    entry.grams = weight.to_d * attributes.fetch(:servings)
+    amount = size.to_d * attributes.fetch(:servings)
+    entry.grams = volume ? nil : amount
+    entry.millilitres = amount if volume
     entry.portion_measure["servings"] = attributes.fetch(:servings).to_f
   end
 
@@ -42,7 +45,8 @@ class Users::FoodLogEntries::Assign
     size = Array(current["serving_sizes"]).find { |row| row.fetch("name") == name }
     raise ActionController::ParameterMissing, :serving_name unless size
 
-    current.merge!("serving_name" => name, "serving_grams" => size.fetch("grams"))
+    unit = current.key?("serving_millilitres") ? "millilitres" : "grams"
+    current.merge!("serving_name" => name, "serving_#{unit}" => size.fetch(unit))
   end
 
   def measure

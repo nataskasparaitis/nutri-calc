@@ -117,7 +117,7 @@ export function Log({ food, batch }: Source) {
             setDraft(draft)
             setDirty(true)
           }}
-          serving={draft.unit === "millilitres" ? undefined : food}
+          serving={food}
         >
           {edits.fields}
         </PortionFields>
@@ -140,7 +140,7 @@ export function Log({ food, batch }: Source) {
                       : "Your portion"}{" "}
                 {!fractional && (
                   <>
-                    · {result.quantity} {draft.unit === "millilitres" ? "ml" : "g"}
+                    · {result.quantity} {initial.unit === "millilitres" ? "ml" : "g"}
                   </>
                 )}
                 {draft.meal && " · " + mealName(draft.meal)}

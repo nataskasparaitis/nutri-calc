@@ -4,10 +4,13 @@ import type { Nutrient, Nutrition } from "../diary/model"
 import { keys } from "../diary/model"
 export type Label = Record<`${Nutrient}_per_100g`, number | null>
 type VolumeLabel = Partial<Record<`${Nutrient}_per_100ml`, number | null>>
-export function labelUnit(food: VolumeLabel & Partial<Label> & Pack) {
+export function labelUnit(food: VolumeLabel & Partial<Label> & Pack & ServingSource) {
   if (keys.some((key) => food[`${key}_per_100ml`] != null)) return "ml"
   const volumeOnly = food.package_volume_ml && !food.package_weight_grams
-  return volumeOnly && keys.every((key) => food[`${key}_per_100g`] == null) ? "ml" : "g"
+  return (food.serving_millilitres || volumeOnly) &&
+    keys.every((key) => food[`${key}_per_100g`] == null)
+    ? "ml"
+    : "g"
 }
 export type Food = Label &
   ServingSource &

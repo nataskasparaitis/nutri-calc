@@ -2,7 +2,9 @@ import "../foods/foods.css"
 import { useId, useRef } from "react"
 import {
   servingSizes,
-  servingWeight,
+  servingQuantity,
+  sizeAmount,
+  sizeLabel,
   type ServingSource,
   type ServingSize,
 } from "../foods/servings"
@@ -34,18 +36,25 @@ export function AmountFields({
   batchWeight,
   weightLabel = "Weight (g)",
   inlineMeasures = false,
+  allowWeight = false,
   error,
 }: AmountOptions & {
   draft: AmountDraft
   update: (value: AmountDraft) => void
   weightLabel?: string
   inlineMeasures?: boolean
+  allowWeight?: boolean
   error?: string
 }) {
   const measureId = useId()
-  const sizes = servingSizes(serving)
-  const servingGrams = servingWeight(serving, draft.servingName)
-  const lastGrams = useRef(String(portionQuantity(draft, serving) ?? ""))
+  const volume =
+    draft.unit === "millilitres" || (draft.unit === "servings" && !!serving?.serving_millilitres)
+  const baseUnit = volume ? "millilitres" : "grams"
+  const sizes = servingSizes(serving).filter(
+    (size) => (size.millilitres != null) === (volume || allowWeight),
+  )
+  const perServing = servingQuantity(serving, draft.servingName)
+  const lastAmount = useRef(String(portionQuantity(draft, serving) ?? ""))
   const weight = batchWeight ?? pack
   const kind = batchWeight ? "batch" : "pack"
   const shares = weight && draft.unit !== "servings" ? portionShares(weight, kind) : []
@@ -55,7 +64,7 @@ export function AmountFields({
     (editing || (kind === "pack" && amount !== 100)
       ? shares.find((share) => share.quantity === amount)?.quarters
       : undefined)
-  const unit = draft.unit === "millilitres" ? "ml" : "g"
+  const unit = volume ? "ml" : "g"
 
   function measureValue(name?: string) {
     return sizes.length > 1 ? "servings:" + name : "servings"
@@ -66,20 +75,21 @@ export function AmountFields({
       const converted = editing ? portionQuantity(draft, serving) : null
       update({
         ...draft,
-        unit: "grams",
+        unit: baseUnit,
         servingName: undefined,
-        quantity: String(converted ?? lastGrams.current),
+        quantity: String(converted ?? lastAmount.current),
       })
       return
     }
     const switching = draft.unit === "servings"
-    if (!switching) lastGrams.current = draft.quantity
-    const converted = amount && servingCount(amount, size.grams)
+    const sameUnit = (size.millilitres != null) === volume
+    if (!switching) lastAmount.current = sameUnit ? draft.quantity : ""
+    const converted = sameUnit && amount ? servingCount(amount, sizeAmount(size)) : null
     update({
       ...draft,
       unit: "servings",
       servingName: sizes.length > 1 ? size.name : undefined,
-      quarters: editing ? undefined : draft.quarters,
+      quarters: editing || !sameUnit ? undefined : draft.quarters,
       quantity: switching ? draft.quantity : editing ? String(converted ?? "") : "1",
     })
   }
@@ -127,23 +137,30 @@ export function AmountFields({
             <label htmlFor={measureId}>Measure</label>
             <select
               id={measureId}
-              value={draft.unit === "servings" ? measureValue(draft.servingName) : "grams"}
-              onChange={(e) =>
-                chooseMeasure(sizes.find((size) => measureValue(size.name) === e.target.value))
-              }
+              value={draft.unit === "servings" ? measureValue(draft.servingName) : baseUnit}
+              onChange={(e) => {
+                const unit = e.target.value
+                if ((unit === "grams" || unit === "millilitres") && unit !== baseUnit) {
+                  update({ unit, quantity: "" })
+                  return
+                }
+                chooseMeasure(sizes.find((size) => measureValue(size.name) === unit))
+              }}
             >
-              <option value="grams">Grams</option>
+              {(volume || allowWeight) && <option value="millilitres">Millilitres</option>}
+              {(!volume || allowWeight) && <option value="grams">Grams</option>}
               {sizes.map((size) => (
                 <option key={size.name} value={measureValue(size.name)}>
-                  {batchWeight && !editing ? size.name + " · " + size.grams + " g" : size.name}
+                  {batchWeight && !editing ? size.name + " · " + sizeLabel(size) : size.name}
                 </option>
               ))}
             </select>
           </div>
         ))}
-      {draft.unit === "servings" && servingGrams ? (
+      {draft.unit === "servings" && perServing ? (
         <ServingCount
-          grams={servingGrams}
+          size={perServing}
+          unit={unit}
           error={error}
           value={draft.quantity}
           change={(quantity) => update({ ...draft, quantity })}

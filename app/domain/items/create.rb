@@ -3,7 +3,8 @@
 class Items::Create
   include Interactor::Initializer
 
-  FIELDS = [ :name, :category, :image_url, :serving_name, :serving_grams, :additional_servings, :barcode, *HasPackage::FIELDS, *Item::LABEL_FIELDS ].freeze
+  FIELDS = [ :name, :category, :image_url, :serving_name, :serving_grams, :serving_millilitres,
+    :additional_servings, :barcode, *HasPackage::FIELDS, *Item::LABEL_FIELDS ].freeze
 
   initialize_with_keyword_params :creator, :attributes
 

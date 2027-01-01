@@ -15,6 +15,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
     const entry = res.getBody().food_log_entry;
     expect(entry.millilitres).to.equal(250);
+    expect(entry.measure).to.include({ serving_name: "Glass", serving_millilitres: 125, servings: 2 });
     expect(entry.basis.totals.protein).to.equal(3.2);
     expect(entry.nutrition).to.include({ calories: 132.5, salt: 0, protein: 8, fat: null });
   });

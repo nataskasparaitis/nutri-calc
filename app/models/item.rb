@@ -45,29 +45,44 @@ class Item < ApplicationRecord
   validates(*GRAMS_PER_100G, *VOLUME_NUTRIENTS.drop(1), allow_nil: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 })
 
   validate :distinct_serving_names, if: :additional_servings?
+  validates :serving_millilitres, numericality: { greater_than: 0, less_than_or_equal_to: 99_999.99 }, allow_nil: true
+  validate :serving_matches_label
   validate :one_label_basis
   before_save :clear_estimate, if: :nutrition_estimate?
   after_update :schedule_diary_repair, if: :label_changed?
 
-  # Keep the first size in the original columns so older clients can still log it.
+  def serving_key
+    serving_millilitres ? :serving_millilitres : super
+  end
+
+  def serving_unit
+    serving_millilitres ? "millilitres" : "grams"
+  end
+
+  def serving_sizes
+    return [] unless self[serving_key]
+
+    [ { "name" => serving_name, serving_unit => self[serving_key].to_f }, *additional_servings ]
+  end
+
   def serving_attributes
     return super unless additional_servings?
 
-    super.merge(serving_sizes: [ { "name" => serving_name, "grams" => serving_grams.to_f }, *additional_servings ])
+    super.merge(serving_sizes: serving_sizes)
   end
 
   def ingredient_version
     # Catalog imports can change a label within the same timestamp tick.
-    sizes = Array(additional_servings).map { |size| [ size.fetch("name"), size.fetch("grams") ] }
-    Digest::SHA256.hexdigest([ id, name, *LABEL_FIELDS.map { |field| self[field] }, package_attributes,
-      serving_name, serving_grams, sizes, nutrition_estimate&.sort ].to_json)
+    sizes = Array(additional_servings).map { |size| [ size.fetch("name"), size.fetch(serving_unit) ] }
+    version = [ id, name, *LABEL_FIELDS.map { |field| self[field] }, package_attributes,
+      serving_name, serving_grams, sizes, nutrition_estimate&.sort ]
+    version << serving_millilitres if serving_millilitres
+    Digest::SHA256.hexdigest(version.to_json)
   end
 
-  def serving_weight(name)
-    return serving_grams if serving_name == name
-
-    size = additional_servings&.find { |row| row.fetch("name") == name }
-    size&.fetch("grams")&.to_d
+  def serving_amount(name)
+    size = serving_sizes.find { |row| row.fetch("name") == name }
+    size&.fetch(serving_unit)&.to_d
   end
 
   def mark_label_manual
@@ -82,10 +97,19 @@ class Item < ApplicationRecord
   def volume_label?
     return true if VOLUME_NUTRIENTS.any? { |key| self[key] }
 
-    package_volume_ml.present? && package_weight_grams.nil? && NUTRIENTS.none? { |key| self[key] }
+    (serving_millilitres.present? || (package_volume_ml.present? && package_weight_grams.nil?)) &&
+      NUTRIENTS.none? { |key| self[key] }
   end
 
   private
+
+  def serving_matches_label
+    # Older recipes can use a weighed serving of a drink. A volume serving
+    # requires a volume label so it never treats a millilitre as a gram.
+    if serving_millilitres && (!volume_label? || serving_grams)
+      errors.add(:serving_sizes, "Use millilitre servings with a volume label only")
+    end
+  end
 
   def label_changed?
     saved_changes.keys.intersect?(LABEL_FIELDS.map(&:to_s) + [ "nutrition_estimate" ])

@@ -131,21 +131,16 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
           />
         ))}
       </div>
-      {unit === "g" ? (
-        <ServingFields
-          food={food ?? draft}
-          errors={errors}
-          changed={() => {
-            setDirty(true)
-            setErrors({})
-          }}
-        />
-      ) : (
-        <p className="muted small">
-          Log this food in millilitres. Gram-based recipes need both the weight and volume of the
-          same pack.
-        </p>
-      )}
+      <ServingFields
+        key={unit}
+        unit={unit}
+        food={food ?? draft}
+        errors={errors}
+        changed={() => {
+          setDirty(true)
+          setErrors({})
+        }}
+      />
       <Field
         label="Image URL (optional)"
         type="url"

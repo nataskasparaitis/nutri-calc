@@ -120,6 +120,7 @@ All paths in this table follow `/api/v1/users/:user_id`. Dates are calendar date
 
 - Set a recipe’s `image_url` to an HTTPS link without credentials, or clear it with `null` or a blank string. `ingredient_image_urls` lists up to four distinct photos of active ingredients, heaviest first. The website uses these when the custom photo is missing or fails to load. Absent photo fields are omitted from responses.
 - Items can have several measures. On item creation or update, send `"serving_sizes": [{"name":"Tomato","grams":120},{"name":"Slice","grams":20}]` to replace the set or `[]` to clear it. Each name must be distinct. The first size is the default for older clients. Single servings on foods and recipes still accept `serving_name` and `serving_grams` together.
+- For a per-100 ml label, use `"serving_sizes": [{"name":"Shot","millilitres":25},{"name":"Glass","millilitres":125}]` or a single `serving_name` with `serving_millilitres`. Choose the actual volume of each measure. All sizes for one item must use the same unit. Sending `{"serving_name":"Shot","servings":2}` with the diary item and date logs 50 ml in this example. Saved entries keep their original measures when a label changes.
 - To log three slices, send `"serving_name":"Slice","servings":3`. The server uses the saved weight for that name. When logging by weight, use either `grams` or `servings`. The entry’s `measure` saves pack size, serving definition and any selected serving count for edits and copies. Older entries without this snapshot use the current label when selecting a measure. Optionally set `meal` to `breakfast`, `lunch`, `dinner` or `snack`.
 - Both food log copy endpoints require an `Idempotency-Key` header. Use a unique value per operation and reuse it for retries. Each copy retains the original weight, meal and nutrient basis.
 - Logs preserve known nutrient values when an item or recipe changes. Reweighing uses the stored basis. Switching sources captures a new one. Entries without a usable batch weight or batch fraction have null nutrition and count towards `unknown_entries` in reports.
@@ -150,7 +151,7 @@ Choose **¼**, **½**, **¾** or **Whole** to follow the batch weight as you cha
 Choose **Adjust ingredients** in the recipe log or diary editor. Enter amounts for the entire batch, then choose the portion you ate. For a food with a saved serving size, select a measure such as **Slice** and choose or type a count. Changing four 25 g slices to three uses 75 g for this entry and leaves the recipe unchanged. If the recipe has a cooked weight, use the measured yield for this batch.
 
 - Read `batch` from `GET recipes/:id/nutrition` when creating an entry or from `GET food_log_entries/:id` when editing it. Send its `version` as `batch_version` and amounts keyed by item ID. A stale version returns 409.
-- Send each item in one map only. For example, `{"ingredient_servings":{"42":{"serving_name":"Slice","servings":3}},"ingredient_grams":{"51":60}}` uses three slices of bread and 60 g of jam. Choose names from the ingredient's `serving_sizes`. The server uses the saved weight and rejects counts that would require rounding the grams beyond two decimal places. The selected size and count are returned in `measure`.
+- Send each item in one map only. For example, `{"ingredient_servings":{"42":{"serving_name":"Slice","servings":3}},"ingredient_grams":{"51":60}}` uses three slices of bread and 60 g of jam. Choose names from the ingredient's `serving_sizes`. The server uses the saved weight or volume and rejects counts that would require rounding the result beyond two decimal places. The selected size and count are returned in `measure`.
 - Omitted ingredients retain their amounts. Zero skips an ingredient. Keep at least one positive amount and use up to two decimals. An optional `cooked_weight_grams` applies only to this entry.
 - Choose **Add ingredient** to include another food in this log. Food search results include an `ingredient_version`. Send it in `extra_ingredients` alongside the amount, for example `{"extra_ingredients":{"81":"<ingredient_version>"},"ingredient_grams":{"81":25}}`. The API reads labels from the catalog, checks the version and rejects duplicate item IDs. A changed or retired food returns 409. Use the same payload for cost estimates.
 - After saving, the entry's batch marks each addition with `extra: true`. Edit it using the saved batch version and the usual amount maps. Send zero to remove it. Copying an entry preserves its extras and labels. The saved recipe stays unchanged.
@@ -466,10 +467,11 @@ and can [recover missing nutrition](#recover-missing-diary-nutrition).
 
 For each ingredient, send `grams`, `millilitres`, or a named serving. For example,
 send `{"servings":4,"serving_name":"Slice","serving_grams":25}` to save four slices.
-Include `item_id` when adding the ingredient. The API checks the name and weight
-against the food, then returns `grams: 100` and a `measure` object with the serving
-details. The count and total weight must each fit two decimal places. Changing the
-food's serving size later preserves the recipe's saved weight. Switching back to
+For a drink, send `{"servings":2,"serving_name":"Shot","serving_millilitres":25}`.
+Include `item_id` when adding the ingredient. The API checks the name and amount
+against the food, then returns `grams: 100` or `millilitres: 50` and a `measure` object
+with the serving details. The count and total amount must each fit two decimal places.
+Changing the food's serving size later preserves the recipe's saved amount. Switching back to
 grams or millilitres clears the serving details.
 
 Liquid amounts use the per-100 ml label directly. An ingredient's mass is only derivable when the same
@@ -477,8 +479,8 @@ pack has a known net weight and volume. Without a measured batch weight or a
 complete conversion, `weight_grams` and `per_100g` are null. The whole batch still
 has totals. Send `batch_fraction` (0.01–1, e.g. 0.5 for half) instead of grams to
 log or price a share. For one-off changes use the saved `batch_version` and
-`ingredient_millilitres` for volume and `ingredient_grams` or `ingredient_servings`
-for weighed ingredients, keyed by food ID. Zero omits a line for that meal only. Existing gram-based
+`ingredient_millilitres` for volume, `ingredient_grams` for weight or `ingredient_servings`
+for named measures, keyed by food ID. Zero omits a line for that meal only. Existing gram-based
 ingredients remain in grams until their owner explicitly changes them.
 
 

@@ -1,5 +1,29 @@
 import { it, expect } from "vitest"
 import { attributes } from "./attributes"
+it("keeps drink servings separate from package volume and accepts decimal commas", () => {
+  const form = new FormData()
+  form.set("name", "Juice")
+  form.set("label_unit", "ml")
+  form.set("package_volume_ml", "500")
+  form.set("serving_name", "Shot")
+  form.set("serving_millilitres", "0")
+  expect(attributes(form).errors.serving_millilitres_0).toBeTruthy()
+  form.set("serving_millilitres", "37,5")
+  expect(attributes(form).fields).toMatchObject({
+    serving_sizes: [{ name: "Shot", millilitres: 37.5 }],
+    package_volume_ml: 500,
+  })
+})
+it("keeps older weighed servings when the optional drink serving is left empty", () => {
+  const form = new FormData()
+  form.set("name", "Juice")
+  form.set("label_unit", "ml")
+  form.set("serving_name", "")
+  form.set("serving_millilitres", "")
+  expect(attributes(form).fields).not.toHaveProperty("serving_sizes")
+  form.set("remove_serving", "1")
+  expect(attributes(form).fields.serving_sizes).toEqual([])
+})
 it("checks serving pairs, ranges, leading zeroes and comma decimals", () => {
   const form = new FormData()
   form.set("name", "Bread")

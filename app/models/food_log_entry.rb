@@ -68,7 +68,8 @@ class FoodLogEntry < ApplicationRecord
 
   def store_measure
     # A whole-batch ingredient edit can also change the weight.
-    portion_measure.delete("servings") unless portion_measure["servings"].to_d * portion_measure["serving_grams"].to_d == grams
+    size = portion_measure[millilitres ? "serving_millilitres" : "serving_grams"]
+    portion_measure.delete("servings") unless portion_measure["servings"].to_d * size.to_d == (millilitres || grams)
     nutrition_snapshot["measure"] = portion_measure
   end
 

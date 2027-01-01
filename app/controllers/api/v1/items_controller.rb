@@ -101,27 +101,39 @@ class Api::V1::ItemsController < ApplicationController
     end
   end
 
-  def item_servings
-    unless params.key?(:serving_sizes)
-      fields = serving_attributes
-      fields[:additional_servings] = nil if fields.key?(:serving_name) && fields[:serving_name].nil?
-      return fields
+  def single_serving
+    if params.key?(:serving_millilitres)
+      raise ActionController::ParameterMissing, :serving_sizes if params.key?(:serving_grams)
+
+      return serving_attributes(:serving_millilitres).merge(serving_grams: nil)
     end
+    fields = serving_attributes
+    fields[:serving_millilitres] = nil if fields.key?(:serving_name)
+    fields
+  end
+
+  def item_servings
+    return single_serving unless params.key?(:serving_sizes)
 
     rows = params[:serving_sizes]
-    if !rows.is_a?(Array) || params.key?(:serving_name) || params.key?(:serving_grams)
+    if !rows.is_a?(Array) || params.key?(:serving_name) || params.key?(:serving_grams) || params.key?(:serving_millilitres)
       raise ActionController::ParameterMissing, :serving_sizes
     end
 
+    unit = nil
     sizes = rows.map do |row|
       unless row.is_a?(ActionController::Parameters) && row[:name].is_a?(String) && row[:name].strip.size.between?(1, 60)
         raise ActionController::ParameterMissing, :serving_sizes
       end
 
-      { "name" => row[:name].strip, "grams" => positive_amount(:grams, row).to_f }
+      unit ||= row.key?(:millilitres) ? "millilitres" : "grams"
+      raise ActionController::ParameterMissing, :serving_sizes if row.key?(:grams) && row.key?(:millilitres)
+
+      { "name" => row[:name].strip, unit => positive_amount(unit, row).to_f }
     end
     primary = sizes.shift || {}
-    { serving_name: primary["name"], serving_grams: primary["grams"], additional_servings: sizes.presence }
+    { serving_name: primary["name"], serving_grams: primary["grams"],
+      serving_millilitres: primary["millilitres"], additional_servings: sizes.presence }
   end
 
   def catalog_options

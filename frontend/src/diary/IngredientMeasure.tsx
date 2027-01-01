@@ -1,5 +1,5 @@
 import { useId } from "react"
-import type { ServingSize } from "../foods/servings"
+import { sizeLabel, type ServingSize } from "../foods/servings"
 
 type Props = {
   label: string
@@ -11,6 +11,8 @@ type Props = {
 
 export function IngredientMeasure({ label, sizes, selected, disabled, choose }: Props) {
   const group = useId()
+  const volume = sizes[0]?.millilitres != null
+  const base = volume ? "Millilitres" : "Grams"
   // Keep short choices visible. User-defined names can be up to 60 characters.
   if (sizes.length > 2 || sizes.some((size) => size.name.length > 7)) {
     return (
@@ -20,10 +22,10 @@ export function IngredientMeasure({ label, sizes, selected, disabled, choose }: 
         value={selected?.name ?? ""}
         onChange={(event) => choose(sizes.find((size) => size.name === event.target.value))}
       >
-        <option value="">Grams</option>
+        <option value="">{base}</option>
         {sizes.map((size) => (
           <option value={size.name} key={size.name}>
-            {size.name} · {size.grams} g
+            {size.name} · {sizeLabel(size)}
           </option>
         ))}
       </select>
@@ -40,7 +42,7 @@ export function IngredientMeasure({ label, sizes, selected, disabled, choose }: 
             disabled={disabled}
             onChange={() => choose(size)}
           />
-          <span>{size?.name ?? "Grams"}</span>
+          <span>{size?.name ?? (volume ? "ml" : base)}</span>
         </label>
       ))}
     </div>

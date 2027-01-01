@@ -1,6 +1,107 @@
 import { test, expect } from "@playwright/test"
 import { isolated, login, logout, register } from "./helpers"
 
+test("add just one shot size to an existing drink and log a fractional count", async ({
+  page,
+}, info) => {
+  await isolated(page)
+  await page.goto("/foods")
+  await login(page)
+  const result = await page.request.post("/api/v1/items", {
+    headers: { "X-Nutri-Client": "web", Origin: new URL(page.url()).origin },
+    data: {
+      name: "Ginger drink " + info.project.name,
+      package_volume_ml: 500,
+      calories_per_100ml: 80,
+    },
+  })
+  expect(result.ok()).toBe(true)
+  const { item } = await result.json()
+  await page.goto("/foods/" + item.id + "/edit")
+  await page.getByLabel("Serving name").fill("Shot")
+  await page.getByLabel("Serving volume (ml)").fill("40")
+  await page.getByRole("button", { name: "Save food" }).click()
+  await expect(page.getByRole("button", { name: "Edit food" })).toBeVisible()
+  await logout(page)
+  await page.goto("/foods/" + item.id)
+  await register(page)
+  await page.getByRole("button", { name: "Log food" }).click()
+  await page.getByLabel("Measure", { exact: true }).selectOption({ label: "Shot" })
+  await page.getByLabel("Choose serving count", { exact: true }).selectOption("1.5")
+  await expect(page.getByRole("heading", { name: /Your portion · 60 ml/ })).toBeVisible()
+  await expect(page.getByText("48 kcal", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Save to diary" }).click()
+  await expect(page.locator("a.log")).toContainText("1.5 × Shot · 60 ml")
+})
+
+test("define shots on a volume label, then log, edit and adjust them in ml", async ({
+  page,
+}, info) => {
+  test.setTimeout(80000)
+  await isolated(page)
+  await page.goto("/foods/new")
+  await login(page)
+  const name = "Citrus tonic " + info.project.name
+  const btn = (name: string) => page.getByRole("button", { name, exact: true })
+  const measure = page.getByLabel("Measure", { exact: true })
+  const counts = page.getByLabel("Choose serving count", { exact: true })
+  await page.getByLabel("Food name").fill(name)
+  await page.getByLabel("Net volume (ml)").fill("750")
+  await page.getByLabel("Label basis").selectOption("ml")
+  await page.getByLabel("Energy (kcal)").fill("200")
+  await page.getByLabel("Serving name").fill("Shot")
+  await page.getByLabel("Serving volume (ml)").fill("25")
+  await btn("Add serving size").click()
+  await page.getByLabel("Serving name").last().fill("Glass")
+  await page.getByLabel("Serving volume (ml)").last().fill("125")
+  await btn("Save food").click()
+  await expect(btn("Edit food")).toBeVisible()
+  const url = page.url().replace(/\/manage.*$/, "")
+  await btn("Edit food").click()
+  await expect(page.getByLabel("Serving volume (ml)").first()).toHaveValue("25")
+  await logout(page)
+  await page.goto(url)
+  await register(page)
+  await expect(page.getByText(/1 Shot · 25 ml/)).toBeVisible()
+  await btn("Log food").click()
+  await expect(measure.locator("option")).toHaveText(["Millilitres", "Shot", "Glass"])
+  await measure.selectOption({ label: "Shot" })
+  await counts.selectOption("2")
+  await expect(page.getByRole("heading", { name: /Your portion · 50 ml/ })).toBeVisible()
+  await expect(page.getByText("100 kcal", { exact: true })).toBeVisible()
+  await btn("Save to diary").click()
+  const row = page.locator("a.log")
+  await expect(row).toContainText("2 × Shot · 50 ml")
+  await page.getByRole("link", { name: "Edit portion" }).press("Enter")
+  await expect(measure.locator("option:checked")).toHaveText("Shot")
+  await measure.selectOption({ label: "Millilitres" })
+  await expect(page.getByLabel("Volume (ml)", { exact: true })).toHaveValue("50")
+  await measure.selectOption({ label: "Glass" })
+  await counts.selectOption("1")
+  await btn("Save changes").click()
+  await expect(row).toContainText("1 × Glass · 125 ml")
+  await page.goto("/recipes")
+  await btn("New recipe").click()
+  await page.getByLabel("Recipe name").fill("Citrus shots")
+  await btn("Create recipe").click()
+  await btn("Add ingredient").click()
+  await page.getByLabel("Search foods").fill(name)
+  await page.getByRole("button", { name: new RegExp(name) }).click()
+  await btn("Add ingredient").click()
+  await measure.selectOption({ label: "Shot" })
+  await counts.selectOption("2")
+  await expect(page.getByRole("dialog")).toContainText("2 × 25 ml = 50 ml")
+  await btn("Save ingredient").click()
+  await expect(page.locator(".recipe-ingredient")).toContainText("2 × Shot · 50 ml")
+  await page.getByRole("link", { name: "Log portion" }).click()
+  await btn("Whole batch").click()
+  await btn("Adjust ingredients").click()
+  await page.getByLabel("Choose serving count for " + name).selectOption("3")
+  await expect(page.getByText("3 × 25 ml = 75 ml")).toBeVisible()
+  await btn("Log recipe").click()
+  await expect(page.getByRole("link", { name: /Citrus shots/ })).toContainText("150 kcal")
+})
+
 test("configure two serving sizes and use both in the diary and a recipe", async ({
   page,
 }, info) => {

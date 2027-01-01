@@ -13,7 +13,7 @@ export function changes(entry: Entry, draft: Draft) {
     ...(draft.unit === "batch_fraction"
       ? entry.batch_fraction !== quantity && { batch_fraction: quantity }
       : draft.unit === "millilitres"
-        ? entry.millilitres !== quantity && { millilitres: quantity }
+        ? (entry.millilitres !== quantity || entry.measure?.servings) && { millilitres: quantity }
         : draft.unit === "servings"
           ? (entry.measure?.servings !== count || changedMeasure) && {
               servings: count,

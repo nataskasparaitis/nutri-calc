@@ -154,7 +154,7 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
           <PortionFields
             editing
             pack={pack}
-            serving={originalUnit === "grams" ? source : undefined}
+            serving={source}
             draft={edits.current}
             update={update}
             batchWeight={edits.weight}

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom"
 import { SearchList } from "../foods/SearchList"
 import { FoodPhoto } from "../foods/FoodPhoto"
 import { perHundred, positive, type Food } from "../foods/food"
-import { servingSizes } from "../foods/servings"
+import { servingMeasure, servingSizes, sizeLabel } from "../foods/servings"
 import { Button, Dialog } from "../ui/controls"
 import { AmountFields } from "./AmountFields"
 import { foodAmount, portionQuantity, type AmountDraft } from "./portion"
@@ -37,7 +37,10 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
   const size = servingSizes(food).find((s) => s.name === name)
   function submit() {
     if (!amount || !food.ingredient_version) return
+    const count = draft.unit === "servings" && positive(draft.quantity)
     const common = {
+      serving_sizes: servingSizes(food).filter((s) => (s.millilitres != null) === volume),
+      measure: count && size ? servingMeasure(size, count) : undefined,
       item_id: food.id,
       name: food.name,
       estimate: food.nutrition_estimate,
@@ -51,21 +54,10 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
           : null
       add({ ...common, millilitres: amount, per_100ml: perHundred(food), grams_per_ml: ratio })
     } else {
-      const count = draft.unit === "servings" && positive(draft.quantity)
-      const measure =
-        count && size
-          ? {
-              serving_name: size.name,
-              serving_grams: size.grams,
-              servings: count,
-            }
-          : undefined
       add({
         ...common,
         grams: amount,
         per_100g: perHundred(food),
-        serving_sizes: servingSizes(food),
-        measure,
       })
     }
   }
@@ -92,13 +84,13 @@ function ExtraAmount({ food, add, back }: Pick<Props, "add"> & { food: Food; bac
         inlineMeasures
         draft={draft}
         update={update}
-        serving={volume ? undefined : food}
+        serving={food}
         pack={initial.pack}
         weightLabel="Ingredient weight (g)"
       />
       {draft.unit === "servings" && size && amount && (
         <small>
-          {draft.quantity} × {size.grams} g = {amount} g
+          {draft.quantity} × {sizeLabel(size)} = {amount} {volume ? "ml" : "g"}
         </small>
       )}
       {!amount && <small role="alert">Enter a positive amount with up to two decimals.</small>}
