@@ -57,7 +57,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
   function props(
     key: Exclude<
       keyof Food,
-      "nutrition_estimate" | "serving_sizes" | "menu_estimate" | "menu_choices"
+      "nutrition_estimate" | "serving_sizes" | "menu_estimate" | "menu_choices" | "menu_assortment"
     >,
   ) {
     return {

@@ -3,17 +3,19 @@ import { labelValues, positive, type Food } from "../foods/food"
 import { Button, Field } from "../ui/controls"
 import { keys, type Nutrition } from "./model"
 
-export type Part = { id: number; amount: string }
+export type Part = { id: number; amount: string; weighed?: boolean }
 export const emptyPart: Part = { id: 0, amount: "" }
 
 export function combination(choices: Food[], rows: Part[], portions: number) {
   const values: Nutrition = { calories: 0, protein: 0, carbohydrate: 0, fat: 0, salt: 0 }
   const components = []
-  for (const { id, amount } of rows) {
+  for (const { id, amount, weighed } of rows) {
     const food = choices.find((f) => f.id === id)
     const n = positive(amount)
     if (!food || !n) return null
-    const grams = food.menu_basis === "grams"
+    const grams = food.menu_basis === "grams" || weighed
+    const basis = weighed ? food.package_weight_grams : grams ? 100 : 1
+    if (!basis) return null
     components.push({ item_id: id, [grams ? "grams" : "portions"]: n })
     const label = labelValues(food)
     for (const k of keys) {
@@ -22,7 +24,7 @@ export function combination(choices: Food[], rows: Part[], portions: number) {
       values[k] =
         current == null || value == null
           ? null
-          : current + Math.round(value * 100) * Math.round(n * 100) * (grams ? 1 : 100)
+          : current + Math.round(value * 100) * Math.round(n * 100) * (100 / basis)
     }
   }
   for (const k of keys) {
@@ -34,22 +36,26 @@ export function combination(choices: Food[], rows: Part[], portions: number) {
 
 export function Combo({
   choices,
+  assortment,
   rows,
   change,
 }: {
   choices: Food[]
+  assortment?: boolean
   rows: Part[]
   change: (rows: Part[]) => void
 }) {
   if (!choices.length) return <p>No labelled components are available for this meal.</p>
   return (
     <div className="stack">
-      <strong>What was in one meal?</strong>
+      <strong>{assortment ? "What did you eat from the box?" : "What was in one meal?"}</strong>
       {rows.map((row, i) => {
         const update = (next: Part) => change(rows.map((p, j) => (i === j ? next : p)))
         const selected = choices.find((f) => f.id === row.id)
+        const weight =
+          assortment && selected?.menu_basis !== "grams" && selected?.package_weight_grams
         return (
-          <div className="combo-part" key={i}>
+          <div className={weight ? "combo-part with-measure" : "combo-part"} key={i}>
             <label>
               Item {i + 1}
               <select
@@ -72,9 +78,24 @@ export function Combo({
                   ))}
               </select>
             </label>
+            {!!weight && (
+              <label>
+                Measure
+                <select
+                  value={row.weighed ? "grams" : "portions"}
+                  onChange={(e) => {
+                    const weighed = e.target.value === "grams"
+                    update({ ...row, weighed, amount: weighed ? "" : "1" })
+                  }}
+                >
+                  <option value="portions">Portion ({weight} g)</option>
+                  <option value="grams">Grams</option>
+                </select>
+              </label>
+            )}
             {selected && (
               <Field
-                label={selected.menu_basis === "grams" ? "Grams" : "Portions"}
+                label={weight ? "Amount" : selected.menu_basis === "grams" ? "Grams" : "Portions"}
                 inputMode="decimal"
                 value={row.amount}
                 onChange={(e) => update({ ...row, amount: e.target.value })}

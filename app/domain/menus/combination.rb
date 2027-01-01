@@ -9,9 +9,13 @@ class Menus::Combination
     @item = item
   end
 
+  def assortment?
+    @item.nutrition_source["assortment"] == true
+  end
+
   def choices
     candidates.order(:name).map do |part|
-      Items::Serialize.for(item: part).slice(:id, :name, :restaurant, :menu_basis, *Item::NUTRIENTS, *Item::PORTION_NUTRIENTS)
+      Items::Serialize.for(item: part).slice(:id, :name, :restaurant, :menu_basis, :package_weight_grams, *Item::NUTRIENTS, *Item::PORTION_NUTRIENTS)
     end
   end
 
@@ -29,11 +33,14 @@ class Menus::Combination
 
     amounts = selections.map do |choice|
       part = parts.fetch(choice.fetch(:item_id))
-      unit = part.weighed_menu? ? :grams : :portions
+      basis = Nutrition::Calculate.for(source: part)
+      measured = choice[:grams] && assortment? && part.portion_menu? && part.package_weight_grams
+      basis[:weight] = part.package_weight_grams if measured
+      unit = part.weighed_menu? || measured ? :grams : :portions
       amount = choice[unit]
       raise ActionController::ParameterMissing, unit unless amount
 
-      values = Nutrition::Calculate.portion(Nutrition::Calculate.for(source: part), amount)
+      values = Nutrition::Calculate.portion(basis, amount)
       { item_id: part.id, name: part.name, unit => amount.to_f, nutrition: values }
     end
     totals = Nutrition::Calculate::NUTRIENTS.index_with do |key|

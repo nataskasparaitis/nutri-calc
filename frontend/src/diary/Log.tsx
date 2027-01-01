@@ -71,6 +71,7 @@ export function Log({ food, batch }: Source) {
     ? null
     : portion(edits.current, food, batch ? "recipe_id" : "item_id")
   const choices = !batch ? food.menu_choices : undefined
+  const assortment = !batch && food.menu_assortment
   const [parts, setParts] = useState([emptyPart])
   const meal = choices && result ? combination(choices, parts, result.quantity) : null
   const incomplete = !!choices && !meal
@@ -132,12 +133,14 @@ export function Log({ food, batch }: Source) {
             setDirty(true)
           }}
           serving={food}
+          hideAmount={assortment}
         >
           {edits.fields}
         </PortionFields>
         {choices && (
           <Combo
             choices={choices}
+            assortment={assortment}
             rows={parts}
             change={(next) => {
               setParts(next)
@@ -157,7 +160,7 @@ export function Log({ food, batch }: Source) {
           <h2 aria-live="polite">
             {initial.unit === "portions" ? (
               (meal ? "Estimate · " : "") +
-              menuQuantity(result.quantity) +
+              (assortment ? "Selected items" : menuQuantity(result.quantity)) +
               (draft.meal ? " · " + mealName(draft.meal) : "")
             ) : reference ? (
               "Nutrition per 100 g"

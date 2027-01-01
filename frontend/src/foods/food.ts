@@ -22,6 +22,7 @@ export type Food = Label &
     restaurant?: string
     menu_url?: string
     menu_choices?: Food[]
+    menu_assortment?: boolean
     menu_basis?: "grams"
     menu_note?: string
     menu_estimate?: boolean
