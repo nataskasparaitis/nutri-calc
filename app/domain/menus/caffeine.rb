@@ -36,7 +36,7 @@ class Menus::Caffeine < Menus::Source
   def serving_weight(detail)
     weights = detail.css("p").filter_map do |paragraph|
       text = paragraph.text.squish
-      number(text[/\b(?:Porcijos dydis(?:\s*\/\s*portion size)?|Grynasis kiekis|Grynas (?:kiekis|svoris)):\s*([\d.,]+)\s*g\.?\z/i, 1])
+      number(text[/\b(?:Porcijos dydis(?: kavinėje)?(?:\s*\/\s*portion size(?: in a cafe)?)?|Grynasis kiekis|Grynas (?:kiekis|svoris)):\s*([\d.,]+)\s*g\.?\z/i, 1])
     end.uniq
     weights.first if weights.one?
   end

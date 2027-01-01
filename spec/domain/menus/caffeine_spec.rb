@@ -57,6 +57,13 @@ RSpec.describe Menus::Caffeine do
     expect(source.read).to be_empty
   end
 
+  it "keeps the cafe portion on the bilingual cheesecake label" do
+    food = '<h4>Pyragas</h4><h5>100 g</h5><p>Porcijos dydis kavinėje / portion size in a cafe: 170 g.</p>'
+    food += '<div class="modal_food_row"><span>Energinė vertė</span><span class="food_table_right">345 kcal</span></div>'
+    stub_menu(food, "")
+    expect(source.read.first).to include(package_weight_grams: 170, calories_per_portion: 586.5)
+  end
+
   it "rejects conflicting quantities" do
     stub_menu("<h4>Bun</h4><h5>100 g</h5><p>Grynasis kiekis: 120g.</p><p>Grynas svoris: 80 g</p>", "")
     expect(source.read.first[:package_weight_grams]).to be_nil

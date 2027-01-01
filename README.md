@@ -67,6 +67,7 @@ Editing the meal count scales that snapshot.
 Fresh Post renders its menu after location selection. From `frontend/`, run
 `npm ci` and `npx playwright install chromium` before using its importer on the
 host. A clean browser reads the public menus, keeping one row per product ID.
+Links open the location picker because availability varies by shop.
 No sign-in or purchase is involved.
 
 #### Import a Lithuanian menu
