@@ -64,6 +64,11 @@ and `menu_components`, an array of up to 16 distinct choices, each with
 selected components, preserves unknowns and freezes the result on the entry.
 Editing the meal count scales that snapshot.
 
+Fresh Post renders its menu after location selection. From `frontend/`, run
+`npm ci` and `npx playwright install chromium` before using its importer on the
+host. A clean browser reads the public menus, keeping one row per product ID.
+No sign-in or purchase is involved.
+
 #### Import a Lithuanian menu
 
 Run `bin/rails "menus:import[hesburger]"` to preview a refresh. Set `APPLY=1`
@@ -87,6 +92,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `sushi_grill` | [Sushi & Grill Ringaudai](https://sushiandgrillringaudai.lt/meniu/) |
 | `picomatas` | [Picomatas](https://www.picomatas.lt/) |
 | `dodo` | [Dodo Pizza (Vilnius, Antakalnio)](https://new-food.bolt.eu/lt-lt/9-vilnius/restaurant/129965-dodo-pizza-antakalnio-g) |
+| `fresh_post` | [Fresh Post](https://freshpost.lt/) |
 
 Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
 Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
