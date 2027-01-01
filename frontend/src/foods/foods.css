@@ -566,6 +566,12 @@ dialog video {
   align-items: end;
   gap: 0.5rem;
 }
+.combo-part.with-measure {
+  grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+}
+.combo-part.with-measure > label:first-child {
+  grid-column: 1 / -1;
+}
 .combo-part > * {
   min-width: 0;
 }

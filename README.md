@@ -110,6 +110,12 @@ An item can have a photo and a source link even when the restaurant omits its
 nutrition or portion size. The note explains missing values. Reference figures
 per 100 g stay separate from the totals for one order.
 
+For mixed boxes without a single label, select the matching foods from the same
+menu and enter just the amounts you ate. A portion with a published weight can
+also be measured in grams. For combined meals, enter the contents of one meal
+and the number of portions. The diary saves the estimated breakdown and keeps
+any missing nutrient unknown.
+
 ### Favorites and sorting
 
 Food lists and item details include `favorite_count`, the total number of people

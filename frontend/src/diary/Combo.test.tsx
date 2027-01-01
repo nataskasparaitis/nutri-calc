@@ -28,3 +28,10 @@ it("sums selected parts before scaling the meal, keeping missing nutrients unkno
   expect(combination(options, [emptyPart], 1)).toBeNull()
   expect(combination(options, [{ id: 2, amount: "" }], 1)).toBeNull()
 })
+it("scales a weighed share of a labelled portion without assuming a piece weight", () => {
+  const part = { id: 1, amount: "20", weighed: true }
+  expect(combination(options, [part], 1)).toBeNull()
+  const meal = combination([{ ...options[0], package_weight_grams: 80 } as Food], [part], 1)
+  expect(meal?.values).toMatchObject({ calories: 125, protein: 5, salt: 0 })
+  expect(meal?.components).toEqual([{ item_id: 1, grams: 20 }])
+})

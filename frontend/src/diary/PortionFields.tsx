@@ -9,11 +9,13 @@ export function PortionFields({
   draft,
   update,
   children,
+  hideAmount,
   ...options
 }: AmountOptions & {
   draft: Draft
   update: (value: Draft) => void
   children?: ReactNode
+  hideAmount?: boolean
 }) {
   const { editing } = options
   const [showDate, setShowDate] = useState(false)
@@ -59,11 +61,13 @@ export function PortionFields({
             </Button>
           ))}
       </div>
-      <AmountFields
-        {...options}
-        draft={draft}
-        update={(amount) => update({ ...draft, ...amount })}
-      />
+      {!hideAmount && (
+        <AmountFields
+          {...options}
+          draft={draft}
+          update={(amount) => update({ ...draft, ...amount })}
+        />
+      )}
       {children}
     </>
   )

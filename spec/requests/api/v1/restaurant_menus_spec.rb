@@ -163,6 +163,25 @@ RSpec.describe "Restaurant menus" do
       expect(copy.nutrition["calories"]).to eq(313)
     end
 
+    it "accepts a measured share of a known portion only for an assortment" do
+      combo.update!(nutrition_source: { "configurable" => true, "assortment" => true })
+      sign_in_as(user)
+      data = { item_id: combo.id, portions: 1, eaten_on: day, menu_components: [ { item_id: burger.id, grams: 30 } ] }
+      post diary, params: data, as: :json
+      expect(response).to have_http_status(:bad_request)
+      burger.update!(package_weight_grams: 120)
+      get "#{catalog}/#{combo.id}"
+      expect(json.dig("item", "menu_assortment")).to be(true)
+      expect(json.dig("item", "menu_choices").sole["package_weight_grams"]).to eq(120)
+
+      post diary, params: data, as: :json
+      expect(json.dig("food_log_entry", "menu_components").sole).to include("grams" => 30)
+      expect(json.dig("food_log_entry", "nutrition")).to include("calories" => 139, "salt" => 0.6)
+      combo.update!(nutrition_source: { "configurable" => true })
+      post diary, params: data, as: :json
+      expect(response).to have_http_status(:bad_request)
+    end
+
     it "rejects forged components, duplicates, empty meals and incompatible units" do
       sign_in_as(user)
       other = create(:item)
