@@ -5,7 +5,8 @@ namespace :menus do
   task :import, [ :source ] => :environment do |_, args|
     sources = {
       "hesburger" => Menus::Hesburger,
-      "burger_king" => Menus::BurgerKing
+      "burger_king" => Menus::BurgerKing,
+      "kfc" => Menus::Kfc
     }
     source = sources.fetch(args[:source]) { abort "Choose one of #{sources.keys.join(', ')}" }
     puts JSON.pretty_generate(Menus::Import.new(source.new, apply: ENV["APPLY"] == "1").call)
