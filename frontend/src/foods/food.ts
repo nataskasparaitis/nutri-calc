@@ -1,7 +1,7 @@
 import type { ServingSource } from "./servings"
 import type { Pack } from "../prices/format"
 import type { Nutrient, Nutrition } from "../diary/model"
-import { keys } from "../diary/model"
+import { keys, missing } from "../diary/model"
 export type Label = Record<`${Nutrient}_per_100g`, number | null>
 type VolumeLabel = Partial<Record<`${Nutrient}_per_100ml`, number | null>>
 export function labelUnit(food: VolumeLabel & Partial<Label> & Pack & ServingSource) {
@@ -46,6 +46,14 @@ export function labelValues(food: Food): Nutrition {
   return Object.fromEntries(
     keys.map((key) => [key, food[`${key}_per_portion`] ?? null]),
   ) as Nutrition
+}
+export function menuQuality(food: Food) {
+  const values = labelValues(food)
+  if (keys.every((key) => values[key] == null)) return ""
+  const gaps = missing(values)
+  return [food.menu_estimate && "Estimated nutrition", gaps && "Missing " + gaps]
+    .filter(Boolean)
+    .join(" · ")
 }
 export function foodNutrition(food: Food, quantity: number): Nutrition {
   const values = labelValues(food)

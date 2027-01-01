@@ -93,6 +93,26 @@ RSpec.describe "Restaurant menus" do
     expect(user.food_log_entries.sole.nutrition_snapshot["estimated"]).to be(true)
   end
 
+  it "keeps partial publisher estimates separate from measured diary repairs" do
+    burger.update!(salt_per_portion: nil)
+    earlier = user.food_log_entries.create!(item: burger, portions: 1, eaten_on: day)
+    burger.update!(nutrition_source: { "estimated" => true }, salt_per_portion: 1.2)
+    Nutrition::DiaryRepair.for_item(burger.id)
+    expect(earlier.reload.nutrition["salt"]).to be_nil
+    burger.update!(salt_per_portion: nil)
+    sign_in_as(user)
+    post diary, params: { item_id: burger.id, portions: 1, eaten_on: day }, as: :json
+    entry = json.fetch("food_log_entry")
+    expect(entry).to include("estimated" => true)
+    expect(entry.fetch("item")).to include("menu_estimate" => true)
+    patch "#{diary}/#{entry.fetch("id")}", params: { portions: 0.5 }, as: :json
+    expect(json["food_log_entry"]).to include("estimated" => true, "nutrition" => include("salt" => nil, "calories" => 278))
+    post "#{diary}/#{entry.fetch("id")}/duplicate", params: { to: "2027-01-03" }, headers: { "Idempotency-Key" => "estimate" }, as: :json
+    copy = user.food_log_entries.find(json.fetch("entry_ids").sole)
+    expect(copy.nutrition_snapshot["estimated"]).to be(true)
+    expect(copy.nutrition["salt"]).to be_nil
+  end
+
   it "weighs a reference-only dish without applying per-100 g nutrients to old orders" do
     dish = Item.create!(category: "restaurants", restaurant: "Cafe", name: "Wrap")
     old = user.food_log_entries.create!(item: dish, portions: 1, eaten_on: day)

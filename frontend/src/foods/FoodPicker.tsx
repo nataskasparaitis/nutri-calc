@@ -18,7 +18,7 @@ import { pack } from "../prices/format"
 import { displayName } from "./displayName"
 import { DetailFavorite } from "./Favorites"
 import { FoodPhoto } from "./FoodPhoto"
-import { type Food } from "./food"
+import { menuQuality, type Food } from "./food"
 import { NutritionLabel } from "./Preview"
 import { EstimateSource } from "./EstimateSource"
 import { SearchList } from "./SearchList"
@@ -49,6 +49,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
   const managing = action === "manage"
   const picking = origin?.kind === "recipe" && origin.picker
   const size = pack(food, "")
+  const quality = food.restaurant && menuQuality(food)
   return (
     <div className={"card stack selected-food" + (logging ? " is-logging" : "")}>
       <div className="product-heading">
@@ -75,6 +76,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
           ) : (
             food.restaurant
           )}
+          {quality && <p className="missing">{quality}</p>}
           {food.menu_note && <p>{food.menu_note}</p>}
         </div>
       )}

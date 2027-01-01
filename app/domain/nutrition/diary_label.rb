@@ -29,7 +29,7 @@ class Nutrition::DiaryLabel
   end
 
   def fill(item)
-    return 0 unless item && item.volume_label? == @volume
+    return 0 unless item && !item.estimated_menu? && item.volume_label? == @volume
 
     # A missing order weight cannot be recovered from a per-100 g panel.
     return 0 if item.restaurant? && @row["weight"].to_d != (item.portion_menu? ? 1 : 100)

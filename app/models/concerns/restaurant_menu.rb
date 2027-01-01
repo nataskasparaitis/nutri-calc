@@ -21,7 +21,7 @@ module RestaurantMenu
   end
 
   def estimated_menu?
-    restaurant? && nutrition_source&.key?("components")
+    restaurant? && (nutrition_source&.key?("components") || nutrition_source&.fetch("estimated", false))
   end
 
   private

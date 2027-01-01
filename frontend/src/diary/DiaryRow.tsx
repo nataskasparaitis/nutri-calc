@@ -60,7 +60,10 @@ export function DiaryRow({ entry, remove, begin, dragging, busy, suppressClick }
         <div>
           <strong>{name}</strong>
           <br />
-          <small>{portionLabel(entry)}</small>
+          <small>
+            {portionLabel(entry)}
+            {entry.estimated && " · Estimated nutrition"}
+          </small>
           {gaps && <small className="missing">Missing {gaps}</small>}
         </div>
         <span className="log-energy">{amount(entry.nutrition?.calories, "kcal")}</span>

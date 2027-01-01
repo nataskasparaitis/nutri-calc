@@ -2,7 +2,7 @@ import { it, expect } from "vitest"
 import { foodFilters, foodParams } from "./filters"
 import { foodAmount } from "../diary/portion"
 import { attributes } from "./attributes"
-import { foodNutrition, type Food } from "./food"
+import { menuQuality, foodNutrition, type Food } from "./food"
 import { foodSummary } from "./displayName"
 
 it("keeps a restaurant through search and pagination and clears it outside Restaurants", () => {
@@ -29,6 +29,20 @@ it("keeps weighed menu labels in grams from the editor to the diary", () => {
   expect(foodAmount(food).unit).toBe("grams")
   expect(foodSummary(food)).toBe("218 kcal per 100 g")
   expect(foodNutrition(food, 150)).toMatchObject({ calories: 327, salt: null })
+})
+
+it("calls out missing nutrients without treating zero as missing", () => {
+  const food = {
+    restaurant: "Cafe",
+    menu_estimate: true,
+    calories_per_portion: 120,
+    protein_per_portion: 0,
+    carbohydrate_per_portion: 30,
+    fat_per_portion: 0,
+  } as Food
+  expect(menuQuality(food)).toBe("Estimated nutrition · Missing Salt")
+  expect(menuQuality({ ...food, menu_estimate: false, salt_per_portion: 0 })).toBe("")
+  expect(menuQuality({ restaurant: "Cafe" } as Food)).toBe("")
 })
 
 it("accepts a large meal and retains missing nutrients when scaling small portions", () => {
