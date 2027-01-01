@@ -20,7 +20,7 @@ class Api::V1::ItemsController < ApplicationController
     item = Item.active.find(params.expect(:id))
     units = %i[grams millilitres portions].select { |key| params.key?(key) }
     measure = units.first
-    raise ActionController::ParameterMissing, :amount unless units.one? && item.restaurant? == (measure == :portions)
+    raise ActionController::ParameterMissing, :amount unless units.one? && item.portion_menu? == (measure == :portions)
     if measure == :millilitres && !item.volume_label?
       raise ActionController::ParameterMissing, :millilitres
     end

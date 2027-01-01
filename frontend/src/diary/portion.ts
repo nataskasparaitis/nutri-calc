@@ -1,5 +1,5 @@
 import { servingQuantity, type ServingSource } from "../foods/servings"
-import { labelUnit, positive, type Food } from "../foods/food"
+import { labelUnit, portionMenu, positive, type Food } from "../foods/food"
 import { meals, type Meal } from "./model"
 import { isDay } from "./date"
 export type AmountDraft = {
@@ -12,7 +12,7 @@ export type AmountDraft = {
 export type Draft = AmountDraft & { date: string; meal: string }
 export const defaultAmount = "100"
 export function foodAmount(food: Food) {
-  if (food.restaurant) return { unit: "portions", quantity: "1", pack: null } as const
+  if (portionMenu(food)) return { unit: "portions", quantity: "1", pack: null } as const
   const volume = labelUnit(food) === "ml"
   const pack = positive(String(volume ? food.package_volume_ml : food.package_weight_grams))
   return {

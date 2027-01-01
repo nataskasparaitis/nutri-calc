@@ -93,6 +93,27 @@ RSpec.describe "Restaurant menus" do
     expect(user.food_log_entries.sole.nutrition_snapshot["estimated"]).to be(true)
   end
 
+  it "weighs a reference-only dish without applying per-100 g nutrients to old orders" do
+    dish = Item.create!(category: "restaurants", restaurant: "Cafe", name: "Wrap")
+    old = user.food_log_entries.create!(item: dish, portions: 1, eaten_on: day)
+    dish.update!(nutrition_source: { "unit" => "g" }, calories_per_100g: 218, protein_per_100g: 10)
+    Nutrition::DiaryRepair.for_item(dish.id)
+    expect(old.reload.nutrition["calories"]).to be_nil
+    get "#{catalog}/#{dish.id}"
+    expect(json["item"]).to include("menu_basis" => "grams", "calories_per_100g" => 218)
+    get "#{catalog}/#{dish.id}/nutrition", params: { grams: 150 }
+    expect(json["nutrition"]).to include("calories" => 327, "salt" => nil)
+    sign_in_as(user)
+    post diary, params: { item_id: dish.id, portions: 1, eaten_on: day }, as: :json
+    expect(response).to have_http_status(:bad_request)
+    post diary, params: { item_id: dish.id, grams: 150, eaten_on: day }, as: :json
+    expect(json.dig("food_log_entry", "nutrition", "protein")).to eq(15)
+    sign_in_as(admin)
+    patch "#{catalog}/#{dish.id}", params: { calories_per_100g: 222 }, as: :json
+    expect(dish.reload).to be_weighed_menu
+    expect(dish).to be_protected_label
+  end
+
   it "rejects ambiguous amounts and prevents use as a weighed product" do
     get "#{catalog}/#{create(:item).id}/nutrition", params: { millilitres: 100 }
     expect(response).to have_http_status(:bad_request)

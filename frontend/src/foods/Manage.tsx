@@ -20,6 +20,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
     !food && state?.owner === user.id ? state.draft : undefined
   const [category, setCategory] = useState(food?.category ?? "")
   const menu = category === "restaurants"
+  const weighed = menu && food?.menu_basis === "grams"
   const [unit, setUnit] = useState<"ml" | "g">(labelUnit(food ?? draft ?? {}))
   const [photo, setPhoto] = useState(food?.image_url ?? draft?.image_url)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -141,10 +142,11 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
       )}
       {menu && (
         <>
-          <h2>Nutrition per portion</h2>
+          {weighed && <input type="hidden" name="label_unit" value="g" />}
+          <h2>Nutrition per {weighed ? "100 g" : "portion"}</h2>
           <p className="small muted">
-            Enter the values for one menu item. Include its size in the name and leave unpublished
-            values blank.
+            Enter the values for {weighed ? "100 g" : "one menu item"}. Include its size in the name
+            and leave unpublished values blank.
           </p>
         </>
       )}
@@ -155,7 +157,7 @@ export function FoodEditor({ food, go }: { food?: Food; go: Go }) {
             placeholder="Unknown"
             label={names[k] + (k === "calories" ? " (kcal)" : " (g)")}
             inputMode="decimal"
-            {...props(menu ? `${k}_per_portion` : `${k}_per_100${unit}`)}
+            {...props(menu && !weighed ? `${k}_per_portion` : `${k}_per_100${unit}`)}
           />
         ))}
       </div>

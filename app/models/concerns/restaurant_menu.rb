@@ -12,6 +12,14 @@ module RestaurantMenu
     validate :consistent_menu_label
   end
 
+  def weighed_menu?
+    restaurant? && nutrition_source&.fetch("unit", nil) == "g"
+  end
+
+  def portion_menu?
+    restaurant? && !weighed_menu?
+  end
+
   def estimated_menu?
     restaurant? && nutrition_source&.key?("components")
   end
@@ -23,8 +31,9 @@ module RestaurantMenu
       errors.add(:category, "Create a separate item to change between portions and measured food")
     end
     if category == "restaurants"
-      if slice(*Item::LABEL_FIELDS).compact.any? || serving_name?
-        errors.add(:base, "Menu items use nutrition per portion")
+      forbidden = weighed_menu? ? Item::VOLUME_NUTRIENTS + PORTION_NUTRIENTS : Item::LABEL_FIELDS
+      if slice(*forbidden).compact.any? || serving_name?
+        errors.add(:base, "Use the menu item’s published unit")
       end
     elsif restaurant? || slice(*PORTION_NUTRIENTS).compact.any?
       errors.add(:category, "Choose Restaurants to enter a menu portion")

@@ -38,6 +38,7 @@ type CardDetails = Pack &
   Pick<
     Food,
     | "restaurant"
+    | "menu_basis"
     | "menu_estimate"
     | "calories_per_portion"
     | "calories_per_100ml"
@@ -51,7 +52,7 @@ type CardDetails = Pack &
 
 export function foodSummary(food: CardDetails) {
   const size = formatPack(food, "")
-  if (food.restaurant)
+  if (food.restaurant && food.menu_basis !== "grams")
     return [
       size,
       food.menu_estimate && "Estimated",
@@ -70,7 +71,9 @@ export function foodSummary(food: CardDetails) {
     : food.serving_name && quantity
       ? food.serving_name + " (" + amount(quantity, food.serving_millilitres ? "ml" : "g") + ")"
       : null
-  return [size, food.nutrition_estimate && "Estimated", energy, serving].filter(Boolean).join(" · ")
+  return [size, (food.nutrition_estimate || food.menu_estimate) && "Estimated", energy, serving]
+    .filter(Boolean)
+    .join(" · ")
 }
 
 const counts = new Intl.NumberFormat("en-GB")

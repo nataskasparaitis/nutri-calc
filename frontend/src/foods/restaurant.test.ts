@@ -1,5 +1,6 @@
 import { it, expect } from "vitest"
 import { foodFilters, foodParams } from "./filters"
+import { foodAmount } from "../diary/portion"
 import { attributes } from "./attributes"
 import { foodNutrition, type Food } from "./food"
 import { foodSummary } from "./displayName"
@@ -15,6 +16,19 @@ it("keeps a restaurant through search and pagination and clears it outside Resta
   expect(
     foodFilters(new URLSearchParams("category=bakery&restaurant=Other")).restaurant,
   ).toBeUndefined()
+})
+
+it("keeps weighed menu labels in grams from the editor to the diary", () => {
+  const form = new FormData()
+  form.set("name", "Wrap")
+  form.set("restaurant", "Cafe")
+  form.set("category", "restaurants")
+  form.set("label_unit", "g")
+  form.set("calories_per_100g", "218")
+  const food = { ...attributes(form).fields, menu_basis: "grams" } as unknown as Food
+  expect(foodAmount(food).unit).toBe("grams")
+  expect(foodSummary(food)).toBe("218 kcal per 100 g")
+  expect(foodNutrition(food, 150)).toMatchObject({ calories: 327, salt: null })
 })
 
 it("accepts a large meal and retains missing nutrients when scaling small portions", () => {

@@ -49,6 +49,10 @@ diary edits, copies and reports all use this unit. Saved entries retain the orig
 portion label. The app does not infer a weight from restaurant nutrition. Pickers
 that require grocery items use `groceries_only=true` to exclude these menu entries.
 
+Imported restaurants with only a measured label return `menu_basis: "grams"`.
+Send `grams` for these dishes. Their values are per 100 g and never represent a
+whole order. Saved order snapshots keep their original units.
+
 #### Import a Lithuanian menu
 
 Run `bin/rails "menus:import[hesburger]"` to preview a refresh. Set `APPLY=1`

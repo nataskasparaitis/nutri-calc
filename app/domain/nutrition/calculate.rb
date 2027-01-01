@@ -12,7 +12,7 @@ class Nutrition::Calculate
   end
 
   def run
-    if source.is_a?(Item) && source.restaurant?
+    if source.is_a?(Item) && source.portion_menu?
       return { weight: 1, totals: NUTRIENTS.index_with { |name| source.public_send("#{name}_per_portion") } }
     end
 

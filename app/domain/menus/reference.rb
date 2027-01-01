@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Menus::Reference
-  # The publisher provides a per-100 label, but the diary logs an order.
+  # Scale to an order only when the publisher supplies a matching weight.
   def from_reference(name, url, nutrients, image:, grams:, energy: nil)
     nutrients = nutrients.to_h do |field, value|
       limit = field == :calories_per_portion ? Item::MAX_CALORIES_PER_100G : 100
@@ -14,11 +14,15 @@ module Menus::Reference
       note ||= energy_warning(energy, nutrients) if energy
       return portion(name, url, scaled, image: image, grams: grams, note: note)
     end
-    return portion(name, url, {}, image: image, note: "The menu omits a portion weight and some reference values.") if incomplete
+    if nutrients.values.compact.empty?
+      return portion(name, url, {}, image: image, note: "The menu omits a portion weight and the nutrition panel.")
+    end
 
-    kcal, protein, carbs, fat, salt = nutrients.values_at(*Item::PORTION_NUTRIENTS).map(&:to_f)
-    note = "No portion weight published. Per 100 g: #{kcal} kcal, #{protein} g protein, #{carbs} g carbs, #{fat} g fat, #{salt} g salt."
-    portion(name, url, {}, image: image, note: note)
+    panel = nutrients.transform_keys { |key| key.to_s.sub("_per_portion", "_per_100g").to_sym }
+    note = "Weigh your portion in grams. The menu does not list a serving weight."
+    row = portion(name, url, panel, image: image, note: note)
+    row[:nutrition_source]["unit"] = "g" if row
+    row
   end
 
   private

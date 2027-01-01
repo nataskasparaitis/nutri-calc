@@ -54,7 +54,9 @@ class FoodLogEntry < ApplicationRecord
   private
 
   def restaurant_portion
-    if portions.present? != item&.restaurant.present? || (portions && (grams || millilitres || batch_fraction))
+    return if new_record? && nutrition_snapshot? # Duplicating a saved entry retains its original unit.
+
+    if portions.present? != !!item&.portion_menu? || (portions && (grams || millilitres || batch_fraction))
       errors.add(:portions, "Choose portions for restaurant items only")
     end
   end

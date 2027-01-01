@@ -29,7 +29,7 @@ RSpec.describe Menus::Caffeine do
     expect(source.read).to contain_exactly(
       include(name: "Caffeine · Pita", calories_per_portion: 666.4, salt_per_portion: 3.64,
         image_url: "https://caffeine.lt/wp-content/uploads/a.jpg"),
-      include(name: "Caffeine · Latte", menu_url: "#{described_class::COFFEE}#latte", menu_note: /Per 100 g: 238/))
+      include(name: "Caffeine · Latte", menu_url: "#{described_class::COFFEE}#latte", calories_per_100g: 238, menu_note: /Weigh/))
   end
 
   it "keeps known nutrients when salt is blank and escapes Unicode photo paths" do
@@ -50,6 +50,11 @@ RSpec.describe Menus::Caffeine do
     end
     stub_menu(food, "")
     expect(source.read.first).to include(package_weight_grams: 210, calories_per_portion: 499.8, menu_note: /Check this label/)
+  end
+
+  it "skips a reference label with no food name" do
+    stub_menu('<h5>100 g</h5><div class="modal_food_row"><span>Baltymai</span><span class="food_table_right">7 g</span></div>', "")
+    expect(source.read).to be_empty
   end
 
   it "rejects conflicting quantities" do

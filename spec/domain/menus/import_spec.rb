@@ -38,6 +38,12 @@ RSpec.describe Menus::Import do
     expect(source.skipped.first[:url]).to eq(url)
   end
 
+  it "keeps the previous weighed panel if an import loses its reference" do
+    item = Item.create!(row.except(*Item::PORTION_NUTRIENTS).merge(nutrition_source: { "unit" => "g" }, calories_per_100g: 140))
+    expect(publish).to eq(protected: 1)
+    expect(item.reload.calories_per_100g).to eq(140)
+  end
+
   it "fails on an empty menu" do
     allow(source).to receive(:read).and_return([])
     expect { publish }.to raise_error("No usable menu items found")

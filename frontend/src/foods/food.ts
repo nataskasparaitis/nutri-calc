@@ -21,6 +21,7 @@ export type Food = Label &
     category?: string
     restaurant?: string
     menu_url?: string
+    menu_basis?: "grams"
     menu_note?: string
     menu_estimate?: boolean
     favorite_count?: number
@@ -37,8 +38,11 @@ export function perHundred(food: Food): Nutrition {
     keys.map((key) => [key, food[`${key}_per_100${unit}`] ?? null]),
   ) as Nutrition
 }
+export function portionMenu(food: Food) {
+  return !!food.restaurant && food.menu_basis !== "grams"
+}
 export function labelValues(food: Food): Nutrition {
-  if (!food.restaurant) return perHundred(food)
+  if (!portionMenu(food)) return perHundred(food)
   return Object.fromEntries(
     keys.map((key) => [key, food[`${key}_per_portion`] ?? null]),
   ) as Nutrition
@@ -52,7 +56,7 @@ export function foodNutrition(food: Food, quantity: number): Nutrition {
     const value = values[key]
     if (value != null)
       values[key] =
-        Math.round((Math.round(value * 100) * hundredths) / (food.restaurant ? 100 : 10000)) / 100
+        Math.round((Math.round(value * 100) * hundredths) / (portionMenu(food) ? 100 : 10000)) / 100
   }
   return values
 }

@@ -26,7 +26,9 @@ class Items::Serialize
 
   def nutrients
     if item.restaurant?
-      panel = Item::PORTION_NUTRIENTS.index_with { |field| item[field]&.to_f }
+      keys = item.weighed_menu? ? Item::NUTRIENTS : Item::PORTION_NUTRIENTS
+      panel = keys.index_with { |field| item[field]&.to_f }
+      panel[:menu_basis] = "grams" if item.weighed_menu?
       panel[:menu_estimate] = true if item.estimated_menu?
       return panel
     end
