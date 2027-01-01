@@ -81,6 +81,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `caffeine` | [Caffeine](https://caffeine.lt/produktu-sudetys/) |
 | `crustum` | [Crustum](https://www.crustum.lt/gaminiai?id=1) |
 | `subway` | [Subway](https://mysubway.lt/menu) |
+| `ali` | [ALI šokoladinė](https://alisokoladine.lt/collections/all) |
 
 Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
 Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
