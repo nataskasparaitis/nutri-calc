@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+module Menus::Reference
+  # The publisher provides a per-100 label, but the diary logs an order.
+  def from_reference(name, url, nutrients, image:, grams:)
+    incomplete = nutrients.values.any?(&:nil?)
+    if grams&.positive?
+      scaled = nutrients.transform_values { |value| (value * grams / 100).round(2) if value }
+      note = "The published nutrition panel is incomplete. Missing values are unknown." if incomplete
+      return portion(name, url, scaled, image: image, grams: grams, note: note)
+    end
+    return portion(name, url, {}, image: image, note: "The menu omits a portion weight and some reference values.") if incomplete
+
+    kcal, protein, carbs, fat, salt = nutrients.values_at(*Item::PORTION_NUTRIENTS).map(&:to_f)
+    note = "No portion weight published. Per 100 g: #{kcal} kcal, #{protein} g protein, #{carbs} g carbs, #{fat} g fat, #{salt} g salt."
+    portion(name, url, {}, image: image, note: note)
+  end
+end
