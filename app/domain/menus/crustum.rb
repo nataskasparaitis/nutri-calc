@@ -31,7 +31,7 @@ class Menus::Crustum < Menus::Source
     photo = detail.at_css('.inner-hero img[src^="https://www.crustum.lt/"]')&.[]("src")
     image = URI::DEFAULT_PARSER.escape(photo, /[^\x21-\x7e]/) if photo
     text = detail.css(".inner-hero__paragraph").text.squish
-    quantity = text[/\bsvoris\s*[-:]?\s*(\d+(?:[.,]\d+)?\s*k?g)\b/i, 1]
+    quantity = text[/\b(?:svoris|pakuotėje|pakuotės kaina)\s*[-:]?\s*(\d+(?:[.,]\d+)?\s*k?g)\b/i, 1]
     grams = Retail::Quantity.parse(quantity)[:package_weight_grams]
     panel = detail.css(".ingredients").find { |node| node.css("h3").text.match?(/100\s*g\b/i) }
     return portion(name, url, {}, image: image, grams: grams, note: "No nutrition panel published by Crustum.") unless panel

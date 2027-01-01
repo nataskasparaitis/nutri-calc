@@ -44,7 +44,7 @@ RSpec.describe Menus::Crustum do
       </div>
     HTML
     expect(client).to receive(:get).with(links[0]).once.and_return(Nokogiri::HTML(cake))
-    allow(client).to receive(:get).with(links[1]).and_return(Nokogiri::HTML(cake.sub("0,73 kg", "110 g").sub("Cake", "Bun")))
+    allow(client).to receive(:get).with(links[1]).and_return(Nokogiri::HTML(cake.sub("Gaminio svoris 0,73 kg", "Pakuotėje 110 g").sub("Cake", "Bun")))
     allow(client).to receive(:get).with(links[2]).and_return(Nokogiri::HTML('<h1 class="inner-hero__title">Coffee</h1>'))
     allow(client).to receive(:get).with(links[3]).and_return(Nokogiri::HTML(cake.sub("Cake", "DOVANĖLIŲ RINKINIAI")))
     allow(client).to receive(:get).with(links[4]).and_return(Nokogiri::HTML(cake.sub("0,73 kg", "~2,2 kg").sub("Cake", "Pie")))

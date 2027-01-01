@@ -43,6 +43,20 @@ RSpec.describe Menus::Caffeine do
       include(image_url: "https://caffeine.lt/wp-content/uploads/%C4%97.jpg", menu_note: /omits/))
   end
 
+  it "reads net quantities in separate paragraphs and warns about conflicting energy" do
+    food = '<h4>Pita</h4><h5>100 g</h5><p>Grynas kiekis: 210g</p><p>Gamintojas</p>'
+    values.merge("Energinė vertė" => "610 kJ / 238 kcal").each do |label, value|
+      food += %(<div class="modal_food_row"><span>#{label}</span><span class="food_table_right">#{value}</span></div>)
+    end
+    stub_menu(food, "")
+    expect(source.read.first).to include(package_weight_grams: 210, calories_per_portion: 499.8, menu_note: /Check this label/)
+  end
+
+  it "rejects conflicting quantities" do
+    stub_menu("<h4>Bun</h4><h5>100 g</h5><p>Grynasis kiekis: 120g.</p><p>Grynas svoris: 80 g</p>", "")
+    expect(source.read.first[:package_weight_grams]).to be_nil
+  end
+
   it "reports missing labels and unexpected units" do
     stub_menu("<h4>Test</h4>", '<div class="coffee_modal" id="a"><h5>100 ml</h5></div>
       <div class="coffee_modal" id="b"><h5>100 g</h5></div>')
