@@ -31,6 +31,11 @@ class Menus::Kfc < Menus::Source
         row[:nutrition_source]["label_url"] = source
         return [ row ]
       end
+      if headings.any? || title.to_s.match?(/kompleksas|kibirėlis/i)
+        row = portion(title, url, {}, image: image, note: "Choose the parts you ate to estimate this meal.")
+        row[:nutrition_source]["configurable"] = true if row
+        return [ row ]
+      end
       return [ portion(title, url, {}, image: image, note: "KFC does not list a complete nutrition panel for this order.") ]
     end
 

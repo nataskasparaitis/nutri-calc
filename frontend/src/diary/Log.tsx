@@ -3,7 +3,8 @@ import { Check, Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
-import { NutritionLabel, Preview } from "../foods/Preview"
+import { Combo, combination, emptyPart } from "./Combo"
+import { NutritionLabel, Preview, LabelValues } from "../foods/Preview"
 import { RecipeNutrition } from "./RecipeNutrition"
 import { useIngredientEdits } from "./IngredientFields"
 import { portionNutrition } from "./recipePortion"
@@ -69,6 +70,10 @@ export function Log({ food, batch }: Source) {
   const result = edits.invalid
     ? null
     : portion(edits.current, food, batch ? "recipe_id" : "item_id")
+  const choices = !batch ? food.menu_choices : undefined
+  const [parts, setParts] = useState([emptyPart])
+  const meal = choices && result ? combination(choices, parts, result.quantity) : null
+  const incomplete = !!choices && !meal
   const request = useWrite<{ food_log_entry: Entry }>(
     "users/" + user.id + "/food_log_entries",
     "POST",
@@ -99,7 +104,12 @@ export function Log({ food, batch }: Source) {
       className="stack portion-form"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!locked && result) request.mutate({ ...result.body, ...edits.adjusted?.body })
+        if (!locked && result && !incomplete)
+          request.mutate({
+            ...result.body,
+            ...edits.adjusted?.body,
+            menu_components: meal?.components,
+          })
       }}
     >
       <Unsaved
@@ -125,14 +135,30 @@ export function Log({ food, batch }: Source) {
         >
           {edits.fields}
         </PortionFields>
+        {choices && (
+          <Combo
+            choices={choices}
+            rows={parts}
+            change={(next) => {
+              setParts(next)
+              setDirty(true)
+            }}
+          />
+        )}
       </fieldset>
-      {!batch && (reference || !draft.quantity) ? (
+      {incomplete ? (
+        <p className="small muted" role="status">
+          Choose an item and enter its amount to see the meal estimate.
+        </p>
+      ) : !batch && (reference || !draft.quantity) ? (
         <NutritionLabel food={food} />
       ) : result ? (
         <>
           <h2 aria-live="polite">
             {initial.unit === "portions" ? (
-              menuQuantity(result.quantity) + (draft.meal ? " · " + mealName(draft.meal) : "")
+              (meal ? "Estimate · " : "") +
+              menuQuantity(result.quantity) +
+              (draft.meal ? " · " + mealName(draft.meal) : "")
             ) : reference ? (
               "Nutrition per 100 g"
             ) : (
@@ -160,6 +186,8 @@ export function Log({ food, batch }: Source) {
               batch={edits.preview?.batch ?? batch.batch}
               quantities={edits.preview?.quantities}
             />
+          ) : meal ? (
+            <LabelValues values={meal.values} />
           ) : (
             <Preview food={food} quantity={result.quantity} />
           )}
@@ -191,7 +219,7 @@ export function Log({ food, batch }: Source) {
         <Failure error={request.error} />
       )}
       {request.error?.uncertain && <CheckSave date={draft.date} reset={request.reset} />}
-      <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result}>
+      <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result || incomplete}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Save to diary"}
       </Button>
       {!batch && result && result.quantity !== (portionMenu(food) ? 1 : 100) && (

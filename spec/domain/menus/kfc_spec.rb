@@ -52,7 +52,9 @@ RSpec.describe Menus::Kfc do
   end
 
   it "does not add ranges or component calories as a meal total" do
-    expect(read([ "Energinė vertė (kcal)" ], labels: false).first[:menu_note]).to include("complete")
+    row = read([ "Energinė vertė (kcal)" ], labels: false).first
+    expect(row[:nutrition_source]).to include("configurable" => true)
+    expect(row[:calories_per_portion]).to be_nil
   end
 
   it "fills a sealed drink only when there is no KFC label" do
@@ -60,6 +62,16 @@ RSpec.describe Menus::Kfc do
     allow(client).to receive(:get).and_return(Nokogiri::HTML('<a href="/produktai/test/"></a>'), Nokogiri::HTML(html))
     expect(source.read.first).to include(calories_per_portion: 210, package_volume_ml: 500,
       nutrition_source: include("label_url" => /coca-cola/))
+  end
+
+  it "retains unknown single items without turning them into meals" do
+    expect(read([], labels: false).first[:menu_note]).to include("complete")
+  end
+
+  it "skips an unnamed combination" do
+    html = '<table class="ntable"><thead><tr><th></th><th>Energinė vertė (kcal)</th></tr></thead></table>'
+    allow(client).to receive(:get).and_return(Nokogiri::HTML('<a href="/produktai/test/"></a>'), Nokogiri::HTML(html))
+    expect(source.read).to be_empty
   end
 
   it "reports a missing product page" do

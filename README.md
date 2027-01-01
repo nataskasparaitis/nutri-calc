@@ -58,6 +58,12 @@ Lithuanian panels in `Menus::PackagedDrink` require an exact variant and volume.
 Recheck the linked sources when recipes change. Fountain drinks and ambiguous
 flavours do not use this fallback.
 
+KFC combination details include `menu_choices`. To log a meal, submit `portions`
+and `menu_components`, an array of up to 16 distinct choices, each with
+`item_id` and either `grams` or `portions` for one meal. The server sums the
+selected components, preserves unknowns and freezes the result on the entry.
+Editing the meal count scales that snapshot.
+
 #### Import a Lithuanian menu
 
 Run `bin/rails "menus:import[hesburger]"` to preview a refresh. Set `APPLY=1`

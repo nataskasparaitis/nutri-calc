@@ -85,7 +85,7 @@ function SelectedFood({ id, action, go }: { id: number; action?: string; go: Go 
         <Log food={food} />
       ) : (
         <>
-          <NutritionLabel food={food} />
+          {!food.menu_choices && <NutritionLabel food={food} />}
           {managing && <Manage food={food} go={go} />}
           {user && (
             <div className="product-actions">
