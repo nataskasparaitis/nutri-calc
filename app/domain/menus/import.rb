@@ -10,7 +10,8 @@ class Menus::Import
     rows = Retail::Client.with_session { @source.read }
     raise "No usable menu items found" if rows.empty?
 
-    counts = Item.transaction { rows.map { |row| publish(row) }.tally }
+    products = rows.map { |row| Menus::RetailMatch.fill(row) }
+    counts = Item.transaction { products.map { |row| publish(row) }.tally }
     { applied: @apply, counts: counts, skipped: @source.skipped }
   end
 

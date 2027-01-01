@@ -24,7 +24,10 @@ class Menus::BirzuDuona < Menus::Source
     weight = pack_weight(detail.css("main").text.squish)
     tables = detail.css(".composition-table")
     unless tables.one? && tables.first.parent.css("h5").text.match?(/100\s*g\b/i)
-      return portion(name, url, {}, grams: weight, image: photo(detail), note: "No confirmed nutrition per 100 g.")
+      row = portion(name, url, {}, grams: weight, image: photo(detail), note: "No confirmed nutrition per 100 g.")
+      codes = detail.css("main").text.squish.scan(/EAN(?: kodas)?:\s*(\d{8,14})\b/i).flatten.uniq
+      row[:nutrition_source]["ean"] = codes.first if codes.one? && Items::Barcode.valid?(codes.first)
+      return row
     end
 
     panel = tables.css(".composition-row").map { |row| row.css(".composition-col").map(&:text).join(" ").squish }.join(" ")
