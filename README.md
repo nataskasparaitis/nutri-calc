@@ -86,6 +86,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `zen_bowl` | [ZenBowl](https://www.zenbowl.lt/menu) |
 | `sushi_grill` | [Sushi & Grill Ringaudai](https://sushiandgrillringaudai.lt/meniu/) |
 | `picomatas` | [Picomatas](https://www.picomatas.lt/) |
+| `dodo` | [Dodo Pizza (Vilnius, Antakalnio)](https://new-food.bolt.eu/lt-lt/9-vilnius/restaurant/129965-dodo-pizza-antakalnio-g) |
 
 Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
 Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
