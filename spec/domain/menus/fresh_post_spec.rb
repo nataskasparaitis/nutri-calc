@@ -22,6 +22,16 @@ RSpec.describe Menus::FreshPost do
       include(name: /Soup/, menu_note: /Weigh/))
   end
 
+  it "keeps exclusions alongside consistency warnings and skips comparisons with missing data" do
+    products = [ product("a", "Salotos", "100 g (be padažo) 500 kcal #{macros}"),
+      product("b", "Bowl", "100 g 610 kcal riebalai 40 g angliavandeniai 52 g baltymai 12 g"),
+      product("c", "Soup", "100 g 120 kcal riebalai 2 g") ]
+    salad, bowl, soup = source.parse(products)
+    expect(salad).to include(menu_note: /be padažo.*Check this label/, calories_per_100g: 500)
+    expect(bowl[:menu_note]).to match(/more protein, carbs and fat/)
+    expect(soup[:menu_note]).not_to include("Check this label")
+  end
+
   it "refreshes an existing dish when a different location stocks it first" do
     salad = product("salad", "Salotos", "100 g 100 kcal")
     other = salad.merge("venue" => "other")

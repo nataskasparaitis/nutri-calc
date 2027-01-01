@@ -30,11 +30,9 @@ class Menus::BirzuDuona < Menus::Source
     panel = tables.css(".composition-row").map { |row| row.css(".composition-col").map(&:text).join(" ").squish }.join(" ")
     # The garlic bread label drops the last letter in the kJ / kcal pair.
     panel = panel.sub(%r{(kJ\s*/\s*\d+)\s*kca\b}i, '\1 kcal')
-    row = from_reference(name, url, parse_panel(panel), image: photo(detail), grams: nil)
-    if weight && row.dig(:nutrition_source, "unit") == "g"
-      row[:package_weight_grams] = weight
-      row[:menu_note] = "Enter the amount eaten in grams."
-    end
+    note = "Enter the amount eaten in grams." if weight
+    row = from_reference(name, url, parse_panel(panel), image: photo(detail), grams: nil, weighed_note: note)
+    row[:package_weight_grams] = weight if row.dig(:nutrition_source, "unit") == "g"
     row
   end
 
