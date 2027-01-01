@@ -22,7 +22,7 @@ RSpec.describe Menus::Hesburger do
     expect(source.allowed?(url)).to be(true)
     expect(source.allowed?("https://www.hesburger.lt.example.org/gaminiai/a/b")).to be(false)
     expect(source.read).to contain_exactly(include(name: "Hesburger · Pieno kokteilis · Vanilinis 0,4 l",
-      calories_per_portion: 1020, fat_per_portion: 4.2, protein_per_portion: 2, carbohydrate_per_portion: 12,
+      calories_per_portion: 1020, fat_per_portion: 4.2, protein_per_portion: 2, carbohydrate_per_portion: 12, menu_note: /calorie figure/,
       salt_per_portion: 0, package_weight_grams: 390, package_volume_ml: 400, image_url: "https://example.org/a.jpg"))
   end
 

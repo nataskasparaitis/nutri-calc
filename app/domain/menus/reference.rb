@@ -3,10 +3,14 @@
 module Menus::Reference
   # The publisher provides a per-100 label, but the diary logs an order.
   def from_reference(name, url, nutrients, image:, grams:)
+    nutrients = nutrients.to_h do |field, value|
+      limit = field == :calories_per_portion ? Item::MAX_CALORIES_PER_100G : 100
+      [ field, (value if value && value <= limit) ]
+    end
     incomplete = nutrients.values.any?(&:nil?)
     if grams&.positive?
       scaled = nutrients.transform_values { |value| (value * grams / 100).round(2) if value }
-      note = "The published nutrition panel is incomplete. Missing values are unknown." if incomplete
+      note = "The published nutrition panel is incomplete or invalid. Unusable values are unknown." if incomplete
       return portion(name, url, scaled, image: image, grams: grams, note: note)
     end
     return portion(name, url, {}, image: image, note: "The menu omits a portion weight and some reference values.") if incomplete

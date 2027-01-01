@@ -64,6 +64,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `kfc` | [KFC](https://kfc.lt/meniu/) |
 | `hesekebab` | [Döner HeseKebab & Gyros](https://www.hesburger.lt/doner-hesekebab-----gyros/gaminiai) |
 | `caffeine` | [Caffeine](https://caffeine.lt/produktu-sudetys/) |
+| `crustum` | [Crustum](https://www.crustum.lt/gaminiai?id=1) |
 
 ### Favorites and sorting
 
