@@ -60,6 +60,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | Source | Menu |
 | --- | --- |
 | `hesburger` | [Hesburger](https://www.hesburger.lt/maistin---vert---ir-alergenai) |
+| `burger_king` | [Burger King](https://www.burgerking.lt/meniu/) |
 
 ### Favorites and sorting
 

@@ -20,6 +20,7 @@ class Menus::Import
     item = Item.lock.find_or_initialize_by(menu_url: row.fetch(:menu_url))
     if item.persisted?
       return :protected if item.deleted_at? || item.protected_label? || item.restaurant != row.fetch(:restaurant)
+      return :protected if Item::PORTION_NUTRIENTS.any? { |key| item[key] && !row[key] }
       row = row.except(:image_url) if row[:image_url].blank?
     end
     item.assign_attributes(row)

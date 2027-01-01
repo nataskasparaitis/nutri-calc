@@ -29,7 +29,7 @@ class Menus::Source
   end
 
   def portion(name, url, nutrients, image: nil, grams: nil, ml: nil, note: nil)
-    return skip(url, "Incomplete portion for #{name}") if name.blank? || Item::PORTION_NUTRIENTS.any? { |key| nutrients[key].nil? }
+    return skip(url, "Incomplete portion for #{name}") if name.blank? || (note.blank? && Item::PORTION_NUTRIENTS.any? { |key| nutrients[key].nil? })
 
     restaurant = self.class::NAME
     {

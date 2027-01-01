@@ -23,6 +23,9 @@ RSpec.describe Menus::Import do
     expect(publish).to eq(updated: 1)
     expect(item.reload.calories_per_portion).to eq(7)
     expect(item.image_url).to eq("https://example.org/item.jpg")
+    row.delete(:protein_per_portion)
+    expect(publish).to eq(protected: 1)
+    row[:protein_per_portion] = 2
     item.update!(nutrition_source: { status: "manual" })
     expect(publish).to eq(protected: 1)
     item.update!(nutrition_source: nil, deleted_at: Time.current)
