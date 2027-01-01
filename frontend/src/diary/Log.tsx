@@ -3,6 +3,7 @@ import { Check, Plus, BookOpen } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { BatchData } from "../recipes/Batch"
 import type { Recipe } from "../recipes/model"
+import { MenuEstimate, estimate, type MeasuredBatch } from "./MenuEstimate"
 import { Combo, combination, emptyPart } from "./Combo"
 import { NutritionLabel, Preview, LabelValues } from "../foods/Preview"
 import { RecipeNutrition } from "./RecipeNutrition"
@@ -12,7 +13,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useAccount } from "../auth/session"
 import { cache, useWrite, useRead } from "../api/client"
 import { Failure } from "../api/Failure"
-import { portionMenu, type Food } from "../foods/food"
+import { labelValues, portionMenu, type Food } from "../foods/food"
 import { Button, Loading, Unsaved } from "../ui/controls"
 import { useDay } from "./date"
 import { type Entry, type Entries, entryName, amount, entriesPath, mealName } from "./model"
@@ -73,8 +74,16 @@ export function Log({ food, batch }: Source) {
   const choices = !batch ? food.menu_choices : undefined
   const assortment = !batch && food.menu_assortment
   const [parts, setParts] = useState([emptyPart])
-  const meal = choices && result ? combination(choices, parts, result.quantity) : null
-  const incomplete = !!choices && !meal
+  const [measured, setMeasured] = useState<MeasuredBatch | null>(null)
+  const canEstimate =
+    !batch &&
+    !choices &&
+    portionMenu(food) &&
+    Object.values(labelValues(food)).every((n) => n == null)
+  const measuring = canEstimate && measured
+  const personal = measuring && result ? estimate(measuring, result.quantity) : null
+  const meal = choices && result ? combination(choices, parts, result.quantity) : personal
+  const incomplete = (!!choices || !!measuring) && !meal
   const request = useWrite<{ food_log_entry: Entry }>(
     "users/" + user.id + "/food_log_entries",
     "POST",
@@ -110,6 +119,7 @@ export function Log({ food, batch }: Source) {
             ...result.body,
             ...edits.adjusted?.body,
             menu_components: meal?.components,
+            menu_yield: personal?.portions,
           })
       }}
     >
@@ -137,6 +147,15 @@ export function Log({ food, batch }: Source) {
         >
           {edits.fields}
         </PortionFields>
+        {canEstimate && (
+          <MenuEstimate
+            batch={measured}
+            change={(next) => {
+              setMeasured(next)
+              setDirty(true)
+            }}
+          />
+        )}
         {choices && (
           <Combo
             choices={choices}
@@ -151,7 +170,9 @@ export function Log({ food, batch }: Source) {
       </fieldset>
       {incomplete ? (
         <p className="small muted" role="status">
-          Choose an item and enter its amount to see the meal estimate.
+          {measuring
+            ? "Add a labelled ingredient and enter positive amounts for the batch and portions."
+            : "Choose an item and enter its amount to see the meal estimate."}
         </p>
       ) : !batch && (reference || !draft.quantity) ? (
         <NutritionLabel food={food} />
@@ -216,7 +237,9 @@ export function Log({ food, batch }: Source) {
       )}
       {request.error?.status === 409 ? (
         <p role="alert" className="error">
-          This recipe changed. Reload the page to see the latest ingredients.
+          {batch
+            ? "This recipe changed. Reload the page to see the latest ingredients."
+            : "An ingredient changed. Remove it and select it again to refresh the label."}
         </p>
       ) : (
         <Failure error={request.error} />
@@ -225,7 +248,7 @@ export function Log({ food, batch }: Source) {
       <Button icon={batch ? Plus : Check} type="submit" disabled={locked || !result || incomplete}>
         {request.isPending ? "Saving…" : batch ? "Log recipe" : "Save to diary"}
       </Button>
-      {!batch && result && result.quantity !== (portionMenu(food) ? 1 : 100) && (
+      {!batch && !meal && result && result.quantity !== (portionMenu(food) ? 1 : 100) && (
         <NutritionLabel food={food} collapsible />
       )}
       {batch && (

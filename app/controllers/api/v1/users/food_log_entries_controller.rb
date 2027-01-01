@@ -101,21 +101,26 @@ class Api::V1::Users::FoodLogEntriesController < ApplicationController
   end
 
   def menu_components
-    rows = params.expect(menu_components: [ [ :item_id, :grams, :portions ] ])
+    rows = params.expect(menu_components: [ [ :item_id, :grams, :portions, :millilitres, :ingredient_version ] ])
     raise ActionController::ParameterMissing, :menu_components unless action_name == "create" && rows.size.between?(1, 16)
 
     rows.map do |row|
-      units = %i[grams portions].select { |key| row.key?(key) }
+      units = %i[grams portions millilitres].select { |key| row.key?(key) }
       id = row.expect(:item_id).to_s
       raise ActionController::ParameterMissing, :menu_components unless units.one? && id.match?(/\A[1-9]\d{0,17}\z/)
 
-      { item_id: id.to_i, units.first => positive_amount(units.first, row) }
+      { item_id: id.to_i, units.first => positive_amount(units.first, row), ingredient_version: row[:ingredient_version] }
     end
   end
 
   def entry_attributes
     attributes = {}
     attributes[:menu_components] = menu_components if params.key?(:menu_components)
+    if params.key?(:menu_yield)
+      raise ActionController::ParameterMissing, :menu_components unless attributes[:menu_components]
+
+      attributes[:menu_yield] = positive_amount(:menu_yield)
+    end
     attributes[:adjustment] = adjustment if adjustment_requested?
     if params.key?(:meal)
       attributes[:meal] = params[:meal].nil? ? nil : params.expect(:meal)

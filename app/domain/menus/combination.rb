@@ -19,19 +19,28 @@ class Menus::Combination
     end
   end
 
-  def self.capture(entry, selections)
+  def self.capture(entry, selections, portions_made: nil)
     return unless selections || available?(entry.item)
 
-    raise ActionController::ParameterMissing, :menu_components unless selections && entry.portions && available?(entry.item) && !entry.recipe_id
+    valid = portions_made ? Menus::IngredientEstimate.available?(entry.item) : available?(entry.item)
+    raise ActionController::ParameterMissing, :menu_components unless valid && selections && entry.portions && !entry.recipe_id
 
-    new(entry.item).capture(entry, selections)
+    amounts = portions_made ? Menus::IngredientEstimate.amounts(selections) : new(entry.item).amounts(selections)
+    totals = Nutrition::Calculate::NUTRIENTS.index_with do |key|
+      values = amounts.map { |row| row.fetch(:nutrition).fetch(key) }
+      values.sum unless values.include?(nil)
+    end
+    entry.store_nutrition({ weight: portions_made || 1, totals: totals })
+    entry.nutrition_snapshot["menu_components"] = amounts.as_json
+    entry.nutrition_snapshot["estimated"] = true
+    entry.nutrition_snapshot["menu_yield"] = portions_made.to_f if portions_made
   end
 
-  def capture(entry, selections)
+  def amounts(selections)
     parts = candidates.where(id: selections.pluck(:item_id)).index_by(&:id)
     raise ActionController::ParameterMissing, :menu_components unless parts.size == selections.size
 
-    amounts = selections.map do |choice|
+    selections.map do |choice|
       part = parts.fetch(choice.fetch(:item_id))
       basis = Nutrition::Calculate.for(source: part)
       measured = choice[:grams] && assortment? && part.portion_menu? && part.package_weight_grams
@@ -43,13 +52,6 @@ class Menus::Combination
       values = Nutrition::Calculate.portion(basis, amount)
       { item_id: part.id, name: part.name, unit => amount.to_f, nutrition: values }
     end
-    totals = Nutrition::Calculate::NUTRIENTS.index_with do |key|
-      values = amounts.map { |row| row.fetch(:nutrition).fetch(key) }
-      values.sum unless values.include?(nil)
-    end
-    entry.store_nutrition({ weight: 1, totals: totals })
-    entry.nutrition_snapshot["menu_components"] = amounts.as_json
-    entry.nutrition_snapshot["estimated"] = true
   end
 
   private

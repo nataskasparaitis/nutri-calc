@@ -134,6 +134,63 @@ RSpec.describe "Restaurant menus" do
     expect(dish).to be_protected_label
   end
 
+  context "personal ingredient estimates" do
+    let(:order) { Item.create!(category: "restaurants", restaurant: "Corner Cafe", name: "Smoothie") }
+    let(:fruit) { create(:item, calories_per_100g: 75) }
+    let(:milk) { Item.create!(name: "Milk", calories_per_100ml: 60, fat_per_100ml: 3) }
+    let(:rows) do
+      [
+        { item_id: fruit.id, grams: 200, ingredient_version: fruit.ingredient_version, calories: 5000 },
+        { item_id: milk.id, millilitres: 150, ingredient_version: milk.ingredient_version }
+      ]
+    end
+    let(:data) { { item_id: order.id, portions: 0.5, eaten_on: day, menu_yield: 2, menu_components: rows } }
+
+    before { sign_in_as(user) }
+
+    it "scales the measured batch, keeps gaps, and preserves the estimate on edit and copy" do
+      post diary, params: data, as: :json
+      expect(response).to have_http_status(:created)
+      entry = json.fetch("food_log_entry")
+      expect(entry).to include("menu_yield" => 2, "estimated" => true)
+      expect(entry["nutrition"]).to include("calories" => 60, "fat" => 1.13, "salt" => nil)
+      expect(entry["menu_components"].last).to include("millilitres" => 150)
+      expect(order.reload.calories_per_portion).to be_nil
+      expect(DiaryNutritionGap.entries_for(order.id)).to be_empty
+      fruit.update!(calories_per_100g: 140)
+      target = "#{diary}/#{entry.fetch("id")}"
+      patch target, params: { portions: 1.5 }, as: :json
+      expect(json.dig("food_log_entry", "nutrition", "calories")).to eq(180)
+      post "#{target}/duplicate", params: { to: "2027-01-03" }, headers: { "Idempotency-Key" => "estimate" }, as: :json
+      copy = user.food_log_entries.find(json.fetch("entry_ids").sole)
+      expect(copy.nutrition_snapshot["menu_yield"]).to eq(2)
+      expect(copy.nutrition["calories"]).to eq(180)
+      patch target, params: { menu_yield: 3 }, as: :json
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "allows logging without an estimate but detects changes to an ingredient" do
+      post diary, params: data.except(:menu_components, :menu_yield), as: :json
+      expect(json.dig("food_log_entry", "nutrition", "calories")).to be_nil
+      fruit.update!(calories_per_100g: 90)
+      post diary, params: data, as: :json
+      expect(response).to have_http_status(:conflict)
+    end
+
+    it "rejects invalid batches, units, non-groceries and overrides of known labels" do
+      unknown = create(:item, calories_per_100g: nil)
+      combo = Item.create!(category: "restaurants", restaurant: "Corner Cafe", name: "Set", nutrition_source: { "configurable" => true })
+      [ { menu_yield: 0 }, { menu_yield: 1.001 }, { item_id: burger.id }, { item_id: combo.id }, { item_id: fruit.id },
+        { item_id: nil }, { menu_components: rows * 2 }, { menu_components: [ rows.last.except(:millilitres).merge(grams: 100) ] },
+        { menu_components: [ { item_id: unknown.id, ingredient_version: unknown.ingredient_version, grams: 30 } ] },
+        { menu_components: [ { item_id: burger.id, portions: 1 } ] } ].each do |change|
+        post diary, params: data.merge(change), as: :json
+        expect(response).to have_http_status(:bad_request)
+      end
+      expect(user.food_log_entries).to be_empty
+    end
+  end
+
   context "configured meals" do
     let(:combo) { Item.create!(category: "restaurants", restaurant: burger.restaurant, name: "Lunch", nutrition_source: { "configurable" => true }) }
     let(:side) do
