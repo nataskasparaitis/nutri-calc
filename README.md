@@ -65,6 +65,16 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `hesekebab` | [Döner HeseKebab & Gyros](https://www.hesburger.lt/doner-hesekebab-----gyros/gaminiai) |
 | `caffeine` | [Caffeine](https://caffeine.lt/produktu-sudetys/) |
 | `crustum` | [Crustum](https://www.crustum.lt/gaminiai?id=1) |
+| `subway` | [Subway](https://mysubway.lt/menu) |
+
+Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
+Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
+Windows in its standard location. The importer matches current menu names to
+the sheet and doubles only a standard 15 cm sandwich for the 30 cm option.
+
+An item can have a photo and a source link even when the restaurant omits its
+nutrition or portion size. The note explains missing values. Reference figures
+per 100 g stay separate from the totals for one order.
 
 ### Favorites and sorting
 
