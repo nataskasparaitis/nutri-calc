@@ -14,6 +14,7 @@ import {
   type RecipeBatch,
 } from "./recipePortion"
 import type { Draft } from "./portion"
+import { sizeAmount, sizeLabel } from "../foods/servings"
 import { ServingCount } from "./ServingCount"
 import { IngredientMeasure } from "./IngredientMeasure"
 import "./ingredientFields.css"
@@ -203,8 +204,8 @@ function IngredientField({
   const conversion =
     size && typeof input !== "string"
       ? amount == null
-        ? "1 × " + size.name + " = " + size.grams + " g"
-        : input.count + " × " + size.grams + " g = " + amount + " g"
+        ? "1 × " + size.name + " = " + sizeLabel(size)
+        : input.count + " × " + sizeLabel(size) + " = " + amount + " " + unit
       : undefined
   return (
     <div className="ingredient-amount" role="group" aria-labelledby={id}>
@@ -226,7 +227,8 @@ function IngredientField({
           <ServingCount
             ingredient={line.name}
             descriptionId={id + "-conversion"}
-            grams={size.grams}
+            size={sizeAmount(size)}
+            unit={unit}
             disabled={disabled}
             value={input.count}
             change={(count) => change({ ...input, count })}

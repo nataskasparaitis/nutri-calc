@@ -11,7 +11,7 @@ post {
 }
 
 body:json {
-  { "item_id": {{drinkId}}, "millilitres": 250, "eaten_on": "2026-03-16" }
+  { "item_id": {{drinkId}}, "servings": 2, "serving_name": "Glass", "eaten_on": "2026-03-16" }
 }
 
 script:post-response {

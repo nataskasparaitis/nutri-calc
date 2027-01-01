@@ -4,11 +4,11 @@
 module Nutrition::IngredientServings
   def self.capture(line)
     item = line.item
-    sizes = Array(item.additional_servings).dup
-    sizes.unshift({ "name" => item.serving_name, "grams" => item.serving_grams.to_f }) if item.serving_grams
+    unit = line.millilitres ? "millilitres" : "grams"
+    sizes = item.serving_unit == unit ? item.serving_sizes : []
     if (measure = line.measure)
       # A recipe may still use the original slice after a label change.
-      sizes.unshift({ "name" => measure.fetch("serving_name"), "grams" => measure.fetch("serving_grams") })
+      sizes.unshift({ "name" => measure.fetch("serving_name"), unit => measure.fetch("serving_#{unit}") })
     end
     return {} if sizes.empty?
 
@@ -20,19 +20,21 @@ module Nutrition::IngredientServings
     raise ActionController::ParameterMissing, :serving_name unless size
 
     count = selection.fetch(:count)
-    grams = size.fetch("grams").to_d * count
-    unless grams <= RecipeItem::MAX_GRAMS && grams == grams.round(2)
+    unit = row.key?("millilitres") ? "millilitres" : "grams"
+    amount = size.fetch(unit).to_d * count
+    unless amount <= RecipeItem::MAX_GRAMS && amount == amount.round(2)
       raise ActionController::ParameterMissing, :ingredient_servings
     end
 
-    measure = { "serving_name" => size.fetch("name"), "serving_grams" => size.fetch("grams"), "servings" => count.to_f }
-    row.merge("grams" => grams.to_s, "measure" => measure)
+    measure = { "serving_name" => size.fetch("name"), "serving_#{unit}" => size.fetch(unit), "servings" => count.to_f }
+    row.merge(unit => amount.to_s, "measure" => measure)
   end
 
   def self.version(row)
     return unless row["serving_sizes"]
 
-    sizes = row.fetch("serving_sizes").map { |size| [ size.fetch("name"), size.fetch("grams").to_d.to_s ] }
+    unit = row.key?("millilitres") ? "millilitres" : "grams"
+    sizes = row.fetch("serving_sizes").map { |size| [ size.fetch("name"), size.fetch(unit).to_d.to_s ] }
     [ sizes, row.dig("measure", "serving_name") ]
   end
 end

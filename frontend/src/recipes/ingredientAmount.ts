@@ -1,15 +1,23 @@
 import { defaultAmount, portionQuantity, type AmountDraft } from "../diary/portion"
 import { positive } from "../foods/food"
-import { servingWeight, type ServingSource } from "../foods/servings"
+import {
+  servingSizes,
+  servingMeasure,
+  type ServingSource,
+  type ServingMeasure,
+} from "../foods/servings"
 
-type Measure = { serving_name: string; serving_grams: number; servings: number }
-export type IngredientAmount =
-  | { grams: number; millilitres?: never; measure?: Measure }
-  | { millilitres: number; grams?: never; measure?: never }
+export type IngredientAmount = { measure?: ServingMeasure } & (
+  { grams: number; millilitres?: never } | { millilitres: number; grams?: never }
+)
 
 export function servingChanged(item: ServingSource, line?: IngredientAmount) {
   const saved = line?.measure
-  return !!saved && servingWeight(item, saved.serving_name) !== saved.serving_grams
+  if (!saved) return false
+  const size = servingSizes(item).find((s) => s.name === saved.serving_name)
+  return (
+    !size || size.grams !== saved.serving_grams || size.millilitres !== saved.serving_millilitres
+  )
 }
 
 export function ingredientDraft(
@@ -34,19 +42,23 @@ export function ingredientAmount(draft: AmountDraft, item: ServingSource, line?:
   const amount = portionQuantity(draft, item)
   if (!amount) return null
   if (draft.unit === "millilitres")
-    return { amount, body: { millilitres: amount }, unchanged: line?.millilitres === amount }
+    return {
+      amount,
+      body: { millilitres: amount },
+      unchanged: !line?.measure && line?.millilitres === amount,
+    }
   if (draft.unit === "grams")
     return { amount, body: { grams: amount }, unchanged: !line?.measure && line?.grams === amount }
 
   const name = draft.servingName ?? item.serving_name
-  const weight = servingWeight(item, name)
+  const size = servingSizes(item).find((s) => s.name === name)
   const count = positive(draft.quantity)
-  if (draft.unit !== "servings" || !name || !weight || !count) return null
+  if (draft.unit !== "servings" || !name || !size || !count) return null
   const saved = line?.measure
   return {
     amount,
-    body: { servings: count, serving_name: name, serving_grams: weight },
+    body: servingMeasure(size, count),
     unchanged:
-      saved?.serving_name === name && saved.serving_grams === weight && saved.servings === count,
+      saved?.serving_name === name && !servingChanged(item, line) && saved.servings === count,
   }
 }

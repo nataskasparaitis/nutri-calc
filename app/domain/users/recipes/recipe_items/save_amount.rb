@@ -18,16 +18,16 @@ class Users::Recipes::RecipeItems::SaveAmount
   private
 
   def assign_servings
-    # The displayed weight is a precondition. Calculate grams from the catalog.
-    weight = line.item&.serving_weight(amount.fetch(:serving_name))
-    unless weight && weight == amount.fetch(:serving_grams)
+    # Check both the displayed unit and size against the current catalog.
+    size = line.item&.serving_amount(amount.fetch(:serving_name))
+    unless size && size == amount[line.item.serving_key]
       line.errors.add(:base, "That serving has changed. Reload the recipe and choose a measure again.")
       raise ActiveRecord::RecordInvalid, line
     end
 
     count = amount.fetch(:servings)
-    line.grams = count * weight
-    line.millilitres = nil
-    line.measure = { serving_name: amount.fetch(:serving_name), serving_grams: weight.to_f, servings: count.to_f }
+    line.grams = line.millilitres = nil
+    line[line.item.serving_unit] = count * size
+    line.measure = { serving_name: amount.fetch(:serving_name), line.item.serving_key => size.to_f, servings: count.to_f }
   end
 end

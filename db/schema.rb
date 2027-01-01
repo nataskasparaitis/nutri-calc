@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_080000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_160000) do
   create_table "alternative_groups", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "unit", null: false
@@ -250,10 +250,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_080000) do
     t.string "category", limit: 32, null: false
     t.json "additional_servings"
     t.json "nutrition_source"
+    t.decimal "serving_millilitres", precision: 7, scale: 2
     t.index ["category", "deleted_at", "name", "id"], name: "index_items_on_category_and_deleted_at_and_name_and_id"
     t.index ["creator_id"], name: "fk_items_creator_id"
     t.index ["gtin", "active"], name: "idx_gtin_active", unique: true
     t.index ["name", "active"], name: "idx_name_active", unique: true
+    t.check_constraint "(`serving_grams` is null) or (`serving_millilitres` is null)", name: "one_serving_unit"
   end
 
   create_table "listing_reviews", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

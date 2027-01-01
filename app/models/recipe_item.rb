@@ -15,9 +15,7 @@ class RecipeItem < ApplicationRecord
   validate :recipe_not_deleted, if: :will_save_change_to_recipe_id?
 
   def amount
-    return { millilitres: millilitres.to_f } if millilitres
-
-    { grams: grams.to_f, measure: measure }.compact
+    { grams: grams&.to_f, millilitres: millilitres&.to_f, measure: measure }.compact
   end
 
   private

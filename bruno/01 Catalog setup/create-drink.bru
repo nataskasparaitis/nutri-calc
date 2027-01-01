@@ -11,7 +11,13 @@ post {
 }
 
 body:json {
-  {"name":"{{drinkName}}","package_volume_ml":500,"calories_per_100ml":53,"salt_per_100ml":0}
+  {
+    "name": "{{drinkName}}",
+    "package_volume_ml": 500,
+    "calories_per_100ml": 53,
+    "salt_per_100ml": 0,
+    "serving_sizes": [{"name":"Glass","millilitres":125},{"name":"Shot","millilitres":25}]
+  }
 }
 
 script:pre-request {
@@ -30,5 +36,9 @@ tests {
     expect(res.getStatus()).to.equal(201);
     expect(res.getBody().item.calories_per_100g).to.equal(null);
     expect(res.getBody().item.calories_per_100ml).to.equal(53);
+    expect(res.getBody().item.serving_sizes).to.deep.equal([
+      {name: "Glass", millilitres: 125}, {name: "Shot", millilitres: 25}
+    ]);
+    expect(res.getBody().item).not.to.have.property("serving_grams");
   });
 }

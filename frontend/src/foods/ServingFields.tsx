@@ -1,21 +1,33 @@
 import { Plus, Trash2 } from "lucide-react"
 import { useState, useRef } from "react"
 import { Button, Field } from "../ui/controls"
-import { servingSizes, type ServingSource, type ServingSize } from "./servings"
+import { labelUnit } from "./food"
+import {
+  servingSizes,
+  sizeAmount,
+  sizeLabel,
+  type ServingSource,
+  type ServingSize,
+} from "./servings"
 
 type Row = { id: number; saved?: ServingSize }
 
 export function ServingFields({
   food,
+  unit,
   errors,
   changed,
 }: {
   food?: ServingSource
+  unit: "g" | "ml"
   errors: Record<string, string>
   changed: () => void
 }) {
+  const volume = unit === "ml"
+  const amountKey = volume ? "serving_millilitres" : "serving_grams"
+  const sizes = servingSizes(food).filter((size) => (size.millilitres != null) === volume)
+  const changingUnit = food && labelUnit(food) !== unit
   const [rows, setRows] = useState<Row[]>(() => {
-    const sizes = servingSizes(food)
     return sizes.length ? sizes.map((saved, id) => ({ id, saved })) : [{ id: 0 }]
   })
   const next = useRef(rows.length)
@@ -33,21 +45,34 @@ export function ServingFields({
         {single && (
           <p className="small">
             <strong>
-              Saved serving · {single.name} · {single.grams} g
+              Saved serving · {single.name} · {sizeLabel(single)}
             </strong>
           </p>
         )}
         <p className="muted small">
-          A serving lets you log food by count. For example, you can weigh a whole tomato and one
-          slice separately.
+          {volume
+            ? "Log drinks by count. For example, name a serving Shot and enter how many ml your glass holds."
+            : "A serving lets you log food by count. For example, you can weigh a whole tomato and one slice separately."}
         </p>
+        {!sizes.length && food?.serving_name && (
+          <p role="status">
+            {changingUnit
+              ? "Changing the label unit replaces the previous serving sizes. Enter new sizes in " +
+                unit +
+                " if needed."
+              : "This drink has weighed servings. Adding a volume serving replaces them. Leave both fields blank to keep them."}
+          </p>
+        )}
         {!single && rows.length === 1 && (
           <p className="muted small">
-            Fill in both fields or leave both blank to log by grams only.
+            Fill in both fields or leave both blank to log by {volume ? "millilitres" : "grams"}{" "}
+            only.
           </p>
         )}
       </div>
-      {rows.length === 0 && <input type="hidden" name="remove_serving" value="1" />}
+      {(rows.length === 0 || changingUnit) && (
+        <input type="hidden" name="remove_serving" value="1" />
+      )}
       {rows.map(({ id, saved }, index) => {
         const removable = !!saved || rows.length > 1
         const hint = rows.length === 1
@@ -62,26 +87,34 @@ export function ServingFields({
               <Field
                 label="Serving name"
                 name="serving_name"
-                hint={hint ? "What you count, such as a slice, egg or bar." : undefined}
-                placeholder="e.g. Slice"
+                hint={
+                  hint
+                    ? volume
+                      ? "What you count, such as a shot, glass or cup."
+                      : "What you count, such as a slice, egg or bar."
+                    : undefined
+                }
+                placeholder={volume ? "e.g. Shot" : "e.g. Slice"}
                 required={!!saved}
                 maxLength={60}
                 defaultValue={saved?.name}
                 error={errors["serving_name_" + index]}
               />
               <Field
-                label="Serving weight (g)"
-                name="serving_grams"
+                label={volume ? "Serving volume (ml)" : "Serving weight (g)"}
+                name={amountKey}
                 hint={
                   hint
-                    ? "Grams in one serving. Weigh it separately from the whole pack."
+                    ? volume
+                      ? "Millilitres in one serving, separate from the bottle’s total volume."
+                      : "Grams in one serving. Weigh it separately from the whole pack."
                     : undefined
                 }
                 inputMode="decimal"
                 placeholder="e.g. 40"
                 required={!!saved}
-                defaultValue={saved?.grams}
-                error={errors["serving_grams_" + index]}
+                defaultValue={saved && sizeAmount(saved)}
+                error={errors[amountKey + "_" + index]}
               />
             </div>
             {removable && (

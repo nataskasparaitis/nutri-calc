@@ -5,6 +5,7 @@ module Nutrition::BatchIngredient
   def self.capture(line)
     item = line.item
     row = { "item_id" => line.item_id, "name" => item.name, "estimate" => item.nutrition_estimate }.compact
+      .merge(Nutrition::IngredientServings.capture(line))
     if line.millilitres
       label = Nutrition::Calculate.volume(item).fetch(:totals)
       ratio = item.package_weight_grams / item.package_volume_ml if item.package_weight_grams && item.package_volume_ml
@@ -12,7 +13,7 @@ module Nutrition::BatchIngredient
         "per_100ml" => label.transform_values { |v| v&.to_s })
     else
       label = Nutrition::Calculate.for(source: item).fetch(:totals)
-      row.merge(Nutrition::IngredientServings.capture(line)).merge(
+      row.merge(
         "grams" => line.grams.to_s, "per_100g" => label.transform_values { |v| v&.to_s },
         "volume_label" => unconverted_label(item, label)).compact
     end

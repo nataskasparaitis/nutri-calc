@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest"
 import { ingredientAmount, ingredientDraft, servingChanged } from "./ingredientAmount"
 
+it("preserves a named volume and checks its unit even when the number matches", () => {
+  const size = { serving_name: "Shot", serving_millilitres: 25 }
+  const line = { millilitres: 50, measure: { ...size, servings: 2 } }
+  const draft = ingredientDraft(size, true, line)
+  expect(ingredientAmount(draft, size, line)).toEqual({
+    amount: 50,
+    body: line.measure,
+    unchanged: true,
+  })
+  expect(ingredientAmount({ unit: "millilitres", quantity: "50" }, size, line)?.unchanged).toBe(
+    false,
+  )
+  expect(servingChanged({ serving_name: "Shot", serving_grams: 25 }, line)).toBe(true)
+})
+
 const food = {
   serving_name: "Roll",
   serving_grams: 50,

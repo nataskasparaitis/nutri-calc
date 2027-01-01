@@ -1,5 +1,10 @@
 import { decimal, positive } from "../foods/food"
-import { servingWeight, type ServingSize } from "../foods/servings"
+import {
+  servingQuantity,
+  sizeAmount,
+  type ServingSize,
+  type ServingMeasure,
+} from "../foods/servings"
 import { keys, type Nutrition } from "./model"
 import { servingAmount, servingCount, shareAmount, type Draft } from "./portion"
 
@@ -12,6 +17,8 @@ export type RecipeBatch = {
     item_id: number
     name: string
     extra?: boolean
+    serving_sizes?: ServingSize[]
+    measure?: ServingMeasure
     pendingVersion?: string
 
     volume_label?: {
@@ -24,8 +31,6 @@ export type RecipeBatch = {
     | {
         grams: number
         per_100g: Nutrition
-        serving_sizes?: ServingSize[]
-        measure?: NamedAmount & { serving_grams: number }
         millilitres?: never
         per_100ml?: never
         grams_per_ml?: never
@@ -33,8 +38,6 @@ export type RecipeBatch = {
     | {
         grams?: never
         per_100g?: never
-        serving_sizes?: never
-        measure?: never
         millilitres: number
         per_100ml: Nutrition
         grams_per_ml: number | null
@@ -60,7 +63,7 @@ export function loggedAmounts(id: number, batch: RecipeBatch, draft?: BatchAmoun
     }),
   }
 }
-export type IngredientInput = string | { name: string; count: string; previousGrams?: number }
+export type IngredientInput = string | { name: string; count: string; previousAmount?: number }
 export type Adjustments = {
   amounts: Record<number, IngredientInput>
   extras?: BatchIngredient[]
@@ -94,11 +97,11 @@ export function ingredientInput(line: BatchIngredient): IngredientInput {
 
 export function resolveIngredient(line: BatchIngredient, input: IngredientInput) {
   if (typeof input === "string") return { amount: decimal(input) }
-  const grams = servingWeight(line, input.name)
+  const size = servingQuantity(line, input.name)
   const count = decimal(input.count)
-  if (!grams || count === null) return { amount: null }
+  if (!size || count === null) return { amount: null }
   return {
-    amount: count === 0 ? 0 : servingAmount(count, grams),
+    amount: count === 0 ? 0 : servingAmount(count, size),
     measure: { serving_name: input.name, servings: count },
   }
 }
@@ -109,12 +112,12 @@ export function switchMeasure(
   size?: ServingSize,
 ): IngredientInput {
   // Keep the last exact amount if the new measure cannot represent it.
-  const previous = typeof input === "string" ? undefined : input.previousGrams
-  const grams = resolveIngredient(line, input).amount ?? previous ?? ingredientAmount(line)
-  if (!size) return String(grams)
-  const count = grams === 0 ? 0 : servingCount(grams, size.grams)
+  const previous = typeof input === "string" ? undefined : input.previousAmount
+  const amount = resolveIngredient(line, input).amount ?? previous ?? ingredientAmount(line)
+  if (!size) return String(amount)
+  const count = amount === 0 ? 0 : servingCount(amount, sizeAmount(size))
   return count === null
-    ? { name: size.name, count: "", previousGrams: grams }
+    ? { name: size.name, count: "", previousAmount: amount }
     : { name: size.name, count: String(count) }
 }
 

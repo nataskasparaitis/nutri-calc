@@ -12,7 +12,7 @@ import { Failure } from "../api/Failure"
 import { useAccount } from "../auth/session"
 import { Button, Dialog, Loading } from "../ui/controls"
 import { Pager } from "../ui/Pager"
-import { servingWeight } from "../foods/servings"
+import { servingQuantity } from "../foods/servings"
 import { labelUnit, perHundred, type Food } from "../foods/food"
 import { AmountFields } from "../diary/AmountFields"
 import {
@@ -176,21 +176,25 @@ function IngredientForm({
   done: (result: "refresh" | "removed" | "unchanged") => void
 }) {
   const volumeLabel =
-    labelUnit(item) === "ml" && Object.values(perHundred(item)).some((value) => value != null)
+    labelUnit(item) === "ml" &&
+    (!!item.serving_millilitres || Object.values(perHundred(item)).some((value) => value != null))
   const [draft, setDraft] = useState<AmountDraft>(() => ingredientDraft(item, volumeLabel, line))
   const url = path + (line ? "/" + line.id : "")
   const save = useWrite(url, line ? "PATCH" : "POST", () => done("refresh"))
   const remove = useWrite(url, "DELETE", () => done("removed"))
   const selection = ingredientAmount(draft, item, line)
   const servings = draft.unit === "servings"
+  const volume = draft.unit === "millilitres" || (servings && !!item.serving_millilitres)
+  const unit = volume ? "ml" : "g"
   const error =
     !draft.quantity || selection
       ? undefined
       : servings
-        ? "Choose a positive count that gives a weight up to 99,999.99 g with at most two decimals."
+        ? "Choose a positive count that gives an amount up to 99,999.99 " +
+          unit +
+          " with at most two decimals."
         : "Use a positive amount with up to two decimals."
   const busy = save.isPending || remove.isPending
-  const volume = draft.unit === "millilitres"
   const unchanged = selection?.unchanged
   const changedServing = servingChanged(item, line)
   return (
@@ -206,8 +210,8 @@ function IngredientForm({
       </div>
       {!removing && line && changedServing && (
         <p role="status">
-          Saved as {portionLabel(line)}. This serving has changed. Keep the weight in grams or
-          choose a current measure.
+          Saved as {portionLabel(line)}. This serving has changed. Keep the saved amount or choose a
+          current measure.
         </p>
       )}
       {!removing &&
@@ -241,7 +245,7 @@ function IngredientForm({
         >
           <fieldset disabled={busy} className="stack">
             <legend className="sr">Ingredient amount</legend>
-            {volumeLabel && (
+            {volumeLabel && !item.serving_millilitres && (
               <label className="field">
                 Ingredient unit
                 <select
@@ -264,21 +268,24 @@ function IngredientForm({
               editing={!!line}
               weightLabel="Ingredient weight (g)"
               pack={volume ? item.package_volume_ml : item.package_weight_grams}
-              serving={volume ? undefined : item}
+              serving={item}
+              allowWeight={!!item.serving_millilitres}
               error={error}
             />
             {servings && (
               <small role="status">
                 {selection ? (
                   <>
-                    {draft.quantity} × {servingWeight(item, draft.servingName)} g ={" "}
-                    <strong>{selection.amount} g</strong>
+                    {draft.quantity} × {servingQuantity(item, draft.servingName)} {unit} ={" "}
+                    <strong>
+                      {selection.amount} {unit}
+                    </strong>
                     {unchanged && !save.error?.uncertain && " · Already saved"}
                   </>
                 ) : (
                   <>
                     1 × {draft.servingName ?? item.serving_name} ={" "}
-                    {servingWeight(item, draft.servingName)} g
+                    {servingQuantity(item, draft.servingName)} {unit}
                   </>
                 )}
               </small>

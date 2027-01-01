@@ -20,13 +20,13 @@ module FoodParameters
     raise ActionController::ParameterMissing, key
   end
 
-  def serving_attributes
-    if params.key?(:serving_grams) && params.key?(:serving_name) && params[:serving_name].nil? && params[:serving_grams].nil?
-      return { serving_name: nil, serving_grams: nil }
+  def serving_attributes(amount_key = :serving_grams)
+    if params.key?(amount_key) && params.key?(:serving_name) && params[:serving_name].nil? && params[amount_key].nil?
+      return { serving_name: nil, amount_key => nil }
     end
-    return {} unless params.key?(:serving_grams) || params.key?(:serving_name)
+    return {} unless params.key?(amount_key) || params.key?(:serving_name)
 
-    { serving_name: params.expect(:serving_name).to_s.strip, serving_grams: positive_amount(:serving_grams) }
+    { serving_name: params.expect(:serving_name).to_s.strip, amount_key => positive_amount(amount_key) }
   end
 
   def positive_amount(key, source = params)

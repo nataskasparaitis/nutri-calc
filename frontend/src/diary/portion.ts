@@ -1,4 +1,4 @@
-import { servingWeight, type ServingSource } from "../foods/servings"
+import { servingQuantity, type ServingSource } from "../foods/servings"
 import { labelUnit, positive, type Food } from "../foods/food"
 import { meals, type Meal } from "./model"
 import { isDay } from "./date"
@@ -53,24 +53,24 @@ export function diaryQuery(search: string, log = false) {
   if (log) result.set("log", "1")
   return result.size ? "?" + result : ""
 }
-export function servingAmount(count: number, servingGrams: number) {
-  const hundredths = (Math.round(count * 100) * Math.round(servingGrams * 100)) / 100
+export function servingAmount(count: number, size: number) {
+  const hundredths = (Math.round(count * 100) * Math.round(size * 100)) / 100
   return Number.isInteger(hundredths) && hundredths > 0 && hundredths <= 9999999
     ? hundredths / 100
     : null
 }
 
-export function servingCount(grams: number, servingGrams: number) {
-  const count = Math.round((100 * grams) / servingGrams) / 100
-  return positive(String(count)) && servingAmount(count, servingGrams) === grams ? count : null
+export function servingCount(amount: number, size: number) {
+  const count = Math.round((100 * amount) / size) / 100
+  return positive(String(count)) && servingAmount(count, size) === amount ? count : null
 }
 
 export function portionQuantity(draft: AmountDraft, source?: ServingSource | null) {
   const n = positive(draft.quantity)
   if (draft.unit === "batch_fraction" && n && n > 1) return null
   if (draft.unit !== "servings") return n
-  const servingGrams = servingWeight(source, draft.servingName)
-  return n && servingGrams ? servingAmount(n, servingGrams) : null
+  const size = servingQuantity(source, draft.servingName)
+  return n && size ? servingAmount(n, size) : null
 }
 
 export function portion(

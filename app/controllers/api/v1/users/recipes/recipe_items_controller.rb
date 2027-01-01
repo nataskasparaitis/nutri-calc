@@ -79,13 +79,15 @@ class Api::V1::Users::Recipes::RecipeItemsController < ApplicationController
   private
 
   def ingredient_amount
-    if params.key?(:servings) || params.key?(:serving_name) || params.key?(:serving_grams)
+    if params.key?(:servings) || params.key?(:serving_name) || params.key?(:serving_grams) || params.key?(:serving_millilitres)
       raise ActionController::ParameterMissing, :servings if params.key?(:grams) || params.key?(:millilitres)
+      raise ActionController::ParameterMissing, :servings if params.key?(:serving_grams) && params.key?(:serving_millilitres)
 
+      key = params.key?(:serving_millilitres) ? :serving_millilitres : :serving_grams
       return {
         servings: positive_amount(:servings),
         serving_name: params.expect(:serving_name),
-        serving_grams: positive_amount(:serving_grams)
+        key => positive_amount(key)
       }
     end
 

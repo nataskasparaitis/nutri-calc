@@ -28,10 +28,9 @@ export function attributes(input: FormData) {
         " with up to two decimals."
     fields[key] = raw ? weight : null
   }
-  if (input.has("remove_serving") || input.has("serving_name")) {
-    fields.serving_sizes = readSizes(input, errors)
-  }
   const volume = read("label_unit") === "ml"
+  const sizes = readSizes(input, errors, volume)
+  if (input.has("remove_serving") || sizes.length) fields.serving_sizes = sizes
   for (const k of keys) {
     const key = k + (volume ? "_per_100ml" : "_per_100g")
     if (input.has("label_unit")) fields[k + (volume ? "_per_100g" : "_per_100ml")] = null
@@ -45,20 +44,24 @@ export function attributes(input: FormData) {
   return { errors, fields }
 }
 
-function readSizes(input: FormData, errors: Record<string, string>) {
+function readSizes(input: FormData, errors: Record<string, string>, volume: boolean) {
   const names = input.getAll("serving_name").map((value) => String(value).trim())
-  const weights = input.getAll("serving_grams")
+  const key = volume ? "serving_millilitres" : "serving_grams"
+  const amounts = input.getAll(key)
   const seen = new Set<string>()
   const sizes: ServingSize[] = []
   names.forEach((name, index) => {
-    const value = String(weights[index] ?? "").trim()
+    const value = String(amounts[index] ?? "").trim()
     if (names.length === 1 && !name && !value) return
-    const grams = positive(value)
+    const amount = positive(value)
     if (!name) errors["serving_name_" + index] = "Name this serving."
     else if (seen.has(name.toLowerCase()))
       errors["serving_name_" + index] = "Use a different name for each serving."
-    if (!grams) errors["serving_grams_" + index] = "Enter a positive weight in grams."
-    if (name && grams) sizes.push({ name, grams })
+    if (!amount)
+      errors[key + "_" + index] = volume
+        ? "Enter a positive volume in millilitres."
+        : "Enter a positive weight in grams."
+    if (name && amount) sizes.push(volume ? { name, millilitres: amount } : { name, grams: amount })
     seen.add(name.toLowerCase())
   })
   return sizes
