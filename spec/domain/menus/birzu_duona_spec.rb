@@ -11,8 +11,9 @@ RSpec.describe Menus::BirzuDuona do
     end.join
     bread = %(<h1>Duona</h1><main>Fasavimas: 0,4 kg.</main><h5>Maistinė vertė 100g.</h5><div class="composition-table">#{panel}</div>)
     pages = [ bread, bread.sub("0,4 kg", "70 g x 3 vnt"), bread.sub("0,4 kg", "70 g ir 500 g"),
+      "<h1>Honey</h1><main>EAN: 12345678</main>",
       bread.sub("0,4 kg", "550 kg").sub("Duona", "Pyragas"),
-      bread.sub("100g", "1 vnt").sub("Duona", "Medus"), "<h1></h1>", bread.sub(panel, "").sub("Duona", "Kremas") ]
+      bread.sub("100g", "1 vnt").sub("Duona", "Medus").sub("</main>", " EAN kodas: 4006381333931</main>"), "<h1></h1>", bread.sub(panel, "").sub("Duona", "Kremas") ]
     index = pages.each_with_index.map do |body, i|
       url = "https://www.birzuduona.lt/gaminame/item-#{i}/"
       expect(client).to receive(:get).with(url).and_return(Nokogiri::HTML(body))
@@ -25,7 +26,8 @@ RSpec.describe Menus::BirzuDuona do
       include(name: /Duona/, package_weight_grams: 400, calories_per_100g: 381, carbohydrate_per_100g: 60, salt_per_100g: 1),
       include(name: /Duona/, package_weight_grams: nil, calories_per_100g: 381),
       include(name: /Pyragas/, package_weight_grams: nil, calories_per_100g: 381),
-      include(name: /Medus/, menu_note: /No confirmed/),
+      include(name: /Honey/, nutrition_source: satisfy { |meta| !meta.key?("ean") }),
+      include(name: /Medus/, menu_note: /No confirmed/, nutrition_source: include("ean" => "4006381333931")),
       include(name: /Kremas/, menu_note: /omits/))
     expect(source.skipped.one?).to be(true)
   end

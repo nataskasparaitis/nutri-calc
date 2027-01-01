@@ -64,6 +64,11 @@ and `menu_components`, an array of up to 16 distinct choices, each with
 selected components, preserves unknowns and freezes the result on the entry.
 Editing the meal count scales that snapshot.
 
+Menu imports also check sealed products without a panel against reviewed shop listings
+and unambiguous product barcodes. A local grocery must have the same size, label unit
+and a complete panel. Exact published values for selected packs are in
+`Menus::RetailMatch`. The nutrition source retains the URL and any matching grocery ID.
+
 Fresh Post renders its menu after location selection. From `frontend/`, run
 `npm ci` and `npx playwright install chromium` before using its importer on the
 host. A clean browser reads the public menus, keeping one row per product ID.
