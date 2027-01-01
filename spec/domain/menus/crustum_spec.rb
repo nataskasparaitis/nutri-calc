@@ -3,6 +3,27 @@
 require "rails_helper"
 
 RSpec.describe Menus::Crustum do
+  it "leaves impossible per-100 g nutrients unknown and flags inconsistent published values" do
+    client = instance_double(Retail::Client)
+    category = "https://www.crustum.lt/kategorija/bakery/"
+    allow(client).to receive(:get).with(described_class::INDEX).and_return(Nokogiri::HTML(%(<a href="#{category}"></a>)))
+    links = %w[roll pastry].map { |slug| "https://www.crustum.lt/#{slug}/" }
+    listing = links.map { |url| %(<li class="product"><a href="#{url}"></a></li>) }.join
+    allow(client).to receive(:get).with(category).and_return(Nokogiri::HTML(listing))
+    values = { "Energinė vertė" => "326 kcal", "Riebalai" => "18 g", "Angliavandeniai" => "324,11 g",
+      "Baltymai" => "6,81 g", "Druska" => "1,1 g" }
+    html = '<h1 class="inner-hero__title">Roll</h1><p class="inner-hero__paragraph">Svoris 180 g</p>
+      <div class="ingredients"><h3>100 g</h3>'
+    values.each do |label, value|
+      html += %(<li class="ingredients__item"><span class="ingredients__name">#{label}</span><b class="ingredients__qty">#{value}</b></li>)
+    end
+    allow(client).to receive(:get).with(links.first).and_return(Nokogiri::HTML(html))
+    allow(client).to receive(:get).with(links.last).and_return(Nokogiri::HTML(html.sub("324,11", "90")))
+    expect(described_class.new(client).read).to contain_exactly(
+      include(carbohydrate_per_portion: nil, calories_per_portion: 586.8, menu_note: /invalid/),
+      include(carbohydrate_per_portion: 162, menu_note: /portion weight/))
+  end
+
   it "reads Lithuanian kg and g labels, deduplicates links and never uses an assumed weight" do
     client = instance_double(Retail::Client)
     source = described_class.new(client)
