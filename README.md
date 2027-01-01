@@ -49,6 +49,18 @@ diary edits, copies and reports all use this unit. Saved entries retain the orig
 portion label. The app does not infer a weight from restaurant nutrition. Pickers
 that require grocery items use `groceries_only=true` to exclude these menu entries.
 
+#### Import a Lithuanian menu
+
+Run `bin/rails "menus:import[hesburger]"` to preview a refresh. Set `APPLY=1`
+to write the results. Each run downloads the public menu before starting a
+database transaction. Review the counts and skipped URLs in the JSON report.
+Reusing a menu URL updates the existing item. Retired entries and manually
+corrected labels are protected. A missing listing never deletes a saved item.
+
+| Source | Menu |
+| --- | --- |
+| `hesburger` | [Hesburger](https://www.hesburger.lt/maistin---vert---ir-alergenai) |
+
 ### Favorites and sorting
 
 Food lists and item details include `favorite_count`, the total number of people
