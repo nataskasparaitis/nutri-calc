@@ -10,7 +10,8 @@ namespace :menus do
       "hesekebab" => Menus::Hesekebab,
       "caffeine" => Menus::Caffeine,
       "crustum" => Menus::Crustum,
-      "subway" => Menus::Subway
+      "subway" => Menus::Subway,
+      "ali" => Menus::Ali
     }
     source = sources.fetch(args[:source]) { abort "Choose one of #{sources.keys.join(', ')}" }
     puts JSON.pretty_generate(Menus::Import.new(source.new, apply: ENV["APPLY"] == "1").call)
