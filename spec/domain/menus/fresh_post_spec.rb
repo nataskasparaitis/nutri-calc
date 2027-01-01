@@ -22,6 +22,16 @@ RSpec.describe Menus::FreshPost do
       include(name: /Soup/, menu_note: /Weigh/))
   end
 
+  it "refreshes an existing dish when a different location stocks it first" do
+    salad = product("salad", "Salotos", "100 g 100 kcal")
+    other = salad.merge("venue" => "other")
+    allow(source).to receive(:read).and_return(source.parse([ salad, other ]), source.parse([ other, salad ]))
+    importer = Menus::Import.new(source, apply: true)
+    expect(importer.call[:counts]).to eq(created: 1)
+    expect(importer.call[:counts]).to eq(unchanged: 1)
+    expect(Item.find_by!(menu_url: "https://freshpost.lt/#product-salad").calories_per_100g).to eq(100)
+  end
+
   it "only scales a volume when both units are explicit" do
     products = [ product("a", "Juice 0,25 l", "100 ml 418 kJ / 100 kcal #{macros}"),
       product("b", "Sauce", "100 ml 50 kcal"), product("c", "Soda 250ml", "100 ml 16 kcal"),

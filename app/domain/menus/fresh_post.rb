@@ -23,7 +23,8 @@ class Menus::FreshPost < Menus::Source
       name = dish.fetch("title").squish
       next if name.match?(/maišel|šakutė|šaukštai|\Adienos sriuba\z/i)
 
-      url = "#{INDEX}#{dish.fetch('venue')}/#{dish.fetch('id')}"
+      # Guests choose their own shop. Stock and the order of shops can change on each visit.
+      url = "#{INDEX}#product-#{dish.fetch('id')}"
       photo = dish["photo"].to_s
       image = "https://images.dserve.app/#{photo}" if photo.match?(/\A[\w-]+\.(?:png|jpe?g|webp)\z/i)
       product(name, url, image, dish["description"].to_s.squish)

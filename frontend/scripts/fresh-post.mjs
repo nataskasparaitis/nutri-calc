@@ -31,7 +31,6 @@ try {
       if (!id.test(productId) || results.has(productId)) continue
       results.set(productId, {
         id: productId,
-        venue: tabletId,
         title,
         description,
         photo: images?.[0],
