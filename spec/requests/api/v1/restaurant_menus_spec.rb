@@ -134,6 +134,48 @@ RSpec.describe "Restaurant menus" do
     expect(dish).to be_protected_label
   end
 
+  context "configured meals" do
+    let(:combo) { Item.create!(category: "restaurants", restaurant: burger.restaurant, name: "Lunch", nutrition_source: { "configurable" => true }) }
+    let(:side) do
+      Item.create!(category: "restaurants", restaurant: burger.restaurant, name: "Side",
+        nutrition_source: { "unit" => "g" }, calories_per_100g: 140)
+    end
+    let(:parts) { [ { item_id: burger.id, portions: 1 }, { item_id: side.id, grams: 50 } ] }
+
+    it "limits choices to the same menu and preserves the selected quantities through edits and copies" do
+      Item.create!(**label.merge(name: "Other", restaurant: "Other"))
+      side
+      get "#{catalog}/#{combo.id}"
+      expect(json.dig("item", "menu_choices").pluck("id")).to match_array([ burger.id, side.id ])
+      sign_in_as(user)
+      post diary, params: { item_id: combo.id, portions: 1, menu_components: parts, eaten_on: day }, as: :json
+      entry = json.fetch("food_log_entry")
+      expect(entry.fetch("nutrition")).to include("calories" => 626, "protein" => nil)
+      expect(entry["menu_components"].last).to include("grams" => 50)
+      expect(entry["estimated"]).to be(true)
+      burger.update!(calories_per_portion: 700)
+      target = "#{diary}/#{entry.fetch("id")}"
+      patch target, params: { portions: 0.5 }, as: :json
+      expect(json.dig("food_log_entry", "nutrition", "calories")).to eq(313)
+      post "#{target}/duplicate", params: { to: "2027-01-03" }, headers: { "Idempotency-Key" => "meal" }, as: :json
+      copy = user.food_log_entries.find(json.fetch("entry_ids").sole)
+      expect(copy.nutrition_snapshot["menu_components"].pluck("name")).to eq([ burger.name, side.name ])
+      expect(copy.nutrition["calories"]).to eq(313)
+    end
+
+    it "rejects forged components, duplicates, empty meals and incompatible units" do
+      sign_in_as(user)
+      other = create(:item)
+      [ {}, { menu_components: parts * 9 }, { menu_components: parts * 2 }, { menu_components: [ { item_id: other.id, grams: 5 } ] },
+        { menu_components: [ { item_id: burger.id, grams: 5 } ] }, { menu_components: [ { item_id: burger.id } ] },
+        { menu_components: [ { item_id: burger.id, portions: 0 } ] }, { item_id: burger.id, menu_components: parts } ].each do |data|
+        post diary, params: { item_id: combo.id, portions: 1, eaten_on: day }.merge(data), as: :json
+        expect(response).to have_http_status(:bad_request)
+      end
+      expect(user.food_log_entries).to be_empty
+    end
+  end
+
   it "rejects ambiguous amounts and prevents use as a weighed product" do
     get "#{catalog}/#{create(:item).id}/nutrition", params: { millilitres: 100 }
     expect(response).to have_http_status(:bad_request)

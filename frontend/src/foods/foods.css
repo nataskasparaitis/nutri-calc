@@ -559,3 +559,25 @@ dialog video {
     gap: 0.1rem;
   }
 }
+
+.combo-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+.combo-part > * {
+  min-width: 0;
+}
+.combo-part select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .combo-part {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .combo-part > label:first-child {
+    grid-column: 1 / -1;
+  }
+}

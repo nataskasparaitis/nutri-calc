@@ -69,11 +69,9 @@ class Api::V1::ItemsController < ApplicationController
 
   def show
     item = Item.active.find(params.expect(:id))
-
-    render json: {
-      code: Api::ResponseCodes::OK,
-      item: Items::Serialize.with_favorites(item)
-    }
+    details = Items::Serialize.with_favorites(item)
+    details[:menu_choices] = Menus::Combination.new(item).choices if Menus::Combination.available?(item)
+    render json: { code: Api::ResponseCodes::OK, item: details }
   end
 
   def index

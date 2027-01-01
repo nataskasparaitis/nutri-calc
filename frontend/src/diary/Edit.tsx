@@ -144,6 +144,18 @@ function Editor({ initial, path }: { initial: Entry; path: string }) {
         )}
         <h2>{entryName(entry)}</h2>
       </div>
+      {entry.menu_components && (
+        <details>
+          <summary>Items per meal</summary>
+          <ul>
+            {entry.menu_components.map((part) => (
+              <li key={part.item_id}>
+                {part.name} · {part.grams ? part.grams + " g" : part.portions + " ×"}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <form
         className="stack portion-form"
         onSubmit={(e) => {
