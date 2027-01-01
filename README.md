@@ -83,6 +83,7 @@ corrected labels are protected. A missing listing never deletes a saved item.
 | `subway` | [Subway](https://mysubway.lt/menu) |
 | `ali` | [ALI šokoladinė](https://alisokoladine.lt/collections/all) |
 | `mon_ami` | [Mon Ami](https://monami.lt/) |
+| `zen_bowl` | [ZenBowl](https://www.zenbowl.lt/menu) |
 
 Subway uses the [Lithuanian nutrition sheet](https://mysubway.sk/pdf/lt/nutrition.pdf).
 Install `pdftotext` from `poppler-utils` or use the copy bundled with Git for
