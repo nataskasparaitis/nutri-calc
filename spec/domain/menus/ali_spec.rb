@@ -3,6 +3,23 @@
 require "rails_helper"
 
 RSpec.describe Menus::Ali do
+  it "only accepts a missing basis for a single 100 g pack with one panel" do
+    client = instance_double(Retail::Client)
+    template = '<div class="accordion">Svoris, kg 0.100</div><div class="accordion">Energetinė vertė 1340 kJ / 320 kcal, riebalų 10 g</div>'
+    pages = [ "<h1>Orange</h1>#{template}", "<h1>Box rinkinys</h1>#{template}",
+      "<h1>Bar</h1>#{template.sub("0.100", "0.120")}", "<h1>Piece</h1>#{template.sub("1340", "Porcija 20 g 1340")}" ]
+    links = pages.map.with_index do |html, i|
+      url = "https://alisokoladine.lt/products/item-#{i}"
+      allow(client).to receive(:get).with(url).and_return(Nokogiri::HTML(html))
+      "<url><loc>#{url}</loc></url>"
+    end
+    map = "<sitemapindex><sitemap><loc>https://alisokoladine.lt/sitemap_products_1.xml</loc></sitemap></sitemapindex>"
+    allow(client).to receive(:download).and_return(map, "<urlset>#{links.join}</urlset>")
+    rows = described_class.new(client).read
+    expect(rows.pluck(:calories_per_portion)).to eq([ 320, nil, nil, nil ])
+    expect(rows.first[:salt_per_portion]).to be_nil
+  end
+
   it "reads a product sitemap, scales a dessert and keeps assorted labels separate" do
     client = instance_double(Retail::Client)
     index = "https://alisokoladine.lt/sitemap_products_1.xml?from=1&to=2"

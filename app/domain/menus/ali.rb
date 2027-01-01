@@ -24,7 +24,9 @@ class Menus::Ali < Menus::Source
     kg = sections.join("|")[/\bSvoris, kg\s+(\d+(?:[.,]\d+)?)(?:\s*kg)?(?:\||\z)/i, 1]
     grams = number(kg)&.*(1000)
     panel = sections.grep(/kcal/i).join(" ")
-    unless panel.match?(/100\s*g\b/i) && panel.scan(/kcal/i).one?
+    # Some single 100 g packs omit the basis. A whole pack and 100 g then coincide.
+    single_pack = grams == 100 && !name.match?(/rinkin|asorti|vnt/i) && !panel.match?(/porcij|vnt|vienet|\d\s*(?:g|ml)\b.*kcal/i)
+    unless panel.scan(/kcal/i).one? && (panel.match?(/\b100\s*g\b/i) || single_pack)
       return portion(name, url, {}, image: photo(detail), grams: grams,
         note: "The menu does not give a single confirmed nutrition panel for this product.")
     end
